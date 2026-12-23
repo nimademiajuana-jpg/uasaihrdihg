@@ -1,0 +1,283 @@
+export type Role = "it" | "hrd" | "gm" | "duty_manager" | "trainee";
+
+export type OpsRole = Exclude<Role, "it">;
+
+export const DEPARTMENTS = [
+  "FO",
+  "IT",
+  "HK",
+  "Marketing",
+  "F&B Product",
+  "F&B Service",
+  "HRD",
+  "Finance",
+] as const;
+
+export type Department = (typeof DEPARTMENTS)[number];
+
+export type ModuleScope = "onboarding" | "department";
+
+export type ApprovalStatus =
+  | "draft"
+  | "submitted"
+  | "approved"
+  | "revision"
+  | "incomplete";
+
+export type Decision =
+  | "lanjut_kontrak"
+  | "perpanjang_probation"
+  | "tidak_dilanjutkan";
+
+export type RecommendedAction =
+  | "Lanjut Kontrak"
+  | "Perpanjang Probation"
+  | "Tidak Dilanjutkan";
+
+export interface Property {
+  id: number;
+  brand: string;
+  hotel_name: string;
+  code: string;
+  is_active: number;
+  created_at: string;
+}
+
+export interface UserRow {
+  id: number;
+  property_id: number | null;
+  role: Role;
+  email: string | null;
+  username: string | null;
+  full_name: string;
+  department: string | null;
+  cohort: string | null;
+  secret_hash: string;
+  is_anchor_hrd: number;
+  must_change_pin: number;
+  is_active: number;
+  failed_attempts: number;
+  locked_until: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SafeUser {
+  id: number;
+  propertyId: number;
+  role: OpsRole;
+  email: string | null;
+  username: string;
+  fullName: string;
+  department: string | null;
+  cohort: string | null;
+  isAnchorHrd: boolean;
+  mustChangePin: boolean;
+}
+
+export interface OpsSessionUser extends SafeUser {
+  property: Property;
+}
+
+export interface ItSessionUser {
+  id: number;
+  email: string;
+  fullName: string;
+  selectedPropertyId: number | null;
+  selectedProperty: Property | null;
+}
+
+export interface ModuleRow {
+  id: number;
+  property_id: number;
+  scope: ModuleScope;
+  department: string | null;
+  title: string;
+  description: string;
+  order_no: number;
+  is_active: number;
+  created_at: string;
+}
+
+export interface JourneyConfirmation {
+  id: number;
+  property_id: number;
+  trainee_id: number;
+  department: string;
+  confirmed_by: number;
+  filled_count: number;
+  approved_count: number;
+  total_items: number;
+  is_partial: number;
+  note: string;
+  confirmed_at: string;
+  confirmer_name?: string | null;
+}
+
+export interface FinalDecision {
+  id: number;
+  property_id: number;
+  trainee_id: number;
+  hrd_approved_by: number | null;
+  hrd_approved_at: string | null;
+  gm_approved_by: number | null;
+  gm_approved_at: string | null;
+  decision: Decision | null;
+  notes: string;
+  updated_at: string;
+  hrd_name?: string | null;
+  gm_name?: string | null;
+}
+
+export interface CertificateRecord {
+  id: number;
+  property_id: number;
+  trainee_id: number;
+  template_id: number;
+  certificate_number: string;
+  issued_at: string;
+  trainee_name?: string | null;
+  trainee_department?: string | null;
+  trainee_cohort?: string | null;
+  hotel_name?: string | null;
+  brand?: string | null;
+  accent_color?: string | null;
+  logo_url?: string | null;
+  signatory_hr_name?: string | null;
+  signatory_gm_name?: string | null;
+  certificate_prefix?: string | null;
+  property_code?: string | null;
+}
+
+export interface CertificateTemplate {
+  id: number;
+  property_id: number;
+  hotel_name: string;
+  logo_url: string;
+  accent_color: string;
+  signatory_hr_name: string;
+  signatory_gm_name: string;
+  certificate_prefix: string;
+  updated_by: number | null;
+  updated_at: string;
+}
+
+export interface EvidenceRef {
+  log_id: number;
+  action: string;
+  label: string;
+  created_at: string;
+}
+
+export interface AiSummaryCore {
+  readiness_score: number;
+  strengths: string[];
+  gaps: string[];
+  recommended_action: RecommendedAction;
+  summary_text: string;
+  evidence_refs: EvidenceRef[];
+}
+
+export interface AiSummaryRow extends AiSummaryCore {
+  id: number;
+  property_id: number;
+  trainee_id: number;
+  strengths_json: string;
+  gaps_json: string;
+  evidence_refs_json: string;
+  original_json: string | null;
+  override_notes: string;
+  override_by: number | null;
+  is_overridden: number;
+  model: string;
+  generated_by: number | null;
+  updated_by: number | null;
+  updated_at: string;
+  override_by_name?: string | null;
+}
+
+export interface TraineeModuleItem {
+  moduleId: number;
+  scope: ModuleScope;
+  department: string | null;
+  title: string;
+  description: string;
+  orderNo: number;
+  isChecked: boolean;
+  notes: string;
+  approvalStatus: ApprovalStatus;
+  approvalNote: string;
+  approvedBy: number | null;
+  approvedByName: string | null;
+  approvedAt: string | null;
+  autosavedAt: string | null;
+}
+
+export interface TraineeOverview {
+  trainee: {
+    id: number;
+    propertyId: number;
+    username: string;
+    fullName: string;
+    department: string;
+    cohort: string | null;
+    isActive: boolean;
+  };
+  property: Property;
+  items: TraineeModuleItem[];
+  counts: {
+    total: number;
+    filled: number;
+    approved: number;
+    revision: number;
+    incomplete: number;
+    pending: number;
+    draft: number;
+    onboarding: { total: number; filled: number; approved: number };
+    department: { total: number; filled: number; approved: number };
+  };
+  latestConfirmation: JourneyConfirmation | null;
+  aiSummary: AiSummaryRow | null;
+  finalDecision: FinalDecision | null;
+  certificate: CertificateRecord | null;
+  finalized: boolean;
+  unconfirmedCount: number;
+  confirmedBy: string | null;
+  aiStale: boolean;
+}
+
+export interface TraineeSummary {
+  id: number;
+  fullName: string;
+  username: string;
+  department: string;
+  cohort: string | null;
+  total: number;
+  filled: number;
+  approved: number;
+  revision: number;
+  incomplete: number;
+  pending: number;
+  confirmationAt: string | null;
+  confirmationIsPartial: boolean | null;
+  hrdVerifiedAt: string | null;
+  gmApprovedAt: string | null;
+  decision: Decision | null;
+  certificateId: number | null;
+  aiScore: number | null;
+  aiAction: RecommendedAction | null;
+  unconfirmedCount: number;
+}
+
+export interface AuditLogRow {
+  id: number;
+  property_id: number | null;
+  actor_id: number | null;
+  actor_name?: string | null;
+  actor_role?: string | null;
+  action: string;
+  target_type: string | null;
+  target_id: number | null;
+  metadata_json: string;
+  created_at: string;
+}

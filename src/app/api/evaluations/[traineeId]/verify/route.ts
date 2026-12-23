@@ -1,0 +1,84 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { logAudit } from "@/lib/audit";
+import { jsonError, requireApiOps } from "@/lib/auth";
+import { get, nowIso, run, transaction } from "@/lib/db";
+import { getLatestConfirmationForTrainee } from "@/lib/queries";
+import type { FinalDecision, UserRow } from "@/lib/types";
+
+export async function POST(
+  request: NextRequest,
+  context: { params: Promise<{ traineeId: string }> },
+) {
+  const auth = await requireApiOps(request, ["hrd"]);
+  if (!auth.ok) return auth.response;
+  const actor = auth.user;
+  const { traineeId: traineeIdParam } = await context.params;
+  const traineeId = Number(traineeIdParam);
+  if (!Number.isInteger(traineeId) || traineeId <= 0) return jsonError("Trainee tidak valid.", 400);
+
+  const trainee = get<UserRow>(
+    "SELECT * FROM users WHERE id = ? AND role = 'trainee' AND is_active = 1",
+    traineeId,
+  );
+  if (!trainee || trainee.property_id !== actor.propertyId) {
+    return jsonError("Trainee tidak ditemukan pada properti Anda.", 404);
+  }
+
+  const confirmation = getLatestConfirmationForTrainee(traineeId);
+  if (!confirmation) {
+    return jsonError("Paket belum dikonfirmasi Duty Manager. Verifikasi HRD belum dapat dilakukan.", 409);
+  }
+
+  const existing = get<FinalDecision>(
+    "SELECT * FROM final_decisions WHERE trainee_id = ?",
+    traineeId,
+  );
+  if (existing?.gm_approved_at) {
+    return jsonError("Paket telah difinalisasi oleh General Manager.", 409);
+  }
+
+  const now = nowIso();
+  transaction(() => {
+    if (existing) {
+      run(
+        `UPDATE final_decisions
+         SET hrd_approved_by = ?, hrd_approved_at = ?, updated_at = ?
+         WHERE trainee_id = ?`,
+        actor.id,
+        now,
+        now,
+        traineeId,
+      );
+    } else {
+      run(
+        `INSERT INTO final_decisions
+           (property_id, trainee_id, hrd_approved_by, hrd_approved_at, gm_approved_by, gm_approved_at,
+            decision, notes, updated_at)
+         VALUES (?, ?, ?, ?, NULL, NULL, NULL, '', ?)`,
+        actor.propertyId,
+        traineeId,
+        actor.id,
+        now,
+        now,
+      );
+    }
+    logAudit({
+      propertyId: actor.propertyId,
+      actorId: actor.id,
+      action: "evaluation.hrd_verified",
+      targetType: "trainee",
+      targetId: traineeId,
+      metadata: {
+        trainee_id: traineeId,
+        confirmation_id: confirmation.id,
+        is_partial: confirmation.is_partial,
+      },
+    });
+  });
+
+  return NextResponse.json({
+    ok: true,
+    hrdApprovedAt: now,
+    hrdApprovedByName: actor.fullName,
+  });
+}
