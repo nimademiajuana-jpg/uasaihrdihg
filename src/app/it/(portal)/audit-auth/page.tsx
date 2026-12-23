@@ -49,7 +49,7 @@ export default async function ItAuditAuthPage({
   const activePrefix = AUTH_AUDIT_PREFIXES.includes(rawPrefix) ? rawPrefix : null;
   const prefixes = activePrefix ? [activePrefix] : AUTH_AUDIT_PREFIXES;
 
-  const logs = getAuditLogs({
+  const logs = await getAuditLogs({
     propertyId: user.selectedPropertyId,
     prefixes,
     includeGlobal: true,

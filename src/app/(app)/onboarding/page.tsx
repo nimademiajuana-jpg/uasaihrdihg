@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Onboarding Umum" };
 
 export default async function OnboardingPage() {
   const user = await requireOpsPage(["trainee"]);
-  const overview = getTraineeOverview(user.id);
+  const overview = await getTraineeOverview(user.id);
   if (!overview) notFound();
 
   const items = overview.items.filter((item) => item.scope === "onboarding");

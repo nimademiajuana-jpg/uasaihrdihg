@@ -1,4 +1,4 @@
-import { CheckCircle2, ShieldCheck, Sparkles, WifiOff } from "lucide-react";
+import { CheckCircle2, Database, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -88,8 +88,8 @@ export function AuthShell({
             AI Auto-Summary + override manusia
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5">
-            <WifiOff className="h-3.5 w-3.5 text-emerald-300" strokeWidth={1.8} />
-            Local-first SQLite prototype
+            <Database className="h-3.5 w-3.5 text-emerald-300" strokeWidth={1.8} />
+            PostgreSQL (Neon) · siap serverless
           </span>
         </div>
       </section>

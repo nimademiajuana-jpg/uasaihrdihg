@@ -16,11 +16,13 @@ interface GenerateResult {
   warning: string | null;
 }
 
-function buildEngineInput(traineeId: number): { input: AiEngineInput; evidence: EvidenceRef[] } | null {
-  const overview = getTraineeOverview(traineeId);
+async function buildEngineInput(
+  traineeId: number,
+): Promise<{ input: AiEngineInput; evidence: EvidenceRef[] } | null> {
+  const overview = await getTraineeOverview(traineeId);
   if (!overview) return null;
 
-  const evidenceLogs = getReviewEvidenceLogs(traineeId, 12);
+  const evidenceLogs = await getReviewEvidenceLogs(traineeId, 12);
   const evidence: EvidenceRef[] = evidenceLogs.map((log) => ({
     log_id: log.id,
     action: log.action,
@@ -28,13 +30,13 @@ function buildEngineInput(traineeId: number): { input: AiEngineInput; evidence: 
     created_at: log.created_at,
   }));
 
-  const revisionRow = get<{ c: number }>(
+  const revisionRow = await get<{ c: number }>(
     `SELECT COUNT(*) AS c FROM audit_logs
      WHERE target_type = 'trainee' AND target_id = ? AND action = 'submission.reviewed'
-       AND json_extract(metadata_json, '$.status') = 'revision'`,
+       AND (metadata_json::jsonb ->> 'status') = 'revision'`,
     traineeId,
   );
-  const confirmationRow = get<{ c: number }>(
+  const confirmationRow = await get<{ c: number }>(
     "SELECT COUNT(*) AS c FROM journey_confirmations WHERE trainee_id = ?",
     traineeId,
   );
@@ -146,18 +148,21 @@ export async function generateAiSummary(
   traineeId: number,
   actorId: number,
 ): Promise<GenerateResult | null> {
-  const built = buildEngineInput(traineeId);
+  const built = await buildEngineInput(traineeId);
   if (!built) return null;
   const fallback = computeRuleBasedSummary(built.input, built.evidence);
   const { core, model, warning } = await callExternalAi(built.input, fallback, built.evidence);
 
-  const existing = get<AiSummaryRow>("SELECT * FROM ai_summaries WHERE trainee_id = ?", traineeId);
+  const existing = await get<AiSummaryRow>(
+    "SELECT * FROM ai_summaries WHERE trainee_id = ?",
+    traineeId,
+  );
   const now = nowIso();
-  const overview = getTraineeOverview(traineeId);
+  const overview = await getTraineeOverview(traineeId);
   const propertyId = overview?.property.id ?? 0;
 
   if (existing) {
-    run(
+    await run(
       `UPDATE ai_summaries
        SET readiness_score = ?, strengths_json = ?, gaps_json = ?, recommended_action = ?,
            evidence_refs_json = ?, summary_text = ?, original_json = ?, override_notes = '',
@@ -178,7 +183,7 @@ export async function generateAiSummary(
       traineeId,
     );
   } else {
-    run(
+    await run(
       `INSERT INTO ai_summaries
          (property_id, trainee_id, readiness_score, strengths_json, gaps_json, recommended_action,
           evidence_refs_json, summary_text, original_json, override_notes, override_by, is_overridden,
@@ -200,7 +205,7 @@ export async function generateAiSummary(
     );
   }
 
-  logAudit({
+  await logAudit({
     propertyId,
     actorId,
     action: "ai.generated",
@@ -215,7 +220,10 @@ export async function generateAiSummary(
     },
   });
 
-  const summary = get<AiSummaryRow>("SELECT * FROM ai_summaries WHERE trainee_id = ?", traineeId);
+  const summary = await get<AiSummaryRow>(
+    "SELECT * FROM ai_summaries WHERE trainee_id = ?",
+    traineeId,
+  );
   if (!summary) return null;
   return { summary, model, usedFallback: model === "rule-based-v1", warning };
 }

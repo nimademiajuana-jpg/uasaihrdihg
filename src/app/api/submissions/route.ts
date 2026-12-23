@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
   const isChecked = body.isChecked;
   const notes = typeof body?.notes === "string" ? body.notes.slice(0, 2000) : "";
 
-  const moduleRow = get<ModuleRow>("SELECT * FROM modules WHERE id = ? AND is_active = 1", moduleId);
+  const moduleRow = await get<ModuleRow>("SELECT * FROM modules WHERE id = ? AND is_active = 1", moduleId);
   if (!moduleRow || moduleRow.property_id !== actor.propertyId) {
     return jsonError("Modul tidak ditemukan pada properti Anda.", 404);
   }
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     return jsonError("Modul ini bukan bagian dari checklist Anda.", 403);
   }
 
-  const decided = get<{ gm_approved_at: string | null }>(
+  const decided = await get<{ gm_approved_at: string | null }>(
     "SELECT gm_approved_at FROM final_decisions WHERE trainee_id = ?",
     actor.id,
   );
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
     return jsonError("Checklist telah difinalisasi oleh General Manager dan tidak dapat diubah.", 409);
   }
 
-  const existing = get<SubmissionRow>(
+  const existing = await get<SubmissionRow>(
     "SELECT * FROM submissions WHERE user_id = ? AND module_id = ?",
     actor.id,
     moduleId,
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
 
   if (!existing) {
     const status = isEmpty ? "draft" : "submitted";
-    run(
+    await run(
       `INSERT INTO submissions
          (user_id, module_id, is_checked, notes, approval_status, approval_note, approved_by, approved_at, autosaved_at)
        VALUES (?, ?, ?, ?, ?, '', NULL, NULL, ?)`,
@@ -84,7 +84,7 @@ export async function POST(request: NextRequest) {
 
   const contentChanged = existing.is_checked !== (isChecked ? 1 : 0) || existing.notes !== notes;
   if (!contentChanged) {
-    run("UPDATE submissions SET autosaved_at = ? WHERE id = ?", now, existing.id);
+    await run("UPDATE submissions SET autosaved_at = ? WHERE id = ?", now, existing.id);
     return NextResponse.json({
       ok: true,
       approvalStatus: existing.approval_status,
@@ -101,7 +101,7 @@ export async function POST(request: NextRequest) {
   const resetApproval = wasReviewed;
 
   if (resetApproval) {
-    run(
+    await run(
       `UPDATE submissions
        SET is_checked = ?, notes = ?, approval_status = ?, approval_note = '',
            approved_by = NULL, approved_at = NULL, autosaved_at = ?
@@ -112,7 +112,7 @@ export async function POST(request: NextRequest) {
       now,
       existing.id,
     );
-    logAudit({
+    await logAudit({
       propertyId: actor.propertyId,
       actorId: actor.id,
       action: "submission.updated_by_trainee",
@@ -127,7 +127,7 @@ export async function POST(request: NextRequest) {
       },
     });
   } else {
-    run(
+    await run(
       "UPDATE submissions SET is_checked = ?, notes = ?, approval_status = ?, autosaved_at = ? WHERE id = ?",
       isChecked ? 1 : 0,
       notes,

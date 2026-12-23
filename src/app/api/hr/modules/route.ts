@@ -38,19 +38,21 @@ export async function POST(request: NextRequest) {
   if (parsed.error || !parsed.scope || !parsed.title) return jsonError(parsed.error ?? "Data modul tidak valid.", 400);
 
   const now = nowIso();
-  const moduleId = run(
-    `INSERT INTO modules (property_id, scope, department, title, description, order_no, is_active, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
-    actor.propertyId,
-    parsed.scope,
-    parsed.department ?? null,
-    parsed.title,
-    parsed.description ?? "",
-    parsed.orderNo ?? 1,
-    now,
+  const moduleId = (
+    await run(
+      `INSERT INTO modules (property_id, scope, department, title, description, order_no, is_active, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
+      actor.propertyId,
+      parsed.scope,
+      parsed.department ?? null,
+      parsed.title,
+      parsed.description ?? "",
+      parsed.orderNo ?? 1,
+      now,
+    )
   ).lastInsertRowid;
 
-  logAudit({
+  await logAudit({
     propertyId: actor.propertyId,
     actorId: actor.id,
     action: "module.created",

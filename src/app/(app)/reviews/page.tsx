@@ -41,8 +41,8 @@ export default async function ReviewsPage({
 
   const summaries = (
     canReview
-      ? getTraineesByProperty(user.propertyId, user.department)
-      : getPropertyStats(user.propertyId).trainees
+      ? await getTraineesByProperty(user.propertyId, user.department)
+      : (await getPropertyStats(user.propertyId)).trainees
   )
     .slice()
     .sort(prioritySort);
@@ -86,7 +86,7 @@ export default async function ReviewsPage({
   const selected = summaries.find((entry) => entry.id === requestedId);
   if (!selected) notFound();
 
-  const overview = getTraineeOverview(selected.id);
+  const overview = await getTraineeOverview(selected.id);
   if (!overview) notFound();
 
   return (

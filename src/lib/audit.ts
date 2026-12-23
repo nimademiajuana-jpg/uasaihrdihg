@@ -3,7 +3,7 @@ import type { AuditLogRow } from "./types";
 
 type AuditMetadata = Record<string, unknown>;
 
-export function logAudit(input: {
+export async function logAudit(input: {
   propertyId: number | null;
   actorId: number | null;
   action: string;
@@ -11,8 +11,8 @@ export function logAudit(input: {
   targetId?: number | null;
   metadata?: AuditMetadata;
   createdAt?: string;
-}): number {
-  const result = run(
+}): Promise<number> {
+  const result = await run(
     `INSERT INTO audit_logs (property_id, actor_id, action, target_type, target_id, metadata_json, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
     input.propertyId,
@@ -26,13 +26,13 @@ export function logAudit(input: {
   return result.lastInsertRowid;
 }
 
-export function getAuditLogs(options: {
+export async function getAuditLogs(options: {
   propertyId?: number | null;
   traineeId?: number;
   prefixes?: string[];
   limit?: number;
   includeGlobal?: boolean;
-}): AuditLogRow[] {
+}): Promise<AuditLogRow[]> {
   const clauses: string[] = [];
   const params: Array<string | number | null> = [];
 
@@ -53,7 +53,7 @@ export function getAuditLogs(options: {
 
   if (typeof options.traineeId === "number") {
     clauses.push(
-      `(a.target_type = 'trainee' AND a.target_id = ? OR (a.target_type = 'submission' AND json_extract(a.metadata_json, '$.trainee_id') = ?))`,
+      `(a.target_type = 'trainee' AND a.target_id = ? OR (a.target_type = 'submission' AND (a.metadata_json::jsonb ->> 'trainee_id')::int = ?))`,
     );
     params.push(options.traineeId, options.traineeId);
   }
@@ -72,7 +72,7 @@ export function getAuditLogs(options: {
   );
 }
 
-export function getReviewEvidenceLogs(traineeId: number, limit = 12): AuditLogRow[] {
+export async function getReviewEvidenceLogs(traineeId: number, limit = 12): Promise<AuditLogRow[]> {
   return all<AuditLogRow>(
     `SELECT a.*, u.full_name AS actor_name, u.role AS actor_role
      FROM audit_logs a

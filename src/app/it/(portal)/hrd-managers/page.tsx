@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "HRD Manager" };
 
 export default async function ItHrdManagersPage() {
   const user = await requireItWithProperty();
-  const rows = getOpsUsersByProperty(user.selectedPropertyId).filter((row) => row.role === "hrd");
+  const rows = (await getOpsUsersByProperty(user.selectedPropertyId)).filter((row) => row.role === "hrd");
 
   const users: ManagedUser[] = rows.map((row) => {
     const isAnchor = row.is_anchor_hrd === 1;

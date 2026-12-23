@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
     return jsonError("Status tinjauan harus approved, revision, atau incomplete.", 400);
   }
 
-  const trainee = get<UserRow>(
+  const trainee = await get<UserRow>(
     "SELECT * FROM users WHERE id = ? AND role = 'trainee' AND is_active = 1",
     traineeId,
   );
@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
     return jsonError("Trainee berada di luar properti atau departemen Anda.", 403);
   }
 
-  const decided = get<{ gm_approved_at: string | null }>(
+  const decided = await get<{ gm_approved_at: string | null }>(
     "SELECT gm_approved_at FROM final_decisions WHERE trainee_id = ?",
     traineeId,
   );
@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
     return jsonError("Paket telah difinalisasi GM. Tinjauan tidak dapat diubah.", 409);
   }
 
-  const moduleRow = get<ModuleRow>(
+  const moduleRow = await get<ModuleRow>(
     "SELECT * FROM modules WHERE id = ? AND property_id = ? AND is_active = 1",
     moduleId,
     trainee.property_id,
@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
     return jsonError("Modul bukan bagian dari paket trainee ini.", 404);
   }
 
-  const existing = get<SubmissionRow>(
+  const existing = await get<SubmissionRow>(
     "SELECT * FROM submissions WHERE user_id = ? AND module_id = ?",
     traineeId,
     moduleId,
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
   const previousStatus = existing?.approval_status ?? "draft";
 
   if (existing) {
-    run(
+    await run(
       `UPDATE submissions
        SET approval_status = ?, approval_note = ?, approved_by = ?, approved_at = ?, autosaved_at = ?
        WHERE id = ?`,
@@ -93,7 +93,7 @@ export async function POST(request: NextRequest) {
       existing.id,
     );
   } else {
-    run(
+    await run(
       `INSERT INTO submissions
          (user_id, module_id, is_checked, notes, approval_status, approval_note, approved_by, approved_at, autosaved_at)
        VALUES (?, ?, 0, '', ?, ?, ?, ?, ?)`,
@@ -107,7 +107,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  logAudit({
+  await logAudit({
     propertyId: actor.propertyId,
     actorId: actor.id,
     action: "submission.reviewed",

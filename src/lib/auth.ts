@@ -81,7 +81,7 @@ export async function clearItSessionCookie(): Promise<void> {
 
 export async function getPropertyById(id: number | null | undefined): Promise<Property | null> {
   if (!id) return null;
-  return get<Property>("SELECT * FROM properties WHERE id = ?", id) ?? null;
+  return (await get<Property>("SELECT * FROM properties WHERE id = ?", id)) ?? null;
 }
 
 export async function getOpsSession(): Promise<OpsSessionUser | null> {
@@ -93,7 +93,7 @@ export async function getOpsSession(): Promise<OpsSessionUser | null> {
 
 async function resolveOpsUser(claims: SessionClaims): Promise<OpsSessionUser | null> {
   if (claims.role === "it") return null;
-  const user = get<UserRow>(
+  const user = await get<UserRow>(
     "SELECT * FROM users WHERE id = ? AND is_active = 1 AND role <> 'it'",
     claims.uid,
   );
@@ -132,7 +132,7 @@ export async function getItSession(): Promise<ItSessionUser | null> {
 }
 
 async function resolveItUser(claims: SessionClaims): Promise<ItSessionUser | null> {
-  const user = get<UserRow>(
+  const user = await get<UserRow>(
     "SELECT * FROM users WHERE id = ? AND role = 'it' AND is_active = 1",
     claims.uid,
   );

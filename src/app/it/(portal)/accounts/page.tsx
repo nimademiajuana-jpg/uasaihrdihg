@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Akun Operasional" };
 
 export default async function ItAccountsPage() {
   const user = await requireItWithProperty();
-  const rows = getOpsUsersByProperty(user.selectedPropertyId);
+  const rows = await getOpsUsersByProperty(user.selectedPropertyId);
 
   const users: ManagedUser[] = rows.map((row) => {
     const isAnchor = row.is_anchor_hrd === 1;

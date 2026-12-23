@@ -14,15 +14,15 @@ export async function POST(request: NextRequest) {
     return jsonError("Properti tidak valid.", 400);
   }
 
-  const property = get<Property>("SELECT * FROM properties WHERE id = ?", propertyId);
+  const property = await get<Property>("SELECT * FROM properties WHERE id = ?", propertyId);
   if (!property) return jsonError("Properti tidak ditemukan.", 404);
   if (property.is_active !== 1) return jsonError("Properti sedang tidak aktif.", 400);
 
-  const itRow = get<UserRow>("SELECT * FROM users WHERE id = ? AND role = 'it'", auth.user.id);
+  const itRow = await get<UserRow>("SELECT * FROM users WHERE id = ? AND role = 'it'", auth.user.id);
   if (!itRow || !itRow.email) return jsonError("Akun IT tidak ditemukan.", 404);
 
   await setItSessionCookie(itRow, property.id);
-  logAudit({
+  await logAudit({
     propertyId: property.id,
     actorId: auth.user.id,
     action: "it.property_selected",

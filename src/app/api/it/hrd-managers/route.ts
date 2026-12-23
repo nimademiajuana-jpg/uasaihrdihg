@@ -31,14 +31,14 @@ export async function POST(request: NextRequest) {
   if (!EMAIL_RE.test(email)) return jsonError("Format email hotel tidak valid.", 400);
   if (!/^\d{6}$/.test(pin)) return jsonError("PIN awal harus 6 digit angka.", 400);
 
-  if (get<{ id: number }>("SELECT id FROM users WHERE lower(username) = ?", username)) {
+  if (await get<{ id: number }>("SELECT id FROM users WHERE lower(username) = ?", username)) {
     return jsonError("Username sudah digunakan.", 409);
   }
-  if (get<{ id: number }>("SELECT id FROM users WHERE lower(email) = ?", email)) {
+  if (await get<{ id: number }>("SELECT id FROM users WHERE lower(email) = ?", email)) {
     return jsonError("Email sudah digunakan.", 409);
   }
 
-  const anchor = get<{ id: number }>(
+  const anchor = await get<{ id: number }>(
     "SELECT id FROM users WHERE property_id = ? AND is_anchor_hrd = 1 LIMIT 1",
     itUser.selectedPropertyId,
   );
@@ -46,22 +46,24 @@ export async function POST(request: NextRequest) {
   const hash = await bcrypt.hash(pin, 10);
   const now = nowIso();
 
-  const userId = run(
-    `INSERT INTO users
-       (property_id, role, email, username, full_name, department, cohort, secret_hash,
-        is_anchor_hrd, must_change_pin, is_active, failed_attempts, locked_until, created_at, updated_at)
-     VALUES (?, 'hrd', ?, ?, ?, 'HRD', NULL, ?, ?, 1, 1, 0, NULL, ?, ?)`,
-    itUser.selectedPropertyId,
-    email,
-    username,
-    fullName,
-    hash,
-    isAnchor ? 1 : 0,
-    now,
-    now,
+  const userId = (
+    await run(
+      `INSERT INTO users
+         (property_id, role, email, username, full_name, department, cohort, secret_hash,
+          is_anchor_hrd, must_change_pin, is_active, failed_attempts, locked_until, created_at, updated_at)
+       VALUES (?, 'hrd', ?, ?, ?, 'HRD', NULL, ?, ?, 1, 1, 0, NULL, ?, ?)`,
+      itUser.selectedPropertyId,
+      email,
+      username,
+      fullName,
+      hash,
+      isAnchor ? 1 : 0,
+      now,
+      now,
+    )
   ).lastInsertRowid;
 
-  logAudit({
+  await logAudit({
     propertyId: itUser.selectedPropertyId,
     actorId: itUser.id,
     action: "hrd.created",
@@ -84,7 +86,7 @@ export async function GET(request: NextRequest) {
   const auth = await requireApiIt(request);
   if (!auth.ok) return auth.response;
   if (!auth.user.selectedPropertyId) return jsonError("Pilih properti terlebih dahulu.", 400);
-  const rows = all<UserRow>(
+  const rows = await all<UserRow>(
     "SELECT * FROM users WHERE property_id = ? AND role = 'hrd' ORDER BY is_anchor_hrd DESC, full_name",
     auth.user.selectedPropertyId,
   );

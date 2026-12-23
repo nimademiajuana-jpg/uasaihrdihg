@@ -5,7 +5,7 @@ import { clearOpsSessionCookie, getOpsSession } from "@/lib/auth";
 export async function GET(request: NextRequest) {
   const user = await getOpsSession();
   if (user) {
-    logAudit({
+    await logAudit({
       propertyId: user.propertyId,
       actorId: user.id,
       action: "auth.logout",

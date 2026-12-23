@@ -49,8 +49,8 @@ export default async function DashboardPage() {
 /* ============================================================
    TRAINEE
    ============================================================ */
-function TraineeDashboard({ user }: { user: OpsSessionUser }) {
-  const overview = getTraineeOverview(user.id);
+async function TraineeDashboard({ user }: { user: OpsSessionUser }) {
+  const overview = await getTraineeOverview(user.id);
   if (!overview) {
     return <p className="text-sm text-muted">Data trainee tidak ditemukan.</p>;
   }
@@ -314,8 +314,8 @@ function TraineeDashboard({ user }: { user: OpsSessionUser }) {
 /* ============================================================
    DUTY MANAGER
    ============================================================ */
-function DutyManagerDashboard({ user }: { user: OpsSessionUser }) {
-  const stats = getPropertyStats(user.propertyId);
+async function DutyManagerDashboard({ user }: { user: OpsSessionUser }) {
+  const stats = await getPropertyStats(user.propertyId);
   const trainees = stats.trainees.filter((trainee) => trainee.department === user.department);
   const unconfirmed = trainees.filter((trainee) => trainee.confirmationAt === null).length;
   const awaitingReview = trainees.filter((trainee) => trainee.pending > 0 || trainee.revision > 0).length;
@@ -456,9 +456,9 @@ function TahapBadge({ trainee }: { trainee: TraineeSummary }) {
   return <StatusPill tone="neutral">Belum dikonfirmasi DM</StatusPill>;
 }
 
-function LeadershipDashboard({ user }: { user: OpsSessionUser }) {
+async function LeadershipDashboard({ user }: { user: OpsSessionUser }) {
   const isHrd = user.role === "hrd";
-  const stats = getPropertyStats(user.propertyId);
+  const stats = await getPropertyStats(user.propertyId);
   const highPriority = stats.trainees
     .filter((trainee) => trainee.confirmationAt !== null && trainee.gmApprovedAt === null)
     .sort((a, b) => Number(Boolean(b.hrdVerifiedAt)) - Number(Boolean(a.hrdVerifiedAt)));

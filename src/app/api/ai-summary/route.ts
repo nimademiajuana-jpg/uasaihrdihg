@@ -9,13 +9,13 @@ import type { AiSummaryRow, RecommendedAction, UserRow } from "@/lib/types";
 
 async function getSummaryRow(traineeId: number): Promise<AiSummaryRow | null> {
   return (
-    get<AiSummaryRow>(
+    (await get<AiSummaryRow>(
       `SELECT ai.*, u.full_name AS override_by_name
        FROM ai_summaries ai
        LEFT JOIN users u ON u.id = ai.override_by
        WHERE ai.trainee_id = ?`,
       traineeId,
-    ) ?? null
+    )) ?? null
   );
 }
 
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
   const traineeId = Number(body?.traineeId);
   if (!Number.isInteger(traineeId) || traineeId <= 0) return jsonError("Trainee tidak valid.", 400);
 
-  const trainee = get<UserRow>(
+  const trainee = await get<UserRow>(
     "SELECT * FROM users WHERE id = ? AND role = 'trainee' AND is_active = 1",
     traineeId,
   );
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     return jsonError("Trainee tidak ditemukan pada properti Anda.", 404);
   }
 
-  const confirmation = getLatestConfirmationForTrainee(traineeId);
+  const confirmation = await getLatestConfirmationForTrainee(traineeId);
   if (!confirmation) {
     return jsonError(
       "Paket belum dikonfirmasi Duty Manager. AI Auto-Summary hanya dapat dibuat setelah paket dikonfirmasi.",
@@ -73,7 +73,7 @@ export async function PATCH(request: NextRequest) {
   const traineeId = Number(body?.traineeId);
   if (!Number.isInteger(traineeId) || traineeId <= 0) return jsonError("Trainee tidak valid.", 400);
 
-  const trainee = get<UserRow>(
+  const trainee = await get<UserRow>(
     "SELECT * FROM users WHERE id = ? AND role = 'trainee' AND is_active = 1",
     traineeId,
   );
@@ -112,7 +112,7 @@ export async function PATCH(request: NextRequest) {
   }
 
   const now = nowIso();
-  run(
+  await run(
     `UPDATE ai_summaries
      SET readiness_score = ?, strengths_json = ?, gaps_json = ?, recommended_action = ?,
          summary_text = ?, override_notes = ?, override_by = ?, is_overridden = 1,
@@ -130,7 +130,7 @@ export async function PATCH(request: NextRequest) {
     traineeId,
   );
 
-  logAudit({
+  await logAudit({
     propertyId: actor.propertyId,
     actorId: actor.id,
     action: "ai.overridden",

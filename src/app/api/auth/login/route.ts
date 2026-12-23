@@ -20,13 +20,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const user = get<UserRow>(
+  const user = await get<UserRow>(
     "SELECT * FROM users WHERE lower(username) = ? AND role <> 'it'",
     username,
   );
 
   if (!user) {
-    logAudit({
+    await logAudit({
       propertyId: null,
       actorId: null,
       action: "auth.login_failed",
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     const lockedUntilMs = new Date(user.locked_until).getTime();
     if (lockedUntilMs > now) {
       const minutesLeft = Math.max(1, Math.ceil((lockedUntilMs - now) / 60_000));
-      logAudit({
+      await logAudit({
         propertyId: user.property_id,
         actorId: null,
         action: "auth.login_locked",
@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
       );
     }
     // Lockout sudah berakhir: mulai hitungan baru.
-    run(
+    await run(
       "UPDATE users SET failed_attempts = 0, locked_until = NULL, updated_at = ? WHERE id = ?",
       nowIso(),
       user.id,
@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (user.is_active !== 1) {
-    logAudit({
+    await logAudit({
       propertyId: user.property_id,
       actorId: null,
       action: "auth.login_failed",
@@ -88,14 +88,14 @@ export async function POST(request: NextRequest) {
     const attempts = user.failed_attempts + 1;
     if (attempts >= MAX_FAILED_ATTEMPTS) {
       const lockedUntil = new Date(now + LOCKOUT_MINUTES * 60_000).toISOString();
-      run(
+      await run(
         "UPDATE users SET failed_attempts = ?, locked_until = ?, updated_at = ? WHERE id = ?",
         attempts,
         lockedUntil,
         nowIso(),
         user.id,
       );
-      logAudit({
+      await logAudit({
         propertyId: user.property_id,
         actorId: null,
         action: "auth.login_locked",
@@ -111,13 +111,13 @@ export async function POST(request: NextRequest) {
         { status: 429 },
       );
     }
-    run(
+    await run(
       "UPDATE users SET failed_attempts = ?, updated_at = ? WHERE id = ?",
       attempts,
       nowIso(),
       user.id,
     );
-    logAudit({
+    await logAudit({
       propertyId: user.property_id,
       actorId: null,
       action: "auth.login_failed",
@@ -128,13 +128,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Username atau PIN salah." }, { status: 401 });
   }
 
-  run(
+  await run(
     "UPDATE users SET failed_attempts = 0, locked_until = NULL, updated_at = ? WHERE id = ?",
     nowIso(),
     user.id,
   );
 
-  logAudit({
+  await logAudit({
     propertyId: user.property_id,
     actorId: user.id,
     action: "auth.login_success",

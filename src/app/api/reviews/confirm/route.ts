@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
     return jsonError("Trainee tidak valid.", 400);
   }
 
-  const trainee = get<UserRow>(
+  const trainee = await get<UserRow>(
     "SELECT * FROM users WHERE id = ? AND role = 'trainee' AND is_active = 1",
     traineeId,
   );
@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
     return jsonError("Trainee berada di luar properti atau departemen Anda.", 403);
   }
 
-  const decision = get<FinalDecisionMinRow>(
+  const decision = await get<FinalDecisionMinRow>(
     "SELECT id, hrd_approved_at, gm_approved_at FROM final_decisions WHERE trainee_id = ?",
     traineeId,
   );
@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
     return jsonError("Paket telah difinalisasi GM dan tidak dapat dikonfirmasi ulang.", 409);
   }
 
-  const counts = get<PackageCountsRow>(
+  const counts = await get<PackageCountsRow>(
     `SELECT
        COUNT(*) AS total,
        COALESCE(SUM(CASE WHEN s.is_checked = 1 THEN 1 ELSE 0 END), 0) AS filled,
@@ -84,25 +84,27 @@ export async function POST(request: NextRequest) {
   const isPartial = approved < total || filled < total;
   const now = nowIso();
 
-  const result = transaction(() => {
-    const confirmationId = run(
-      `INSERT INTO journey_confirmations
-         (property_id, trainee_id, department, confirmed_by, filled_count, approved_count, total_items,
-          is_partial, note, confirmed_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      actor.propertyId,
-      traineeId,
-      trainee.department,
-      actor.id,
-      filled,
-      approved,
-      total,
-      isPartial ? 1 : 0,
-      note,
-      now,
+  const result = await transaction(async () => {
+    const confirmationId = (
+      await run(
+        `INSERT INTO journey_confirmations
+           (property_id, trainee_id, department, confirmed_by, filled_count, approved_count, total_items,
+            is_partial, note, confirmed_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        actor.propertyId,
+        traineeId,
+        trainee.department,
+        actor.id,
+        filled,
+        approved,
+        total,
+        isPartial ? 1 : 0,
+        note,
+        now,
+      )
     ).lastInsertRowid;
 
-    logAudit({
+    await logAudit({
       propertyId: actor.propertyId,
       actorId: actor.id,
       action: "journey.confirmed",
@@ -121,7 +123,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (decision && decision.hrd_approved_at) {
-      run(
+      await run(
         `UPDATE final_decisions
          SET hrd_approved_by = NULL, hrd_approved_at = NULL, gm_approved_by = NULL,
              gm_approved_at = NULL, decision = NULL, notes = '', updated_at = ?
@@ -129,7 +131,7 @@ export async function POST(request: NextRequest) {
         now,
         traineeId,
       );
-      logAudit({
+      await logAudit({
         propertyId: actor.propertyId,
         actorId: actor.id,
         action: "evaluation.reopened",

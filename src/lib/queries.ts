@@ -45,14 +45,14 @@ interface ItemRow {
   autosaved_at: string | null;
 }
 
-export function getUnconfirmedCount(
+export async function getUnconfirmedCount(
   traineeId: number,
   propertyId: number,
   department: string,
   confirmedAt: string | null,
-): number {
+): Promise<number> {
   if (!confirmedAt) {
-    const row = get<{ c: number }>(
+    const row = await get<{ c: number }>(
       `SELECT COUNT(*) AS c
        FROM submissions s
        JOIN modules m ON m.id = s.module_id
@@ -68,7 +68,7 @@ export function getUnconfirmedCount(
     return Number(row?.c ?? 0);
   }
 
-  const row = get<{ c: number }>(
+  const row = await get<{ c: number }>(
     `SELECT COUNT(*) AS c
      FROM submissions s
      JOIN modules m ON m.id = s.module_id
@@ -88,8 +88,8 @@ export function getUnconfirmedCount(
   return Number(row?.c ?? 0);
 }
 
-export function getTraineeOverview(traineeId: number): TraineeOverview | null {
-  const trainee = get<OverviewTraineeRow>(
+export async function getTraineeOverview(traineeId: number): Promise<TraineeOverview | null> {
+  const trainee = await get<OverviewTraineeRow>(
     `SELECT id, property_id, username, full_name, department, cohort, is_active
      FROM users WHERE id = ? AND role = 'trainee'`,
     traineeId,
@@ -97,10 +97,10 @@ export function getTraineeOverview(traineeId: number): TraineeOverview | null {
   if (!trainee || !trainee.property_id || !trainee.department || !trainee.username) {
     return null;
   }
-  const property = get<Property>("SELECT * FROM properties WHERE id = ?", trainee.property_id);
+  const property = await get<Property>("SELECT * FROM properties WHERE id = ?", trainee.property_id);
   if (!property) return null;
 
-  const itemRows = all<ItemRow>(
+  const itemRows = await all<ItemRow>(
     `SELECT m.id AS module_id, m.scope, m.department, m.title, m.description, m.order_no,
             s.is_checked, s.notes, s.approval_status, s.approval_note,
             s.approved_by, approver.full_name AS approved_by_name,
@@ -160,7 +160,7 @@ export function getTraineeOverview(traineeId: number): TraineeOverview | null {
   };
 
   const latestConfirmation =
-    get<JourneyConfirmation & { confirmer_name: string | null }>(
+    (await get<JourneyConfirmation & { confirmer_name: string | null }>(
       `SELECT jc.*, u.full_name AS confirmer_name
        FROM journey_confirmations jc
        LEFT JOIN users u ON u.id = jc.confirmed_by
@@ -168,29 +168,29 @@ export function getTraineeOverview(traineeId: number): TraineeOverview | null {
        ORDER BY jc.confirmed_at DESC, jc.id DESC
        LIMIT 1`,
       traineeId,
-    ) ?? null;
+    )) ?? null;
 
   const aiSummary =
-    get<AiSummaryRow>(
+    (await get<AiSummaryRow>(
       `SELECT ai.*, u.full_name AS override_by_name
        FROM ai_summaries ai
        LEFT JOIN users u ON u.id = ai.override_by
        WHERE ai.trainee_id = ?`,
       traineeId,
-    ) ?? null;
+    )) ?? null;
 
   const finalDecision =
-    get<FinalDecision>(
+    (await get<FinalDecision>(
       `SELECT fd.*, hrd.full_name AS hrd_name, gm.full_name AS gm_name
        FROM final_decisions fd
        LEFT JOIN users hrd ON hrd.id = fd.hrd_approved_by
        LEFT JOIN users gm ON gm.id = fd.gm_approved_by
        WHERE fd.trainee_id = ?`,
       traineeId,
-    ) ?? null;
+    )) ?? null;
 
   const certificate =
-    get<CertificateRecord>(
+    (await get<CertificateRecord>(
       `SELECT c.id, c.property_id, c.trainee_id, c.template_id, c.certificate_number, c.issued_at,
               t.full_name AS trainee_name, t.department AS trainee_department, t.cohort AS trainee_cohort,
               ct.hotel_name, ct.accent_color, ct.logo_url, ct.signatory_hr_name, ct.signatory_gm_name,
@@ -203,10 +203,10 @@ export function getTraineeOverview(traineeId: number): TraineeOverview | null {
        ORDER BY c.issued_at DESC, c.id DESC
        LIMIT 1`,
       traineeId,
-    ) ?? null;
+    )) ?? null;
 
   const confirmedAt = latestConfirmation?.confirmed_at ?? null;
-  const unconfirmedCount = getUnconfirmedCount(
+  const unconfirmedCount = await getUnconfirmedCount(
     traineeId,
     trainee.property_id,
     trainee.department,
@@ -281,24 +281,24 @@ export function toTraineeSummary(overview: TraineeOverview): TraineeSummary {
   };
 }
 
-export function getTraineesByProperty(
+export async function getTraineesByProperty(
   propertyId: number,
   department?: string | null,
-): TraineeSummary[] {
+): Promise<TraineeSummary[]> {
   const rows = department
-    ? all<{ id: number }>(
+    ? await all<{ id: number }>(
         "SELECT id FROM users WHERE property_id = ? AND role = 'trainee' AND is_active = 1 AND department = ? ORDER BY full_name",
         propertyId,
         department,
       )
-    : all<{ id: number }>(
+    : await all<{ id: number }>(
         "SELECT id FROM users WHERE property_id = ? AND role = 'trainee' AND is_active = 1 ORDER BY full_name",
         propertyId,
       );
 
   const summaries: TraineeSummary[] = [];
   for (const row of rows) {
-    const overview = getTraineeOverview(row.id);
+    const overview = await getTraineeOverview(row.id);
     if (overview) summaries.push(toTraineeSummary(overview));
   }
   return summaries;
@@ -324,8 +324,8 @@ export interface PropertyStats {
   trainees: TraineeSummary[];
 }
 
-export function getPropertyStats(propertyId: number): PropertyStats {
-  const trainees = getTraineesByProperty(propertyId);
+export async function getPropertyStats(propertyId: number): Promise<PropertyStats> {
+  const trainees = await getTraineesByProperty(propertyId);
   const withScore = trainees.filter((t) => t.aiScore !== null);
   const deptNames = Array.from(new Set(trainees.map((t) => t.department))).sort();
 
@@ -360,7 +360,7 @@ export function getPropertyStats(propertyId: number): PropertyStats {
   };
 }
 
-export function getProperties(): Property[] {
+export async function getProperties(): Promise<Property[]> {
   return all<Property>("SELECT * FROM properties ORDER BY is_active DESC, hotel_name");
 }
 
@@ -371,19 +371,19 @@ export interface ItPropertySummary extends Property {
   certificateCount: number;
 }
 
-export function getItPropertySummaries(): ItPropertySummary[] {
+export async function getItPropertySummaries(): Promise<ItPropertySummary[]> {
   return all<ItPropertySummary>(
     `SELECT p.*,
-       (SELECT COUNT(*) FROM users u WHERE u.property_id = p.id AND u.role = 'hrd' AND u.is_active = 1) AS hrdCount,
-       (SELECT COUNT(*) FROM users u WHERE u.property_id = p.id AND u.role <> 'it' AND u.is_active = 1) AS userCount,
-       (SELECT COUNT(*) FROM users u WHERE u.property_id = p.id AND u.role = 'trainee' AND u.is_active = 1) AS traineeCount,
-       (SELECT COUNT(*) FROM certificates c WHERE c.property_id = p.id) AS certificateCount
+       (SELECT COUNT(*) FROM users u WHERE u.property_id = p.id AND u.role = 'hrd' AND u.is_active = 1) AS "hrdCount",
+       (SELECT COUNT(*) FROM users u WHERE u.property_id = p.id AND u.role <> 'it' AND u.is_active = 1) AS "userCount",
+       (SELECT COUNT(*) FROM users u WHERE u.property_id = p.id AND u.role = 'trainee' AND u.is_active = 1) AS "traineeCount",
+       (SELECT COUNT(*) FROM certificates c WHERE c.property_id = p.id) AS "certificateCount"
      FROM properties p
      ORDER BY p.is_active DESC, p.hotel_name`,
   );
 }
 
-export function getOpsUsersByProperty(propertyId: number): UserRow[] {
+export async function getOpsUsersByProperty(propertyId: number): Promise<UserRow[]> {
   return all<UserRow>(
     `SELECT * FROM users
      WHERE property_id = ? AND role <> 'it'
@@ -392,7 +392,7 @@ export function getOpsUsersByProperty(propertyId: number): UserRow[] {
   );
 }
 
-export function getModulesByProperty(propertyId: number): ModuleRow[] {
+export async function getModulesByProperty(propertyId: number): Promise<ModuleRow[]> {
   return all<ModuleRow>(
     `SELECT * FROM modules WHERE property_id = ?
      ORDER BY CASE scope WHEN 'onboarding' THEN 0 ELSE 1 END,
@@ -402,16 +402,16 @@ export function getModulesByProperty(propertyId: number): ModuleRow[] {
   );
 }
 
-export function getCertificateTemplate(propertyId: number): CertificateTemplate | null {
+export async function getCertificateTemplate(propertyId: number): Promise<CertificateTemplate | null> {
   return (
-    get<CertificateTemplate>(
+    (await get<CertificateTemplate>(
       "SELECT * FROM certificate_templates WHERE property_id = ?",
       propertyId,
-    ) ?? null
+    )) ?? null
   );
 }
 
-export function getIssuedCertificates(propertyId: number): CertificateRecord[] {
+export async function getIssuedCertificates(propertyId: number): Promise<CertificateRecord[]> {
   return all<CertificateRecord>(
     `SELECT c.id, c.property_id, c.trainee_id, c.template_id, c.certificate_number, c.issued_at,
             t.full_name AS trainee_name, t.department AS trainee_department, t.cohort AS trainee_cohort,
@@ -427,9 +427,9 @@ export function getIssuedCertificates(propertyId: number): CertificateRecord[] {
   );
 }
 
-export function getCertificateById(certificateId: number): CertificateRecord | null {
+export async function getCertificateById(certificateId: number): Promise<CertificateRecord | null> {
   return (
-    get<CertificateRecord>(
+    (await get<CertificateRecord>(
       `SELECT c.id, c.property_id, c.trainee_id, c.template_id, c.certificate_number, c.issued_at,
               t.full_name AS trainee_name, t.department AS trainee_department, t.cohort AS trainee_cohort,
               ct.hotel_name, ct.accent_color, ct.logo_url, ct.signatory_hr_name, ct.signatory_gm_name,
@@ -440,18 +440,18 @@ export function getCertificateById(certificateId: number): CertificateRecord | n
        JOIN properties p ON p.id = c.property_id
        WHERE c.id = ?`,
       certificateId,
-    ) ?? null
+    )) ?? null
   );
 }
 
-export function getTraineeAuditLogs(traineeId: number, limit = 40): AuditLogRow[] {
+export async function getTraineeAuditLogs(traineeId: number, limit = 40): Promise<AuditLogRow[]> {
   return all<AuditLogRow>(
     `SELECT a.*, u.full_name AS actor_name, u.role AS actor_role
      FROM audit_logs a
      LEFT JOIN users u ON u.id = a.actor_id
      WHERE (a.target_type = 'trainee' AND a.target_id = ?)
         OR (a.target_type = 'certificate' AND a.target_id = ?)
-        OR (a.target_type = 'submission' AND json_extract(a.metadata_json, '$.trainee_id') = ?)
+        OR (a.target_type = 'submission' AND (a.metadata_json::jsonb ->> 'trainee_id')::int = ?)
         OR (a.target_type = 'ai_summary' AND a.target_id = ?)
         OR (a.target_type = 'final_decision' AND a.target_id = ?)
      ORDER BY a.created_at DESC, a.id DESC
@@ -465,16 +465,16 @@ export function getTraineeAuditLogs(traineeId: number, limit = 40): AuditLogRow[
   );
 }
 
-export function getLatestConfirmationForTrainee(traineeId: number): JourneyConfirmation | null {
+export async function getLatestConfirmationForTrainee(traineeId: number): Promise<JourneyConfirmation | null> {
   return (
-    get<JourneyConfirmation>(
+    (await get<JourneyConfirmation>(
       `SELECT jc.*, u.full_name AS confirmer_name
        FROM journey_confirmations jc
        LEFT JOIN users u ON u.id = jc.confirmed_by
        WHERE jc.trainee_id = ?
        ORDER BY jc.confirmed_at DESC, jc.id DESC LIMIT 1`,
       traineeId,
-    ) ?? null
+    )) ?? null
   );
 }
 
@@ -482,16 +482,16 @@ export function getDepartmentList(): Department[] {
   return ["FO", "IT", "HK", "Marketing", "F&B Product", "F&B Service", "HRD", "Finance"];
 }
 
-export function getFinalDecision(traineeId: number): FinalDecision | null {
+export async function getFinalDecision(traineeId: number): Promise<FinalDecision | null> {
   return (
-    get<FinalDecision>(
+    (await get<FinalDecision>(
       `SELECT fd.*, hrd.full_name AS hrd_name, gm.full_name AS gm_name
        FROM final_decisions fd
        LEFT JOIN users hrd ON hrd.id = fd.hrd_approved_by
        LEFT JOIN users gm ON gm.id = fd.gm_approved_by
        WHERE fd.trainee_id = ?`,
       traineeId,
-    ) ?? null
+    )) ?? null
   );
 }
 

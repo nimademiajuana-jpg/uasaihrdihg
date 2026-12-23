@@ -28,7 +28,7 @@ export default async function DepartmentChecklistPage({
     redirect(`/checklist/${ownSlug}`);
   }
 
-  const overview = getTraineeOverview(user.id);
+  const overview = await getTraineeOverview(user.id);
   if (!overview) notFound();
 
   const items = overview.items.filter((item) => item.scope === "department");

@@ -57,33 +57,35 @@ export async function POST(request: NextRequest) {
     department = "HRD";
   }
 
-  if (get<{ id: number }>("SELECT id FROM users WHERE lower(username) = ?", username)) {
+  if (await get<{ id: number }>("SELECT id FROM users WHERE lower(username) = ?", username)) {
     return jsonError("Username sudah digunakan.", 409);
   }
-  if (email && get<{ id: number }>("SELECT id FROM users WHERE lower(email) = ?", email)) {
+  if (email && (await get<{ id: number }>("SELECT id FROM users WHERE lower(email) = ?", email))) {
     return jsonError("Email sudah digunakan.", 409);
   }
 
   const hash = await bcrypt.hash(pin, 10);
   const now = nowIso();
-  const userId = run(
-    `INSERT INTO users
-       (property_id, role, email, username, full_name, department, cohort, secret_hash,
-        is_anchor_hrd, must_change_pin, is_active, failed_attempts, locked_until, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 1, 0, NULL, ?, ?)`,
-    actor.propertyId,
-    role,
-    email || null,
-    username,
-    fullName,
-    department,
-    cohort || null,
-    hash,
-    now,
-    now,
+  const userId = (
+    await run(
+      `INSERT INTO users
+         (property_id, role, email, username, full_name, department, cohort, secret_hash,
+          is_anchor_hrd, must_change_pin, is_active, failed_attempts, locked_until, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 1, 0, NULL, ?, ?)`,
+      actor.propertyId,
+      role,
+      email || null,
+      username,
+      fullName,
+      department,
+      cohort || null,
+      hash,
+      now,
+      now,
+    )
   ).lastInsertRowid;
 
-  logAudit({
+  await logAudit({
     propertyId: actor.propertyId,
     actorId: actor.id,
     action: "user.created",

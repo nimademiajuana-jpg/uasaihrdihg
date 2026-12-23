@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
     return jsonError("PIN baru terlalu mudah ditebak. Gunakan kombinasi 6 digit lain.", 400);
   }
 
-  const row = get<UserRow>("SELECT * FROM users WHERE id = ? AND is_active = 1 AND role <> 'it'", actor.id);
+  const row = await get<UserRow>("SELECT * FROM users WHERE id = ? AND is_active = 1 AND role <> 'it'", actor.id);
   if (!row) return jsonError("Akun tidak ditemukan.", 404);
 
   const valid = await bcrypt.compare(oldPin, row.secret_hash);
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
 
   const hash = await bcrypt.hash(newPin, 10);
   const now = nowIso();
-  run(
+  await run(
     `UPDATE users
      SET secret_hash = ?, must_change_pin = 0, failed_attempts = 0, locked_until = NULL, updated_at = ?
      WHERE id = ?`,
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
     row.id,
   );
 
-  logAudit({
+  await logAudit({
     propertyId: actor.propertyId,
     actorId: actor.id,
     action: "auth.pin_changed",
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
     metadata: { username: actor.username, role: actor.role, was_forced: actor.mustChangePin },
   });
 
-  const updated = get<UserRow>("SELECT * FROM users WHERE id = ?", row.id);
+  const updated = await get<UserRow>("SELECT * FROM users WHERE id = ?", row.id);
   if (updated) await setOpsSessionCookie(updated);
 
   return NextResponse.json({ ok: true, redirect: "/dashboard" });

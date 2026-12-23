@@ -13,8 +13,8 @@ export const metadata: Metadata = { title: "E-Sertifikat" };
 export default async function HrCertificatesPage() {
   const user = await requireOpsPage(["hrd", "gm"]);
   const canEdit = user.role === "hrd";
-  const template = getCertificateTemplate(user.propertyId);
-  const certificates = getIssuedCertificates(user.propertyId);
+  const template = await getCertificateTemplate(user.propertyId);
+  const certificates = await getIssuedCertificates(user.propertyId);
   const fallbackPrefix = `IHG-${user.property.code}/LJ`;
 
   return (

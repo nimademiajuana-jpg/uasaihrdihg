@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Akun Operasional" };
 
 export default async function HrUsersPage() {
   const user = await requireOpsPage(["hrd"]);
-  const rows = getOpsUsersByProperty(user.propertyId);
+  const rows = await getOpsUsersByProperty(user.propertyId);
 
   const users: ManagedUser[] = rows.map((row) => {
     const isAnchor = row.is_anchor_hrd === 1;

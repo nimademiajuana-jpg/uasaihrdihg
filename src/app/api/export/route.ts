@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
   const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
 
   if (type === "audit") {
-    const logs = getAuditLogs({ propertyId, limit: 2000 });
+    const logs = await getAuditLogs({ propertyId, limit: 2000 });
     const csv = toCsv(
       ["Waktu (UTC ISO)", "Aktor", "Role", "Aksi", "Label Aksi", "Tipe Target", "ID Target", "Metadata JSON"],
       logs.map((log) => [
@@ -83,7 +83,7 @@ export async function GET(request: NextRequest) {
     if (viewer === "it") {
       return Response.json({ ok: false, error: "Akses ditolak." }, { status: 403 });
     }
-    const stats = getPropertyStats(propertyId);
+    const stats = await getPropertyStats(propertyId);
     const csv = toCsv(
       [
         "Username",

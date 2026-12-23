@@ -25,7 +25,7 @@ export default async function CertificatePage({
   const certificateId = Number(idParam);
   if (!Number.isInteger(certificateId) || certificateId <= 0) notFound();
 
-  const cert = getCertificateById(certificateId);
+  const cert = await getCertificateById(certificateId);
   if (!cert) notFound();
 
   // Duty Manager tidak memiliki akses halaman sertifikat.

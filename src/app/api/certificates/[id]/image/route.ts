@@ -25,7 +25,7 @@ export async function GET(
   const certificateId = Number(idParam);
   if (!Number.isInteger(certificateId) || certificateId <= 0) return jsonError("Sertifikat tidak valid.", 400);
 
-  const cert = getCertificateById(certificateId);
+  const cert = await getCertificateById(certificateId);
   if (!cert) return jsonError("Sertifikat tidak ditemukan.", 404);
 
   if (actor.role === "duty_manager") return jsonError("Duty Manager tidak memiliki akses unduh sertifikat.", 403);
@@ -78,7 +78,7 @@ export async function GET(
   <text x="561.5" y="708" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#94A3B8">Diterbitkan secara elektronik melalui IHG Learning Journey Tracker</text>
 </svg>`;
 
-  logAudit({
+  await logAudit({
     propertyId: actor.propertyId,
     actorId: actor.id,
     action: "certificate.svg_downloaded",

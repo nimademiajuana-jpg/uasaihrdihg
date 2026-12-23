@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Properti IHG" };
 
 export default async function ItHotelsPage() {
   const user = await requireItPage();
-  const properties = getItPropertySummaries();
+  const properties = await getItPropertySummaries();
 
   return (
     <div>

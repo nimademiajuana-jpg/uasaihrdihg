@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Master Modul" };
 
 export default async function HrModulesPage() {
   const user = await requireOpsPage(["hrd", "gm"]);
-  const modules = getModulesByProperty(user.propertyId);
+  const modules = await getModulesByProperty(user.propertyId);
   const canEdit = user.role === "hrd";
   const onboarding = modules.filter((mod) => mod.scope === "onboarding");
   const departments = new Set(

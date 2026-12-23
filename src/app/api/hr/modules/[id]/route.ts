@@ -38,7 +38,7 @@ export async function PATCH(
   const moduleId = Number(idParam);
   if (!Number.isInteger(moduleId) || moduleId <= 0) return jsonError("Modul tidak valid.", 400);
 
-  const moduleRow = get<ModuleRow>(
+  const moduleRow = await get<ModuleRow>(
     "SELECT * FROM modules WHERE id = ? AND property_id = ?",
     moduleId,
     actor.propertyId,
@@ -51,7 +51,7 @@ export async function PATCH(
   if (action === "update") {
     const parsed = parseModuleFields(body);
     if (parsed.error || !parsed.scope || !parsed.title) return jsonError(parsed.error ?? "Data modul tidak valid.", 400);
-    run(
+    await run(
       `UPDATE modules
        SET scope = ?, department = ?, title = ?, description = ?, order_no = ?
        WHERE id = ?`,
@@ -62,7 +62,7 @@ export async function PATCH(
       parsed.orderNo ?? 1,
       moduleRow.id,
     );
-    logAudit({
+    await logAudit({
       propertyId: actor.propertyId,
       actorId: actor.id,
       action: "module.updated",
@@ -75,8 +75,8 @@ export async function PATCH(
 
   if (action === "set_active") {
     if (typeof body?.isActive !== "boolean") return jsonError("Status aktif tidak valid.", 400);
-    run("UPDATE modules SET is_active = ? WHERE id = ?", body.isActive ? 1 : 0, moduleRow.id);
-    logAudit({
+    await run("UPDATE modules SET is_active = ? WHERE id = ?", body.isActive ? 1 : 0, moduleRow.id);
+    await logAudit({
       propertyId: actor.propertyId,
       actorId: actor.id,
       action: body.isActive ? "module.activated" : "module.deactivated",
@@ -88,7 +88,7 @@ export async function PATCH(
   }
 
   if (action === "delete") {
-    const used = get<{ c: number }>(
+    const used = await get<{ c: number }>(
       "SELECT COUNT(*) AS c FROM submissions WHERE module_id = ?",
       moduleRow.id,
     );
@@ -98,8 +98,8 @@ export async function PATCH(
         409,
       );
     }
-    run("DELETE FROM modules WHERE id = ?", moduleRow.id);
-    logAudit({
+    await run("DELETE FROM modules WHERE id = ?", moduleRow.id);
+    await logAudit({
       propertyId: actor.propertyId,
       actorId: actor.id,
       action: "module.deleted",

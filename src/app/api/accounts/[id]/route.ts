@@ -5,8 +5,8 @@ import { jsonError, requireApiIt, requireApiOps } from "@/lib/auth";
 import { get, nowIso, run } from "@/lib/db";
 import type { OpsSessionUser, UserRow } from "@/lib/types";
 
-function hasRelatedRecords(userId: number): boolean {
-  const row = get<{ c: number }>(
+async function hasRelatedRecords(userId: number): Promise<boolean> {
+  const row = await get<{ c: number }>(
     `SELECT
        (SELECT COUNT(*) FROM submissions WHERE user_id = ?) +
        (SELECT COUNT(*) FROM journey_confirmations WHERE trainee_id = ? OR confirmed_by = ?) +
@@ -44,7 +44,7 @@ export async function PATCH(
     | null;
   const action = typeof body?.action === "string" ? body.action : "";
 
-  const target = get<UserRow>("SELECT * FROM users WHERE id = ?", targetId);
+  const target = await get<UserRow>("SELECT * FROM users WHERE id = ?", targetId);
   if (!target) return jsonError("Akun tidak ditemukan.", 404);
 
   const now = nowIso();
@@ -66,7 +66,7 @@ export async function PATCH(
       const pin = typeof body?.pin === "string" ? body.pin.trim() : "";
       if (!/^\d{6}$/.test(pin)) return jsonError("PIN sementara harus 6 digit angka.", 400);
       const hash = await bcrypt.hash(pin, 10);
-      run(
+      await run(
         `UPDATE users
          SET secret_hash = ?, must_change_pin = 1, failed_attempts = 0, locked_until = NULL, updated_at = ?
          WHERE id = ?`,
@@ -74,7 +74,7 @@ export async function PATCH(
         now,
         target.id,
       );
-      logAudit({
+      await logAudit({
         propertyId: target.property_id,
         actorId: itUser.id,
         action: "auth.pin_reset_by_it",
@@ -90,8 +90,8 @@ export async function PATCH(
 
     if (action === "set_active") {
       if (typeof body?.isActive !== "boolean") return jsonError("Status aktif tidak valid.", 400);
-      run("UPDATE users SET is_active = ?, updated_at = ? WHERE id = ?", body.isActive ? 1 : 0, now, target.id);
-      logAudit({
+      await run("UPDATE users SET is_active = ?, updated_at = ? WHERE id = ?", body.isActive ? 1 : 0, now, target.id);
+      await logAudit({
         propertyId: target.property_id,
         actorId: itUser.id,
         action: body.isActive ? "user.activated_by_it" : "user.deactivated_by_it",
@@ -112,14 +112,14 @@ export async function PATCH(
           403,
         );
       }
-      if (hasRelatedRecords(target.id)) {
+      if (await hasRelatedRecords(target.id)) {
         return jsonError(
           "Akun memiliki riwayat Learning Journey atau persetujuan. Nonaktifkan akun alih-alih menghapus.",
           409,
         );
       }
-      run("DELETE FROM users WHERE id = ?", target.id);
-      logAudit({
+      await run("DELETE FROM users WHERE id = ?", target.id);
+      await logAudit({
         propertyId: target.property_id,
         actorId: itUser.id,
         action: "user.deleted_by_it",
@@ -153,7 +153,7 @@ export async function PATCH(
     const pin = typeof body?.pin === "string" ? body.pin.trim() : "";
     if (!/^\d{6}$/.test(pin)) return jsonError("PIN sementara harus 6 digit angka.", 400);
     const hash = await bcrypt.hash(pin, 10);
-    run(
+    await run(
       `UPDATE users
        SET secret_hash = ?, must_change_pin = 1, failed_attempts = 0, locked_until = NULL, updated_at = ?
        WHERE id = ?`,
@@ -161,7 +161,7 @@ export async function PATCH(
       now,
       target.id,
     );
-    logAudit({
+    await logAudit({
       propertyId: actor.propertyId,
       actorId: actor.id,
       action: "auth.pin_reset_by_hrd",
@@ -177,8 +177,8 @@ export async function PATCH(
 
   if (action === "set_active") {
     if (typeof body?.isActive !== "boolean") return jsonError("Status aktif tidak valid.", 400);
-    run("UPDATE users SET is_active = ?, updated_at = ? WHERE id = ?", body.isActive ? 1 : 0, now, target.id);
-    logAudit({
+    await run("UPDATE users SET is_active = ?, updated_at = ? WHERE id = ?", body.isActive ? 1 : 0, now, target.id);
+    await logAudit({
       propertyId: actor.propertyId,
       actorId: actor.id,
       action: body.isActive ? "user.activated" : "user.deactivated",
@@ -193,14 +193,14 @@ export async function PATCH(
   }
 
   if (action === "delete") {
-    if (hasRelatedRecords(target.id)) {
+    if (await hasRelatedRecords(target.id)) {
       return jsonError(
         "Akun memiliki riwayat Learning Journey atau persetujuan. Nonaktifkan akun alih-alih menghapus.",
         409,
       );
     }
-    run("DELETE FROM users WHERE id = ?", target.id);
-    logAudit({
+    await run("DELETE FROM users WHERE id = ?", target.id);
+    await logAudit({
       propertyId: actor.propertyId,
       actorId: actor.id,
       action: "user.deleted",

@@ -29,7 +29,7 @@ export async function POST(
     return jsonError("Keputusan akhir tidak valid.", 400);
   }
 
-  const trainee = get<UserRow>(
+  const trainee = await get<UserRow>(
     "SELECT * FROM users WHERE id = ? AND role = 'trainee' AND is_active = 1",
     traineeId,
   );
@@ -37,12 +37,12 @@ export async function POST(
     return jsonError("Trainee tidak ditemukan pada properti Anda.", 404);
   }
 
-  const confirmation = getLatestConfirmationForTrainee(traineeId);
+  const confirmation = await getLatestConfirmationForTrainee(traineeId);
   if (!confirmation) {
     return jsonError("Paket belum dikonfirmasi Duty Manager.", 409);
   }
 
-  const existing = get<FinalDecision>(
+  const existing = await get<FinalDecision>(
     "SELECT * FROM final_decisions WHERE trainee_id = ?",
     traineeId,
   );
@@ -51,9 +51,9 @@ export async function POST(
   }
 
   const now = nowIso();
-  const result = transaction(() => {
+  const result = await transaction(async () => {
     if (existing) {
-      run(
+      await run(
         `UPDATE final_decisions
          SET gm_approved_by = ?, gm_approved_at = ?, decision = ?, notes = ?, updated_at = ?
          WHERE trainee_id = ?`,
@@ -65,7 +65,7 @@ export async function POST(
         traineeId,
       );
     } else {
-      run(
+      await run(
         `INSERT INTO final_decisions
            (property_id, trainee_id, hrd_approved_by, hrd_approved_at, gm_approved_by, gm_approved_at,
             decision, notes, updated_at)
@@ -80,9 +80,9 @@ export async function POST(
       );
     }
 
-    const certificate = issueCertificateForTrainee(traineeId, actor.id);
+    const certificate = await issueCertificateForTrainee(traineeId, actor.id);
 
-    logAudit({
+    await logAudit({
       propertyId: actor.propertyId,
       actorId: actor.id,
       action: "evaluation.finalized",

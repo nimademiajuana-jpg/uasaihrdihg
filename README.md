@@ -35,20 +35,25 @@ e-sertifikat dinamis per hotel. Dibangun untuk **UAS AI in Business — Opsi A**
 | Bahasa     | TypeScript                                                      |
 | Styling    | Tailwind CSS v4 (`@tailwindcss/turbopack`) + kelas desain custom |
 | Ikon       | lucide-react (outline)                                          |
-| Database   | SQLite via `node:sqlite` bawaan Node — file `./data/ihg-tracker.db` |
+| Database   | PostgreSQL (Neon) via driver `pg` (pool async + transaksi)      |
 | Auth       | JWT HS256 (jose) via cookie HttpOnly + middleware (`src/proxy.ts`) |
 | AI         | Endpoint OpenAI-compatible opsional (`AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`) dengan fallback rule-based |
 | Evaluasi   | `scripts/evaluate:ai` (tsx)                                      |
 
 ## Menjalankan
 
-Prasyarat: **Node.js 24+** (diasumsikan 26 — fitur `node:sqlite` dibutuhkan), npm.
+Prasyarat: **Node.js 20.12+** (disarankan 24), npm, dan database **PostgreSQL** (mis. Neon —
+paket gratis sudah cukup).
 
 ```bash
 npm install
-cp .env.example .env        # lalu isi AUTH_SECRET dengan acak ≥32 karakter
+cp .env.example .env        # isi DATABASE_URL (connection string Neon/Postgres) dan AUTH_SECRET (acak ≥32 karakter)
 npm run dev                 # predev otomatis menjalankan seed bila DB kosong
 ```
+
+> Tanpa `DATABASE_URL`, aplikasi akan menampilkan pesan error yang jelas. Skema tabel juga dibuat
+> otomatis saat pertama kali koneksi dipakai (lengkap dengan auto-seed data demo bila database masih
+> kosong dan `AUTO_SEED` tidak diset `false`).
 
 Buka <http://localhost:3000>.
 
@@ -121,8 +126,8 @@ export, hr/*, it/*, certificates/[id]/image).
 src/
 ├── proxy.ts                 # middleware: guard rute operasional vs portal IT
 ├── lib/
-│   ├── db.ts                # koneksi node:sqlite (auto-create ./data)
-│   ├── schema.ts / seed.ts  # skema + data dummy 2 properti
+│   ├── db.ts                # pool PostgreSQL (pg) + inisialisasi skema/auto-seed + transaksi
+│   ├── schema.ts / seed.ts  # skema Postgres + data dummy 2 properti
 │   ├── auth.ts              # sesi JWT, guard role, rate limit/lockout
 │   ├── ai-engine.ts         # readiness + rekomendasi rule-based (murni, tanpa I/O)
 │   ├── ai.ts                # klien AI OpenAI-compatible + fallback rule-based
@@ -165,10 +170,24 @@ AI selalu berstatus **bahan pertimbangan**: override HRD/GM tersimpan dan ditamp
 
 ### Catatan deploy (Vercel / Neon, dsb.)
 
-Aplikasi ini **local-first** memakai file SQLite — cocok untuk demo lokal. Untuk deploy serverless
-(Vercel) ganti lapisan `src/lib/db.ts` ke driver Postgres (mis. Neon) dan sesuaikan `DATABASE_PATH`
-/ connection string; tidak ada perubahan pada UI atau route handler lain. AI opsional: tanpa
-`AI_API_KEY`, sistem tetap jalan penuh dengan fallback rule-based.
+Data disimpan di **PostgreSQL (Neon)** sehingga aman untuk deployment serverless (Vercel) yang
+filesystem-nya read-only/ephemeral.
+
+1. Buat database di [Neon](https://neon.tech) (atau Postgres lain), lalu salin connection string
+   (`postgresql://...?sslmode=require`). Driver `pg` di `src/lib/db.ts` mengabaikan parameter khusus
+   libpq (`channel_binding`, `uselibpqcompat`) dan memakai SSL untuk host non-lokal.
+2. Di dashboard Vercel → **Settings → Environment Variables**, tambahkan:
+   - `DATABASE_URL` = connection string Postgres/Neon (wajib)
+   - `AUTH_SECRET` = string acak ≥32 karakter (wajib; nilai lokal bisa disalin dari `.env`)
+   - opsional: `DATABASE_POOL_MAX` (default `5`), `AUTO_SEED` (default `true` — isi `false` bila
+     tidak ingin data demo dibuat otomatis saat database kosong), `AI_API_KEY`, `AI_BASE_URL`,
+     `AI_MODEL`.
+3. Deploy ulang. Pada request pertama, aplikasi otomatis membuat skema (dilindungi
+   `pg_advisory_lock`) dan mengisi data demo bila tabel `properties` masih kosong. Untuk mengisi/
+   mereset data dari komputer lokal: `npm run seed:force` (membaca `.env`).
+4. Jangan pernah commit `.env`; `.env.example` hanya berisi placeholder.
+
+AI opsional: tanpa `AI_API_KEY`, sistem tetap jalan penuh dengan fallback rule-based.
 
 ## Lisensi / Konteks
 

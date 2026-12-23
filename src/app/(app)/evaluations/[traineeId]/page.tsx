@@ -35,11 +35,11 @@ export default async function EvaluationPage({
   const traineeId = Number(traineeParam);
   if (!Number.isInteger(traineeId) || traineeId <= 0) notFound();
 
-  const overview = getTraineeOverview(traineeId);
+  const overview = await getTraineeOverview(traineeId);
   if (!overview || overview.trainee.propertyId !== user.propertyId) notFound();
   if (user.role === "duty_manager" && overview.trainee.department !== user.department) notFound();
 
-  const logs = getTraineeAuditLogs(traineeId, 80);
+  const logs = await getTraineeAuditLogs(traineeId, 80);
   const { counts, latestConfirmation, finalDecision, certificate, aiSummary } = overview;
 
   const aiView: AiSummaryView | null = aiSummary

@@ -40,14 +40,14 @@ export async function PATCH(request: NextRequest) {
   }
   if (logoUrl.length > 500) return jsonError("URL logo terlalu panjang.", 400);
 
-  const existing = get<CertificateTemplate>(
+  const existing = await get<CertificateTemplate>(
     "SELECT * FROM certificate_templates WHERE property_id = ?",
     actor.propertyId,
   );
   const now = nowIso();
 
   if (existing) {
-    run(
+    await run(
       `UPDATE certificate_templates
        SET hotel_name = ?, logo_url = ?, accent_color = ?, signatory_hr_name = ?, signatory_gm_name = ?,
            certificate_prefix = ?, updated_by = ?, updated_at = ?
@@ -63,7 +63,7 @@ export async function PATCH(request: NextRequest) {
       actor.propertyId,
     );
   } else {
-    run(
+    await run(
       `INSERT INTO certificate_templates
          (property_id, hotel_name, logo_url, accent_color, signatory_hr_name, signatory_gm_name,
           certificate_prefix, updated_by, updated_at)
@@ -80,13 +80,13 @@ export async function PATCH(request: NextRequest) {
     );
   }
 
-  const updated = get<CertificateTemplate>(
+  const updated = await get<CertificateTemplate>(
     "SELECT * FROM certificate_templates WHERE property_id = ?",
     actor.propertyId,
   );
   if (!updated) return jsonError("Gagal menyimpan template.", 500);
 
-  logAudit({
+  await logAudit({
     propertyId: actor.propertyId,
     actorId: actor.id,
     action: "certificate.template_updated",

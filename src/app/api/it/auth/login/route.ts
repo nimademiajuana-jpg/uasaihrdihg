@@ -17,10 +17,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Email hotel dan kata sandi wajib diisi." }, { status: 400 });
   }
 
-  const user = get<UserRow>("SELECT * FROM users WHERE lower(email) = ? AND role = 'it'", email);
+  const user = await get<UserRow>("SELECT * FROM users WHERE lower(email) = ? AND role = 'it'", email);
 
   if (!user) {
-    logAudit({
+    await logAudit({
       propertyId: null,
       actorId: null,
       action: "auth.it_login_failed",
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
         { status: 429 },
       );
     }
-    run(
+    await run(
       "UPDATE users SET failed_attempts = 0, locked_until = NULL, updated_at = ? WHERE id = ?",
       nowIso(),
       user.id,
@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (user.is_active !== 1) {
-    logAudit({
+    await logAudit({
       propertyId: null,
       actorId: null,
       action: "auth.it_login_failed",
@@ -67,14 +67,14 @@ export async function POST(request: NextRequest) {
     const attempts = user.failed_attempts + 1;
     if (attempts >= MAX_FAILED_ATTEMPTS) {
       const lockedUntil = new Date(now + LOCKOUT_MINUTES * 60_000).toISOString();
-      run(
+      await run(
         "UPDATE users SET failed_attempts = ?, locked_until = ?, updated_at = ? WHERE id = ?",
         attempts,
         lockedUntil,
         nowIso(),
         user.id,
       );
-      logAudit({
+      await logAudit({
         propertyId: null,
         actorId: null,
         action: "auth.it_login_locked",
@@ -90,8 +90,8 @@ export async function POST(request: NextRequest) {
         { status: 429 },
       );
     }
-    run("UPDATE users SET failed_attempts = ?, updated_at = ? WHERE id = ?", attempts, nowIso(), user.id);
-    logAudit({
+    await run("UPDATE users SET failed_attempts = ?, updated_at = ? WHERE id = ?", attempts, nowIso(), user.id);
+    await logAudit({
       propertyId: null,
       actorId: null,
       action: "auth.it_login_failed",
@@ -102,13 +102,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Email atau kata sandi salah." }, { status: 401 });
   }
 
-  run(
+  await run(
     "UPDATE users SET failed_attempts = 0, locked_until = NULL, updated_at = ? WHERE id = ?",
     nowIso(),
     user.id,
   );
 
-  logAudit({
+  await logAudit({
     propertyId: null,
     actorId: user.id,
     action: "auth.it_login_success",
