@@ -12,7 +12,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </header>
 
         <main className="flex flex-1 items-center justify-center py-7 sm:py-14">
-          <section className="w-full max-w-[440px]">{children}</section>
+          <section className="mx-auto w-full max-w-[330px] sm:max-w-[440px]">{children}</section>
         </main>
       </div>
     </div>
