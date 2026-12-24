@@ -17,6 +17,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { TraineeShell } from "@/components/trainee-shell";
 import {
   DEPARTMENT_LABELS,
   ROLE_LABELS,
@@ -195,6 +196,11 @@ export function AppShell({ user, children }: { user: OpsSessionUser; children: R
     return () => window.removeEventListener("keydown", handleKey);
   }, [menuOpen]);
 
+  // Trainee memakai shell desain Learning Journey (header bersih tanpa sidebar).
+  if (user.role === "trainee") {
+    return <TraineeShell user={user}>{children}</TraineeShell>;
+  }
+
   return (
     <div className="min-h-screen lg:flex">
       {/* Sidebar desktop */}
@@ -268,11 +274,7 @@ export function AppShell({ user, children }: { user: OpsSessionUser; children: R
               <p className="text-sm font-semibold leading-tight text-ink">{user.fullName}</p>
               <p className="text-[11px] text-muted">
                 {ROLE_LABELS[user.role]}
-                {user.role === "trainee" && user.department
-                  ? ` · ${user.department}`
-                  : user.role === "duty_manager" && user.department
-                    ? ` · ${user.department}`
-                    : ""}
+                {user.role === "duty_manager" && user.department ? ` · ${user.department}` : ""}
               </p>
             </div>
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ihg-soft text-xs font-bold text-ihg ring-1 ring-inset ring-ihg/10">

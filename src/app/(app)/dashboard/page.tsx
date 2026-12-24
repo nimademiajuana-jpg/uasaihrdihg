@@ -2,39 +2,30 @@ import {
   AlertTriangle,
   Award,
   BookOpenCheck,
-  CheckCircle2,
-  ClipboardCheck,
   ClipboardList,
   Download,
   FileSpreadsheet,
   Gauge,
   GraduationCap,
-  Layers,
   MailCheck,
-  ShieldCheck,
   Sparkles,
   UserCheck,
   Users,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { TraineeDashboard } from "@/components/trainee-dashboard";
 import {
   DecisionBadge,
   InitialsAvatar,
   MiniProgress,
   PageHeader,
-  ProgressBar,
   StatCard,
   StatusPill,
 } from "@/components/ui";
 import { requireOpsPage } from "@/lib/auth";
-import {
-  DECISION_LABELS,
-  DEPARTMENT_LABELS,
-  SLUG_BY_DEPARTMENT,
-} from "@/lib/constants";
-import { cn, formatDate, formatDateTime, percent } from "@/lib/format";
-import { getPropertyStats, getTraineeOverview } from "@/lib/queries";
+import { formatDate } from "@/lib/format";
+import { getPropertyStats } from "@/lib/queries";
 import type { OpsSessionUser, TraineeSummary } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -44,271 +35,6 @@ export default async function DashboardPage() {
   if (user.role === "trainee") return <TraineeDashboard user={user} />;
   if (user.role === "duty_manager") return <DutyManagerDashboard user={user} />;
   return <LeadershipDashboard user={user} />;
-}
-
-/* ============================================================
-   TRAINEE
-   ============================================================ */
-async function TraineeDashboard({ user }: { user: OpsSessionUser }) {
-  const overview = await getTraineeOverview(user.id);
-  if (!overview) {
-    return <p className="text-sm text-muted">Data trainee tidak ditemukan.</p>;
-  }
-
-  const { counts, latestConfirmation, finalDecision, certificate, finalized, unconfirmedCount } = overview;
-  const deptSlug = user.department ? SLUG_BY_DEPARTMENT[user.department] : null;
-  const confirmed = latestConfirmation !== null;
-  const hrdVerified = Boolean(finalDecision?.hrd_approved_at);
-  const rejected = finalDecision?.decision === "tidak_dilanjutkan";
-  const hasRevision = counts.revision > 0 || counts.incomplete > 0;
-
-  const steps = [
-    {
-      title: "Isi Checklist",
-      detail: `${counts.filled}/${counts.total} item terisi`,
-      state: counts.filled >= counts.total && counts.total > 0 ? "done" : "active",
-    },
-    {
-      title: "Tinjauan Duty Manager",
-      detail: `${counts.approved}/${counts.total} item approved`,
-      state:
-        counts.approved >= counts.total && counts.total > 0
-          ? "done"
-          : counts.pending > 0 || counts.revision > 0 || counts.incomplete > 0
-            ? "active"
-            : "pending",
-    },
-    {
-      title: "Konfirmasi ke HRD & GM",
-      detail: confirmed ? "Paket telah dikirim Duty Manager" : "Menunggu konfirmasi Duty Manager",
-      state: confirmed ? "done" : "pending",
-    },
-    {
-      title: "Verifikasi HRD",
-      detail: hrdVerified ? "Paket telah diverifikasi HRD" : "Menunggu verifikasi HRD",
-      state: hrdVerified ? "done" : confirmed ? "active" : "pending",
-    },
-    {
-      title: "Keputusan General Manager",
-      detail: finalized ? DECISION_LABELS[finalDecision?.decision ?? ""] ?? "Selesai" : "Menunggu keputusan akhir",
-      state: finalized ? "done" : hrdVerified ? "active" : "pending",
-    },
-  ] as const;
-
-  return (
-    <div>
-      <PageHeader
-        eyebrow="Portal Trainee"
-        title={`Selamat datang, ${user.fullName.split(" ")[0]}`}
-        description={`Pantau perjalanan onboarding dan kompetensi Anda di ${user.property.hotel_name}. Semua perubahan checklist tersimpan otomatis.`}
-        actions={
-          <>
-            <Link href="/onboarding" className="btn-secondary">
-              <BookOpenCheck className="h-4 w-4" strokeWidth={1.8} />
-              Onboarding Umum
-            </Link>
-            {deptSlug ? (
-              <Link href={`/checklist/${deptSlug}`} className="btn-primary">
-                <ClipboardCheck className="h-4 w-4" strokeWidth={1.8} />
-                Checklist {user.department}
-              </Link>
-            ) : null}
-          </>
-        }
-      />
-
-      {unconfirmedCount > 0 && !finalized ? (
-        <div className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-sm leading-relaxed text-amber-800">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.8} />
-          <p>
-            Ada <span className="font-bold">{unconfirmedCount} perubahan</span> sejak paket terakhir dikonfirmasi Duty
-            Manager. Perubahan tersebut perlu ditinjau ulang sebelum dikirim kembali ke HRD &amp; GM.
-          </p>
-        </div>
-      ) : null}
-
-      {finalized && finalDecision?.decision ? (
-        <section
-          className={cn(
-            "mb-5 overflow-hidden rounded-2xl border p-5 sm:p-6",
-            rejected ? "border-red-200 bg-red-50" : "border-ihg/25 bg-ihg-soft",
-          )}
-        >
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3.5">
-              <span
-                className={cn(
-                  "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white",
-                  rejected ? "text-red-600" : "text-ihg",
-                )}
-              >
-                {rejected ? (
-                  <AlertTriangle className="h-5 w-5" strokeWidth={1.8} />
-                ) : (
-                  <Award className="h-5 w-5" strokeWidth={1.8} />
-                )}
-              </span>
-              <div>
-                <p className={cn("text-xs font-semibold uppercase tracking-wider", rejected ? "text-red-700" : "text-ihg")}>
-                  Keputusan Final General Manager
-                </p>
-                <p className={cn("mt-1 text-xl font-bold", rejected ? "text-red-900" : "text-navy")}>
-                  {DECISION_LABELS[finalDecision.decision] ?? finalDecision.decision}
-                </p>
-                <p className={cn("mt-1 text-xs leading-relaxed", rejected ? "text-red-800" : "text-ihg")}>
-                  Ditetapkan {formatDateTime(finalDecision.gm_approved_at)} oleh {finalDecision.gm_name ?? "General Manager"}
-                  {finalDecision.notes ? ` · “${finalDecision.notes}”` : ""}
-                </p>
-              </div>
-            </div>
-            {certificate ? (
-              <Link href={`/certificates/${certificate.id}`} className="btn-primary shrink-0">
-                <Award className="h-4 w-4" strokeWidth={1.8} />
-                Lihat E-Sertifikat
-              </Link>
-            ) : null}
-          </div>
-        </section>
-      ) : null}
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Total Item"
-          value={counts.total}
-          hint={`Onboarding ${counts.onboarding.total} · Departemen ${counts.department.total}`}
-          icon={<Layers className="h-5 w-5" strokeWidth={1.8} />}
-          tone="navy"
-        />
-        <StatCard
-          label="Terisi"
-          value={`${percent(counts.filled, counts.total)}%`}
-          hint={`${counts.filled} dari ${counts.total} item`}
-          icon={<CheckCircle2 className="h-5 w-5" strokeWidth={1.8} />}
-          tone="green"
-        />
-        <StatCard
-          label="Approved"
-          value={counts.approved}
-          hint="Item yang telah disetujui Duty Manager"
-          icon={<ShieldCheck className="h-5 w-5" strokeWidth={1.8} />}
-          tone="green"
-        />
-        <StatCard
-          label="Perlu Tindak Lanjut"
-          value={counts.revision + counts.incomplete}
-          hint={`${counts.revision} perlu revisi · ${counts.incomplete} belum lengkap`}
-          icon={<ClipboardList className="h-5 w-5" strokeWidth={1.8} />}
-          tone={hasRevision ? "amber" : "default"}
-        />
-      </div>
-
-      <div className="mt-5 grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
-        <section className="card p-5 sm:p-6">
-          <h2 className="text-base font-bold text-navy">Progres Checklist</h2>
-          <p className="mt-1 text-xs text-muted">Pantau kelengkapan pengisian dan persetujuan per bagian.</p>
-
-          <div className="mt-5 space-y-5">
-            <div>
-              <div className="mb-2 flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-ink">Onboarding Umum</p>
-                  <p className="text-[11px] text-muted">
-                    {counts.onboarding.filled}/{counts.onboarding.total} terisi · {counts.onboarding.approved} approved
-                  </p>
-                </div>
-                <Link href="/onboarding" className="btn-secondary btn-sm">
-                  Buka
-                </Link>
-              </div>
-              <ProgressBar value={percent(counts.onboarding.filled, counts.onboarding.total)} tone="ihg" />
-            </div>
-            <div>
-              <div className="mb-2 flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-ink">
-                    Checklist {DEPARTMENT_LABELS[user.department ?? ""] ?? user.department}
-                  </p>
-                  <p className="text-[11px] text-muted">
-                    {counts.department.filled}/{counts.department.total} terisi · {counts.department.approved} approved
-                  </p>
-                </div>
-                {deptSlug ? (
-                  <Link href={`/checklist/${deptSlug}`} className="btn-secondary btn-sm">
-                    Buka
-                  </Link>
-                ) : null}
-              </div>
-              <ProgressBar value={percent(counts.department.filled, counts.department.total)} tone="navy" />
-            </div>
-          </div>
-
-          <dl className="mt-6 grid grid-cols-2 gap-3 border-t border-line pt-5 text-xs sm:grid-cols-4">
-            {[
-              { label: "Approved", value: counts.approved, tone: "text-ihg" },
-              { label: "Menunggu tinjauan", value: counts.pending, tone: "text-navy" },
-              { label: "Perlu revisi", value: counts.revision, tone: "text-amber-700" },
-              { label: "Belum lengkap", value: counts.incomplete, tone: "text-red-700" },
-            ].map((entry) => (
-              <div key={entry.label} className="rounded-xl bg-surface px-3 py-2.5">
-                <dt className="text-[11px] text-muted">{entry.label}</dt>
-                <dd className={cn("mt-0.5 text-lg font-bold", entry.tone)}>{entry.value}</dd>
-              </div>
-            ))}
-          </dl>
-
-          {confirmed ? (
-            <div className="mt-5 rounded-xl border border-line bg-surface/70 px-3.5 py-3 text-xs leading-relaxed text-muted">
-              <span className="font-semibold text-ink">Konfirmasi terakhir:</span>{" "}
-              {formatDateTime(latestConfirmation?.confirmed_at)} oleh {latestConfirmation?.confirmer_name ?? "Duty Manager"} ·{" "}
-              {latestConfirmation?.approved_count}/{latestConfirmation?.total_items} item disetujui ·{" "}
-              {latestConfirmation?.is_partial === 1 ? (
-                <span className="font-semibold text-amber-700">paket parsial</span>
-              ) : (
-                <span className="font-semibold text-ihg">paket lengkap</span>
-              )}
-              {latestConfirmation?.note ? <span className="block pt-1">“{latestConfirmation.note}”</span> : null}
-            </div>
-          ) : null}
-        </section>
-
-        <section className="card p-5 sm:p-6">
-          <h2 className="text-base font-bold text-navy">Tahapan Learning Journey</h2>
-          <p className="mt-1 text-xs text-muted">Alur peninjauan berjenjang dari checklist hingga e-sertifikat.</p>
-          <ol className="mt-5 space-y-0">
-            {steps.map((step, index) => {
-              const isLast = index === steps.length - 1;
-              const tone =
-                step.state === "done"
-                  ? "bg-ihg text-white"
-                  : step.state === "active"
-                    ? "bg-amber-100 text-amber-800 ring-2 ring-amber-200"
-                    : "bg-surface text-muted ring-1 ring-inset ring-line";
-              return (
-                <li key={step.title} className="flex gap-3.5">
-                  <div className="flex flex-col items-center">
-                    <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold", tone)}>
-                      {step.state === "done" ? <CheckCircle2 className="h-4 w-4" strokeWidth={2.1} /> : index + 1}
-                    </span>
-                    {!isLast ? <span className={cn("my-1 w-px flex-1", step.state === "done" ? "bg-ihg/40" : "bg-line")} /> : null}
-                  </div>
-                  <div className={cn("min-w-0", isLast ? "pb-0" : "pb-4")}>
-                    <p className={cn("text-sm font-semibold", step.state === "pending" ? "text-muted" : "text-navy")}>
-                      {step.title}
-                    </p>
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted">{step.detail}</p>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-          <div className="mt-4 rounded-xl bg-surface px-3.5 py-3 text-[11px] leading-relaxed text-muted">
-            Keputusan akhir hanya dapat ditetapkan General Manager setelah paket dikonfirmasi Duty Manager dan
-            diverifikasi HRD. E-sertifikat terbit otomatis setelah keputusan final.
-          </div>
-        </section>
-      </div>
-    </div>
-  );
 }
 
 /* ============================================================

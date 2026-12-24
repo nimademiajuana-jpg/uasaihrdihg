@@ -54,6 +54,11 @@ export interface UserRow {
   full_name: string;
   department: string | null;
   cohort: string | null;
+  gender: string | null;
+  address: string | null;
+  birth_date: string | null;
+  training_start_date: string | null;
+  training_end_date: string | null;
   secret_hash: string;
   is_anchor_hrd: number;
   must_change_pin: number;
@@ -238,6 +243,20 @@ export interface TraineeOverview {
   unconfirmedCount: number;
   confirmedBy: string | null;
   aiStale: boolean;
+}
+
+export interface TraineeProfile {
+  fullName: string;
+  username: string;
+  email: string | null;
+  department: string;
+  cohort: string | null;
+  gender: string | null;
+  address: string | null;
+  birthDate: string | null;
+  trainingStartDate: string | null;
+  trainingEndDate: string | null;
+  hotelName: string;
 }
 
 export interface TraineeSummary {

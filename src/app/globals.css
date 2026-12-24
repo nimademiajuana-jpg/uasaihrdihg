@@ -17,6 +17,18 @@
   --color-danger: #dc2626;
   --color-danger-soft: #fee2e2;
   --color-neutral-soft: #f1f5f9;
+  /* Palet desain Learning Journey: Login & Level Trainee */
+  --color-cream: #eeebe6;
+  --color-cream-line: #e2ded6;
+  --color-forest: #1e6b44;
+  --color-forest-bar: #397058;
+  --color-forest-soft: #e3f2e9;
+  --color-brand: #b8400a;
+  --color-brand-dark: #9a3507;
+  --color-brand-soft: #f6e4da;
+  --color-slateink: #414854;
+  --color-inputgrey: #62686c;
+  --font-poppins: var(--font-poppins-google), "Poppins", ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: var(--font-playfair), Georgia, "Times New Roman", serif;
 }

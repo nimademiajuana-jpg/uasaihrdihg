@@ -125,6 +125,11 @@ interface NewUser {
   fullName: string;
   department?: string | null;
   cohort?: string | null;
+  gender?: string | null;
+  address?: string | null;
+  birthDate?: string | null;
+  trainingStartDate?: string | null;
+  trainingEndDate?: string | null;
   hash: string;
   isAnchorHrd?: boolean;
   mustChangePin?: boolean;
@@ -133,12 +138,19 @@ interface NewUser {
 
 async function insertUser(user: NewUser): Promise<number> {
   const now = user.createdAt ?? at(35, 0);
+  // Trainee mendapat periode training default 6 bulan sejak tanggal dibuat.
+  const trainingStart =
+    user.trainingStartDate ?? (user.role === "trainee" ? now.slice(0, 10) : null);
+  const trainingEnd =
+    user.trainingEndDate ??
+    (user.role === "trainee" ? addMs(now, 180 * DAY).slice(0, 10) : null);
   return (
     await run(
       `INSERT INTO users
-         (property_id, role, email, username, full_name, department, cohort, secret_hash,
+         (property_id, role, email, username, full_name, department, cohort,
+          gender, address, birth_date, training_start_date, training_end_date, secret_hash,
           is_anchor_hrd, must_change_pin, is_active, failed_attempts, locked_until, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, NULL, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, NULL, ?, ?)`,
       user.propertyId,
       user.role,
       user.email ?? null,
@@ -146,6 +158,11 @@ async function insertUser(user: NewUser): Promise<number> {
       user.fullName,
       user.department ?? null,
       user.cohort ?? null,
+      user.gender ?? null,
+      user.address ?? null,
+      user.birthDate ?? null,
+      trainingStart,
+      trainingEnd,
       user.hash,
       user.isAnchorHrd ? 1 : 0,
       user.mustChangePin ? 1 : 0,
@@ -443,18 +460,18 @@ async function seed(): Promise<void> {
   const dmFoJkt = await insertUser({ propertyId: propJkt, role: "duty_manager", email: "siti.rahmawati@ihg.example", username: "dm.fo.jkt", fullName: "Siti Rahmawati", department: "FO", hash: pinHash, createdAt: at(60, 0) });
   const dmFbsJkt = await insertUser({ propertyId: propJkt, role: "duty_manager", email: "budi.santoso@ihg.example", username: "dm.fbs.jkt", fullName: "Budi Santoso", department: "F&B Service", hash: pinHash, createdAt: at(60, 0) });
   const dmHkJkt = await insertUser({ propertyId: propJkt, role: "duty_manager", email: "maya.sari@ihg.example", username: "dm.hk.jkt", fullName: "Maya Sari", department: "HK", hash: pinHash, createdAt: at(60, 0) });
-  const alya = await insertUser({ propertyId: propJkt, role: "trainee", email: "alya.putri@ihg.example", username: "trainee.a.jkt", fullName: "Alya Putri", department: "FO", cohort: "2026-Q4", hash: pinHash, createdAt: at(30, 0) });
-  const bima = await insertUser({ propertyId: propJkt, role: "trainee", email: "bima.pratama@ihg.example", username: "trainee.b.jkt", fullName: "Bima Pratama", department: "FO", cohort: "2026-Q4", hash: pinHash, createdAt: at(27, 0) });
-  const citra = await insertUser({ propertyId: propJkt, role: "trainee", email: "citra.lestari@ihg.example", username: "trainee.c.jkt", fullName: "Citra Lestari", department: "F&B Service", cohort: "2026-Q4", hash: pinHash, createdAt: at(28, 0) });
-  const dwi = await insertUser({ propertyId: propJkt, role: "trainee", email: "dwi.anggraini@ihg.example", username: "trainee.d.jkt", fullName: "Dwi Anggraini", department: "HK", cohort: "2026-Q4", hash: pinHash, createdAt: at(26, 0) });
+  const alya = await insertUser({ propertyId: propJkt, role: "trainee", email: "alya.putri@ihg.example", username: "trainee.a.jkt", fullName: "Alya Putri", department: "FO", cohort: "2026-Q4", gender: "Female", address: "Jl. Kebon Sirih No. 12, Jakarta Pusat", birthDate: "2004-03-14", hash: pinHash, createdAt: at(30, 0) });
+  const bima = await insertUser({ propertyId: propJkt, role: "trainee", email: "bima.pratama@ihg.example", username: "trainee.b.jkt", fullName: "Bima Pratama", department: "FO", cohort: "2026-Q4", gender: "Male", address: "Jl. Menteng Raya No. 8, Jakarta Pusat", birthDate: "2003-08-22", hash: pinHash, createdAt: at(27, 0) });
+  const citra = await insertUser({ propertyId: propJkt, role: "trainee", email: "citra.lestari@ihg.example", username: "trainee.c.jkt", fullName: "Citra Lestari", department: "F&B Service", cohort: "2026-Q4", gender: "Female", address: "Jl. Kemang Raya No. 21, Jakarta Selatan", birthDate: "2004-01-09", hash: pinHash, createdAt: at(28, 0) });
+  const dwi = await insertUser({ propertyId: propJkt, role: "trainee", email: "dwi.anggraini@ihg.example", username: "trainee.d.jkt", fullName: "Dwi Anggraini", department: "HK", cohort: "2026-Q4", gender: "Female", address: "Jl. Tebet Barat Dalam No. 5, Jakarta Selatan", birthDate: "2003-11-30", hash: pinHash, createdAt: at(26, 0) });
 
   // Property 2 - Bali
   const hrdDps = await insertUser({ propertyId: propDps, role: "hrd", email: "hrd.dps@ihg.example", username: "hrd.dps", fullName: "Made Ayu Wulandari", department: "HRD", isAnchorHrd: true, hash: pinHash, createdAt: at(70, 0) });
   const gmDps = await insertUser({ propertyId: propDps, role: "gm", email: "gm.dps@ihg.example", username: "gm.dps", fullName: "I Ketut Mahendra", hash: pinHash, createdAt: at(68, 0) });
   const dmFoDps = await insertUser({ propertyId: propDps, role: "duty_manager", email: "putu.sari@ihg.example", username: "dm.fo.dps", fullName: "Ni Luh Putu Sari", department: "FO", hash: pinHash, createdAt: at(60, 0) });
   const dmFbsDps = await insertUser({ propertyId: propDps, role: "duty_manager", email: "gede.putra@ihg.example", username: "dm.fbs.dps", fullName: "Wayan Gede Putra", department: "F&B Service", hash: pinHash, createdAt: at(60, 0) });
-  const komang = await insertUser({ propertyId: propDps, role: "trainee", email: "komang.aditya@ihg.example", username: "trainee.k.dps", fullName: "Komang Aditya", department: "FO", cohort: "2026-Q4", hash: pinHash, createdAt: at(28, 0) });
-  const putuIndah = await insertUser({ propertyId: propDps, role: "trainee", email: "putu.indah@ihg.example", username: "trainee.p.dps", fullName: "Putu Indah", department: "F&B Service", cohort: "2026-Q4", hash: pinHash, createdAt: at(25, 0) });
+  const komang = await insertUser({ propertyId: propDps, role: "trainee", email: "komang.aditya@ihg.example", username: "trainee.k.dps", fullName: "Komang Aditya", department: "FO", cohort: "2026-Q4", gender: "Male", address: "Jl. Danau Tamblingan No. 88, Denpasar, Bali", birthDate: "2004-07-02", hash: pinHash, createdAt: at(28, 0) });
+  const putuIndah = await insertUser({ propertyId: propDps, role: "trainee", email: "putu.indah@ihg.example", username: "trainee.p.dps", fullName: "Putu Indah", department: "F&B Service", cohort: "2026-Q4", gender: "Female", address: "Jl. Raya Sanur No. 17, Denpasar, Bali", birthDate: "2005-02-18", hash: pinHash, createdAt: at(25, 0) });
 
   // 3. Certificate templates
   const tplJkt = await upsertTemplate(propJkt, {

@@ -14,6 +14,7 @@ import type {
   RecommendedAction,
   TraineeModuleItem,
   TraineeOverview,
+  TraineeProfile,
   TraineeSummary,
   UserRow,
 } from "./types";
@@ -251,6 +252,46 @@ export async function getTraineeOverview(traineeId: number): Promise<TraineeOver
     unconfirmedCount,
     confirmedBy: latestConfirmation?.confirmer_name ?? null,
     aiStale,
+  };
+}
+
+interface TraineeProfileRow {
+  full_name: string;
+  username: string | null;
+  email: string | null;
+  department: string | null;
+  cohort: string | null;
+  gender: string | null;
+  address: string | null;
+  birth_date: string | null;
+  training_start_date: string | null;
+  training_end_date: string | null;
+  hotel_name: string;
+}
+
+export async function getTraineeProfile(traineeId: number): Promise<TraineeProfile | null> {
+  const row = await get<TraineeProfileRow>(
+    `SELECT u.full_name, u.username, u.email, u.department, u.cohort,
+            u.gender, u.address, u.birth_date, u.training_start_date, u.training_end_date,
+            p.hotel_name
+     FROM users u
+     JOIN properties p ON p.id = u.property_id
+     WHERE u.id = ? AND u.role = 'trainee' AND u.is_active = 1`,
+    traineeId,
+  );
+  if (!row || !row.username || !row.department) return null;
+  return {
+    fullName: row.full_name,
+    username: row.username,
+    email: row.email,
+    department: row.department,
+    cohort: row.cohort,
+    gender: row.gender,
+    address: row.address,
+    birthDate: row.birth_date,
+    trainingStartDate: row.training_start_date,
+    trainingEndDate: row.training_end_date,
+    hotelName: row.hotel_name,
   };
 }
 
