@@ -1,14 +1,13 @@
 import {
   AlertTriangle,
   ArrowRight,
-  Award,
   Check,
   Download,
   RefreshCw,
 } from "lucide-react";
 import Link from "next/link";
 import { TraineeModules } from "@/components/trainee-modules";
-import { DECISION_LABELS, DEPARTMENT_LABELS, SLUG_BY_DEPARTMENT } from "@/lib/constants";
+import { DEPARTMENT_LABELS, SLUG_BY_DEPARTMENT } from "@/lib/constants";
 import { cn, formatDateTime, percent } from "@/lib/format";
 import { getTraineeOverview } from "@/lib/queries";
 import type { OpsSessionUser, TraineeModuleItem } from "@/lib/types";
@@ -61,7 +60,7 @@ export async function TraineeDashboard({ user }: { user: OpsSessionUser }) {
     return <p className="text-sm text-[#7b7f85]">Data trainee tidak ditemukan.</p>;
   }
 
-  const { counts, latestConfirmation, finalDecision, certificate, finalized, unconfirmedCount } = overview;
+  const { counts, latestConfirmation, certificate, finalized, unconfirmedCount } = overview;
   const deptSlug = user.department ? SLUG_BY_DEPARTMENT[user.department] : null;
   const deptLabel = DEPARTMENT_LABELS[user.department ?? ""] ?? user.department ?? "Departemen";
   const checklistHref = deptSlug ? `/checklist/${deptSlug}` : "/dashboard";
@@ -69,7 +68,6 @@ export async function TraineeDashboard({ user }: { user: OpsSessionUser }) {
   const departmentItems: TraineeModuleItem[] = overview.items.filter((item) => item.scope === "department");
   const progress = percent(counts.filled, counts.total);
   const revisionCount = counts.revision + counts.incomplete;
-  const rejected = finalDecision?.decision === "tidak_dilanjutkan";
 
   return (
     <div>
@@ -158,50 +156,6 @@ export async function TraineeDashboard({ user }: { user: OpsSessionUser }) {
           </div>
         ) : null}
 
-        {finalized && finalDecision?.decision ? (
-          <section
-            className={cn(
-              "flex flex-col gap-4 rounded-2xl border px-5 py-4 sm:flex-row sm:items-center sm:justify-between",
-              rejected ? "border-red-200 bg-red-50" : "border-[#cfe6d9] bg-forest-soft",
-            )}
-          >
-            <div className="flex items-start gap-3.5">
-              <span
-                className={cn(
-                  "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white",
-                  rejected ? "text-red-600" : "text-forest",
-                )}
-              >
-                {rejected ? (
-                  <AlertTriangle className="h-5 w-5" strokeWidth={1.8} />
-                ) : (
-                  <Award className="h-5 w-5" strokeWidth={1.8} />
-                )}
-              </span>
-              <div>
-                <p className={cn("text-[10px] font-semibold uppercase tracking-[0.16em]", rejected ? "text-red-700" : "text-forest")}>
-                  Keputusan Final General Manager
-                </p>
-                <p className={cn("mt-1 text-lg font-bold leading-tight", rejected ? "text-red-900" : "text-slateink")}>
-                  {DECISION_LABELS[finalDecision.decision] ?? finalDecision.decision}
-                </p>
-                <p className={cn("mt-1 text-[11px] leading-relaxed", rejected ? "text-red-800" : "text-forest")}>
-                  Ditetapkan {formatDateTime(finalDecision.gm_approved_at)} oleh {finalDecision.gm_name ?? "General Manager"}
-                  {finalDecision.notes ? ` · “${finalDecision.notes}”` : ""}
-                </p>
-              </div>
-            </div>
-            {certificate ? (
-              <Link
-                href={`/certificates/${certificate.id}`}
-                className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-full bg-forest px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#185837] sm:self-auto"
-              >
-                <Award className="h-3.5 w-3.5" strokeWidth={1.9} />
-                Lihat E-Sertifikat
-              </Link>
-            ) : null}
-          </section>
-        ) : null}
       </div>
 
       {/* General Onboarding */}
