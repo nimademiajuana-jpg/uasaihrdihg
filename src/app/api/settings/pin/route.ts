@@ -30,7 +30,10 @@ export async function POST(request: NextRequest) {
     return jsonError("PIN baru terlalu mudah ditebak. Gunakan kombinasi 6 digit lain.", 400);
   }
 
-  const row = await get<UserRow>("SELECT * FROM users WHERE id = ? AND is_active = 1 AND role <> 'it'", actor.id);
+  const row = await get<UserRow>(
+    "SELECT * FROM users WHERE id = ? AND is_active = 1 AND role IN ('hrd','gm','duty_manager','trainee')",
+    actor.id,
+  );
   if (!row) return jsonError("Akun tidak ditemukan.", 404);
 
   const valid = await bcrypt.compare(oldPin, row.secret_hash);

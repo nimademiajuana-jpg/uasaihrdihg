@@ -69,7 +69,7 @@ export function ChangePinForm({ mustChangePin }: { mustChangePin: boolean }) {
 
       <div>
         <label htmlFor="oldPin" className="label">
-          {mustChangePin ? "PIN sementara dari HRD/IT" : "PIN lama"}
+          {mustChangePin ? "PIN sementara dari HRD" : "PIN lama"}
         </label>
         <input
           id="oldPin"

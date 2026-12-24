@@ -7,7 +7,6 @@ import {
   ClipboardList,
   FileSpreadsheet,
   Save,
-  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
@@ -36,7 +35,7 @@ const FEATURES = [
   {
     icon: Building2,
     title: "Isolasi Multi-Property",
-    text: "Data dan akun terikat pada property_id. Portal IT memilih properti dan terpisah total dari alur Learning Journey.",
+    text: "Data dan akun terikat pada property_id. Setiap properti mengelola akun, modul, dan sertifikatnya sendiri tanpa saling mencampur.",
   },
   {
     icon: FileSpreadsheet,
@@ -66,9 +65,6 @@ export default function LandingPage() {
             </div>
           </Link>
           <nav className="flex items-center gap-2">
-            <Link href="/it/login" className="btn-ghost hidden sm:inline-flex">
-              Portal IT
-            </Link>
             <Link href="/login" className="btn-primary">
               Masuk Portal
               <ArrowRight className="h-4 w-4" strokeWidth={1.8} />
@@ -105,15 +101,11 @@ export default function LandingPage() {
                   Masuk Portal Operasional
                   <ArrowRight className="h-4 w-4" strokeWidth={1.8} />
                 </Link>
-                <Link href="/it/login" className="btn-secondary px-5 py-3">
-                  <ShieldCheck className="h-4 w-4 text-navy" strokeWidth={1.8} />
-                  Portal IT Terisolasi
-                </Link>
               </div>
               <dl className="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-line pt-6">
                 <div>
                   <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted">Level akses</dt>
-                  <dd className="mt-1 text-2xl font-bold text-navy">5</dd>
+                  <dd className="mt-1 text-2xl font-bold text-navy">4</dd>
                 </div>
                 <div>
                   <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted">Departemen</dt>
@@ -205,7 +197,7 @@ export default function LandingPage() {
             <div className="max-w-2xl">
               <p className="section-label mb-2">Kemampuan utama</p>
               <h2 className="text-2xl font-bold tracking-tight text-navy sm:text-3xl">
-                Satu alur kerja untuk Trainee, Duty Manager, HRD, GM, dan IT.
+                Satu alur kerja untuk Trainee, Duty Manager, HRD, dan GM.
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-muted">
                 Setiap peran melihat dan mengerjakan bagiannya masing-masing, dengan isolasi properti di sisi server dan jejak audit
@@ -243,20 +235,23 @@ export default function LandingPage() {
                 <ArrowRight className="h-4 w-4" strokeWidth={1.8} />
               </Link>
             </div>
-            <div className="flex flex-col justify-between overflow-hidden rounded-2xl bg-navy p-6 text-white sm:p-8">
+            <div className="card flex flex-col justify-between overflow-hidden p-6 sm:p-8">
               <div>
-                <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-emerald-300">
-                  <ShieldCheck className="h-5 w-5" strokeWidth={1.7} />
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                  <BadgeCheck className="h-5 w-5" strokeWidth={1.7} />
                 </span>
-                <h3 className="mt-4 text-xl font-bold">Portal IT Terisolasi</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-300">
-                  Untuk pengelolaan multi-properti: pilih hotel, buat HRD Manager paten, reset kredensial, dan pantau audit autentikasi.
+                <h3 className="mt-4 text-xl font-bold text-navy">Empat Level Akses</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted">
+                  Trainee/Probation, Duty Manager, HRD Manager, dan General Manager — masing-masing memiliki menu dan
+                  kewenangan berbeda dalam satu properti.
                 </p>
               </div>
-              <Link href="/it/login" className="btn-secondary mt-6 self-start border-white/15 bg-white text-navy hover:bg-slate-100">
-                Masuk Portal IT
-                <ArrowRight className="h-4 w-4" strokeWidth={1.8} />
-              </Link>
+              <ul className="mt-5 grid gap-2 text-[13px] leading-relaxed text-muted">
+                <li><span className="font-semibold text-ink">Trainee / Probation</span> — mengisi checklist onboarding &amp; departemen.</li>
+                <li><span className="font-semibold text-ink">Duty Manager</span> — meninjau item dan mengonfirmasi paket.</li>
+                <li><span className="font-semibold text-ink">HRD Manager</span> — verifikasi paket, kelola akun, modul, dan sertifikat.</li>
+                <li><span className="font-semibold text-ink">General Manager</span> — keputusan final dan penerbitan e-sertifikat.</li>
+              </ul>
             </div>
           </div>
         </section>

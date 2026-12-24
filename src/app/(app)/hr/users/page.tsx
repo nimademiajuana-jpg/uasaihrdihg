@@ -14,12 +14,11 @@ export default async function HrUsersPage() {
   const users: ManagedUser[] = rows.map((row) => {
     const isAnchor = row.is_anchor_hrd === 1;
     const isSelf = row.id === user.id;
-    const protectedNote = isAnchor
-      ? "HRD Manager paten dilindungi — hanya Portal IT yang dapat mereset kredensial atau menonaktifkannya."
-      : isSelf
-        ? "Akun Anda sendiri — gunakan halaman Pengaturan PIN untuk mengganti PIN."
+    const protectedNote = isSelf
+      ? "Akun Anda sendiri — gunakan halaman Pengaturan PIN untuk mengganti PIN."
+      : isAnchor
+        ? "HRD Manager paten tidak dapat dihapus. PIN dapat direset atau akun dinonaktifkan oleh HRD lain di properti yang sama."
         : null;
-    const manageable = !isAnchor && !isSelf;
     return {
       id: row.id,
       fullName: row.full_name,
@@ -31,9 +30,9 @@ export default async function HrUsersPage() {
       isAnchorHrd: isAnchor,
       isActive: row.is_active === 1,
       mustChangePin: row.must_change_pin === 1,
-      canReset: manageable,
-      canToggleActive: manageable,
-      canDelete: manageable,
+      canReset: !isSelf,
+      canToggleActive: !isSelf,
+      canDelete: !isAnchor && !isSelf,
       protectedNote,
     };
   });
@@ -46,7 +45,7 @@ export default async function HrUsersPage() {
       <PageHeader
         eyebrow="Manajemen Akun"
         title="Akun Operasional"
-        description={`Kelola akun staf operasional di ${user.property.hotel_name}: reset PIN darurat, aktif/nonaktifkan, atau hapus akun yang belum memiliki riwayat. Akun HRD Manager paten hanya dapat dikelola melalui Portal IT.`}
+        description={`Kelola akun staf operasional di ${user.property.hotel_name}: reset PIN darurat, aktif/nonaktifkan, atau hapus akun yang belum memiliki riwayat. Akun HRD Manager paten tidak dapat dihapus.`}
         actions={
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
             <span className="rounded-full bg-white px-3 py-1.5 text-navy ring-1 ring-inset ring-line">
@@ -65,7 +64,7 @@ export default async function HrUsersPage() {
       />
 
       <HrUserForm />
-      <UsersTable users={users} viewer="hrd" />
+      <UsersTable users={users} />
     </div>
   );
 }

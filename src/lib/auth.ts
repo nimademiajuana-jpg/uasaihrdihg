@@ -2,23 +2,20 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { NextRequest, NextResponse } from "next/server";
-import {
-  IT_SESSION_COOKIE,
-  SESSION_COOKIE,
-  SESSION_TTL_SECONDS,
-} from "./constants";
+import { SESSION_COOKIE, SESSION_TTL_SECONDS } from "./constants";
 import { get } from "./db";
 import {
   signSessionToken,
   verifySessionToken,
   type SessionClaims,
 } from "./session";
-import type {
-  ItSessionUser,
-  OpsRole,
-  OpsSessionUser,
-  Property,
-  UserRow,
+import {
+  OPS_ROLES,
+  type OpsRole,
+  type OpsSessionUser,
+  type Property,
+  type Role,
+  type UserRow,
 } from "./types";
 
 const secureCookies = process.env.NODE_ENV === "production";
@@ -45,38 +42,9 @@ export async function setOpsSessionCookie(user: UserRow): Promise<void> {
   });
 }
 
-export async function setItSessionCookie(
-  user: Pick<UserRow, "id" | "email" | "full_name">,
-  selectedPropertyId: number | null,
-): Promise<void> {
-  const token = await signSessionToken(
-    {
-      kind: "it",
-      uid: user.id,
-      role: "it",
-      pid: selectedPropertyId,
-      name: user.full_name,
-    },
-    SESSION_TTL_SECONDS,
-  );
-  const store = await cookies();
-  store.set(IT_SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: secureCookies,
-    path: "/",
-    maxAge: SESSION_TTL_SECONDS,
-  });
-}
-
 export async function clearOpsSessionCookie(): Promise<void> {
   const store = await cookies();
   store.delete(SESSION_COOKIE);
-}
-
-export async function clearItSessionCookie(): Promise<void> {
-  const store = await cookies();
-  store.delete(IT_SESSION_COOKIE);
 }
 
 export async function getPropertyById(id: number | null | undefined): Promise<Property | null> {
@@ -92,9 +60,9 @@ export async function getOpsSession(): Promise<OpsSessionUser | null> {
 }
 
 async function resolveOpsUser(claims: SessionClaims): Promise<OpsSessionUser | null> {
-  if (claims.role === "it") return null;
+  if (!OPS_ROLES.includes(claims.role as Role)) return null;
   const user = await get<UserRow>(
-    "SELECT * FROM users WHERE id = ? AND is_active = 1 AND role <> 'it'",
+    "SELECT * FROM users WHERE id = ? AND is_active = 1 AND role IN ('hrd','gm','duty_manager','trainee')",
     claims.uid,
   );
   if (!user || !user.username || !user.property_id) return null;
@@ -124,47 +92,6 @@ export async function requireOpsPage(allowedRoles?: OpsRole[]): Promise<OpsSessi
   return user;
 }
 
-export async function getItSession(): Promise<ItSessionUser | null> {
-  const store = await cookies();
-  const claims = await verifySessionToken(store.get(IT_SESSION_COOKIE)?.value, "it");
-  if (!claims) return null;
-  return resolveItUser(claims);
-}
-
-async function resolveItUser(claims: SessionClaims): Promise<ItSessionUser | null> {
-  const user = await get<UserRow>(
-    "SELECT * FROM users WHERE id = ? AND role = 'it' AND is_active = 1",
-    claims.uid,
-  );
-  if (!user || !user.email) return null;
-  const selectedProperty = await getPropertyById(claims.pid);
-  return {
-    id: user.id,
-    email: user.email,
-    fullName: user.full_name,
-    selectedPropertyId: selectedProperty?.id ?? null,
-    selectedProperty,
-  };
-}
-
-export async function requireItPage(): Promise<ItSessionUser> {
-  const user = await getItSession();
-  if (!user) redirect("/it/login");
-  return user;
-}
-
-export async function requireItWithProperty(): Promise<ItSessionUser & { selectedPropertyId: number; selectedProperty: Property }> {
-  const user = await requireItPage();
-  if (!user.selectedPropertyId || !user.selectedProperty) {
-    redirect("/it/hotels");
-  }
-  return {
-    ...user,
-    selectedPropertyId: user.selectedPropertyId,
-    selectedProperty: user.selectedProperty,
-  };
-}
-
 type ApiAuthResult<T> = { ok: true; user: T } | { ok: false; response: NextResponse };
 
 function jsonError(message: string, status: number): NextResponse {
@@ -189,20 +116,6 @@ export async function requireApiOps(
   }
   if (user.mustChangePin && !options?.allowMustChangePin) {
     return { ok: false, response: jsonError("Anda harus mengganti PIN terlebih dahulu di halaman Pengaturan.", 403) };
-  }
-  return { ok: true, user };
-}
-
-export async function requireApiIt(
-  request: NextRequest,
-): Promise<ApiAuthResult<ItSessionUser>> {
-  const claims = await verifySessionToken(request.cookies.get(IT_SESSION_COOKIE)?.value, "it");
-  if (!claims) {
-    return { ok: false, response: jsonError("Sesi portal IT tidak valid.", 401) };
-  }
-  const user = await resolveItUser(claims);
-  if (!user) {
-    return { ok: false, response: jsonError("Akun IT tidak aktif atau sesi berakhir.", 401) };
   }
   return { ok: true, user };
 }

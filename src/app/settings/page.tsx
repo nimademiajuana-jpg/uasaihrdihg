@@ -53,7 +53,7 @@ export default async function SettingsPage() {
           <div className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-sm leading-relaxed text-amber-800" role="alert">
             <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.8} />
             <div>
-              <p className="font-semibold">PIN Anda telah direset oleh HRD atau IT.</p>
+              <p className="font-semibold">PIN Anda telah direset oleh HRD.</p>
               <p className="mt-0.5 text-xs leading-relaxed text-amber-700">
                 Demi keamanan akun, Anda wajib mengganti PIN sementara sebelum dapat mengakses halaman Learning Journey.
               </p>
@@ -99,7 +99,7 @@ export default async function SettingsPage() {
               ) : null}
             </dl>
             <p className="mt-6 rounded-xl bg-surface px-3.5 py-3 text-[11px] leading-relaxed text-muted">
-              Lupa PIN? Hubungi HRD properti Anda untuk reset darurat. HRD Manager paten hanya dapat direset oleh Portal IT.
+              Lupa PIN? Hubungi HRD properti Anda untuk reset darurat.
             </p>
           </aside>
 

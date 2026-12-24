@@ -1,11 +1,6 @@
 import bcrypt from "bcryptjs";
 import { logAudit } from "./audit";
-import {
-  DEMO_IT_EMAIL,
-  DEMO_IT_PASSWORD,
-  DEMO_PIN,
-  DEPARTMENT_SLUGS,
-} from "./constants";
+import { DEMO_PIN, DEPARTMENT_SLUGS } from "./constants";
 import { get, resetDatabase, run, transaction } from "./db";
 import type { EvidenceRef, RecommendedAction } from "./types";
 
@@ -424,7 +419,6 @@ async function upsertTemplate(
 
 async function seed(): Promise<void> {
   const pinHash = bcrypt.hashSync(DEMO_PIN, 10);
-  const itHash = bcrypt.hashSync(DEMO_IT_PASSWORD, 10);
   const year = new Date().getUTCFullYear();
 
   // 1. Properties
@@ -442,16 +436,6 @@ async function seed(): Promise<void> {
   );
 
   // 2. Users
-  const itUser = await insertUser({
-    propertyId: null,
-    role: "it",
-    email: DEMO_IT_EMAIL,
-    username: "it.portal",
-    fullName: "IHG IT Service Desk",
-    hash: itHash,
-    createdAt: at(80, 0),
-  });
-
   // Property 1 - Jakarta
   const hrdJkt = await insertUser({ propertyId: propJkt, role: "hrd", email: "hrd.jkt@ihg.example", username: "hrd.jkt", fullName: "Rina Kartika", department: "HRD", isAnchorHrd: true, hash: pinHash, createdAt: at(70, 0) });
   const hrdJkt2 = await insertUser({ propertyId: propJkt, role: "hrd", email: "dimas.prasetyo@ihg.example", username: "hrd.jkt2", fullName: "Dimas Prasetyo", department: "HRD", hash: pinHash, createdAt: at(45, 0) });
@@ -862,15 +846,11 @@ async function seed(): Promise<void> {
     await upsertSubmission({ userId: putuIndah, moduleId: fbs[3], checked: false, notes: "", status: "draft", autosavedAt: at(1, 0) });
   }
 
-  // 6. Contoh audit autentikasi untuk portal IT
-  await logAudit({ propertyId: null, actorId: itUser, action: "auth.it_login_success", targetType: "user", targetId: itUser, metadata: { email: DEMO_IT_EMAIL }, createdAt: at(6, 1) });
-  await logAudit({ propertyId: propJkt, actorId: itUser, action: "it.property_selected", targetType: "property", targetId: propJkt, metadata: { property_code: "JKTKM" }, createdAt: at(6, 0.9) });
+  // 6. Contoh audit autentikasi operasional
   await logAudit({ propertyId: propJkt, actorId: hrdJkt, action: "auth.login_success", targetType: "user", targetId: hrdJkt, metadata: { username: "hrd.jkt" }, createdAt: at(5, 2) });
   await logAudit({ propertyId: propJkt, actorId: hrdJkt, action: "user.created", targetType: "user", targetId: bima, metadata: { username: "trainee.b.jkt", role: "trainee", department: "FO" }, createdAt: at(27, 0) });
   await logAudit({ propertyId: propJkt, actorId: hrdJkt, action: "certificate.template_updated", targetType: "certificate_template", targetId: tplJkt, metadata: { accent_color: "#00704A", certificate_prefix: "HIE-JKT/LJ" }, createdAt: at(50, 0) });
-  await logAudit({ propertyId: propDps, actorId: itUser, action: "it.property_selected", targetType: "property", targetId: propDps, metadata: { property_code: "DPSBA" }, createdAt: at(4, 2) });
   await logAudit({ propertyId: propDps, actorId: null, action: "auth.login_failed", targetType: "user", targetId: putuIndah, metadata: { username: "trainee.p.dps", reason: "PIN salah" }, createdAt: at(3, 5) });
-  await logAudit({ propertyId: propDps, actorId: itUser, action: "auth.pin_reset_by_it", targetType: "user", targetId: putuIndah, metadata: { username: "trainee.p.dps", must_change_pin: true }, createdAt: at(3, 4) });
   await logAudit({ propertyId: propDps, actorId: putuIndah, action: "auth.login_success", targetType: "user", targetId: putuIndah, metadata: { username: "trainee.p.dps" }, createdAt: at(3, 3) });
   await logAudit({ propertyId: propDps, actorId: putuIndah, action: "auth.pin_changed", targetType: "user", targetId: putuIndah, metadata: { username: "trainee.p.dps" }, createdAt: at(3, 2.9) });
 
@@ -881,16 +861,26 @@ async function seed(): Promise<void> {
 }
 
 let emptySeedPromise: Promise<void> | null = null;
+const SEED_LOCK_KEY = 728_461_905;
 
 // Dipanggil oleh lapisan database saat tabel properties masih kosong
 // (mis. pertama kali deploy ke Neon / Vercel).
 export async function seedIfEmpty(): Promise<void> {
   if (emptySeedPromise) return emptySeedPromise;
   emptySeedPromise = (async () => {
-    const existing = await get<{ c: number }>("SELECT COUNT(*) AS c FROM properties");
-    if (Number(existing?.c ?? 0) > 0) return;
-    await transaction(async () => seed());
-    console.log("[seed] Database kosong terdeteksi: data demo awal berhasil dibuat.");
+    let seeded = false;
+    // Kunci transaksi + cek ulang di dalam transaksi mencegah dua instance serverless
+    // melakukan seed ganda saat database baru pertama kali dibuat.
+    await transaction(async () => {
+      await get("SELECT pg_advisory_xact_lock(?) AS locked", SEED_LOCK_KEY);
+      const existing = await get<{ c: number }>("SELECT COUNT(*) AS c FROM properties");
+      if (Number(existing?.c ?? 0) > 0) return;
+      await seed();
+      seeded = true;
+    });
+    if (seeded) {
+      console.log("[seed] Database kosong terdeteksi: data demo awal berhasil dibuat.");
+    }
   })().finally(() => {
     emptySeedPromise = null;
   });
@@ -922,7 +912,6 @@ async function main(): Promise<void> {
     auditLogs: (await get<{ c: number }>("SELECT COUNT(*) AS c FROM audit_logs"))?.c,
   };
   console.log("[seed] Selesai:", counts);
-  console.log(`[seed] Login IT: ${DEMO_IT_EMAIL} / ${DEMO_IT_PASSWORD}`);
   console.log(`[seed] Login operasional: lihat halaman /login (PIN demo: ${DEMO_PIN}).`);
 }
 

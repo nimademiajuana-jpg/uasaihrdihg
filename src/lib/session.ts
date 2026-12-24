@@ -1,6 +1,6 @@
 import { SignJWT, jwtVerify } from "jose";
 
-export type SessionKind = "ops" | "it";
+export type SessionKind = "ops";
 
 export interface SessionClaims {
   kind: SessionKind;

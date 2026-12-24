@@ -19,7 +19,8 @@ const txStorage = new AsyncLocalStorage<PoolClient>();
 types.setTypeParser(20, (value) => Number(value));
 types.setTypeParser(1700, (value) => Number(value));
 
-const ADVISORY_LOCK_KEY = 728_461_903;
+// Kunci advisory level-transaksi (aman untuk PgBouncer / Neon pooler mode transaction).
+const SCHEMA_LOCK_KEY = 728_461_904;
 
 function resolveConnectionString(): string {
   const raw =
@@ -105,34 +106,38 @@ async function initializeDatabase(): Promise<void> {
   const pool = getPool();
   const client = await pool.connect();
   try {
-    // Advisory lock mencegah balapan DDL/seed antar instance serverless.
-    await client.query("SELECT pg_advisory_lock($1)", [ADVISORY_LOCK_KEY]);
+    const autoSeed = process.env.AUTO_SEED !== "false";
+    let needsSeed = false;
+
+    await client.query("BEGIN");
     try {
-      await client.query("BEGIN");
-      try {
-        await client.query(SCHEMA_SQL);
-        const existing = await client.query<{ c: number }>(
-          "SELECT COUNT(*)::int AS c FROM properties",
-        );
-        await client.query("COMMIT");
-        const autoSeed = process.env.AUTO_SEED !== "false";
-        if (existing.rows[0].c === 0 && autoSeed) {
-          globalForDb.__ihgInitInProgress = true;
-          try {
-            const seedModule = await import("./seed");
-            await seedModule.seedIfEmpty();
-          } finally {
-            globalForDb.__ihgInitInProgress = false;
-          }
-        }
-      } catch (error) {
-        await client.query("ROLLBACK").catch(() => {});
-        throw error;
-      }
-      globalForDb.__ihgReady = true;
-    } finally {
-      await client.query("SELECT pg_advisory_unlock($1)", [ADVISORY_LOCK_KEY]).catch(() => {});
+      // pg_advisory_xact_lock: kunci dipegang selama transaksi dan otomatis dilepas saat
+      // COMMIT/ROLLBACK. Jangan pakai pg_advisory_lock (level sesi) di sini karena Neon
+      // pooler (PgBouncer transaction mode) bisa memindahkan query ke backend lain sehingga
+      // kunci tidak pernah terlepas dan instance serverless berikutnya menunggu selamanya.
+      await client.query("SELECT pg_advisory_xact_lock($1)", [SCHEMA_LOCK_KEY]);
+      await client.query(SCHEMA_SQL);
+      const existing = await client.query<{ c: number }>(
+        "SELECT COUNT(*)::int AS c FROM properties",
+      );
+      needsSeed = existing.rows[0].c === 0 && autoSeed;
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw error;
     }
+
+    if (needsSeed) {
+      globalForDb.__ihgInitInProgress = true;
+      try {
+        const seedModule = await import("./seed");
+        await seedModule.seedIfEmpty();
+      } finally {
+        globalForDb.__ihgInitInProgress = false;
+      }
+    }
+
+    globalForDb.__ihgReady = true;
   } finally {
     client.release();
   }

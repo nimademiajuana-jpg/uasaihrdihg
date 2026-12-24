@@ -21,15 +21,8 @@ export interface DemoAccount {
   hint: string;
 }
 
-export function LoginForm({
-  mode,
-  demoAccounts,
-}: {
-  mode: "ops" | "it";
-  demoAccounts: DemoAccount[];
-}) {
+export function LoginForm({ demoAccounts }: { demoAccounts: DemoAccount[] }) {
   const router = useRouter();
-  const isIt = mode === "it";
   const [identifier, setIdentifier] = useState("");
   const [secret, setSecret] = useState("");
   const [showSecret, setShowSecret] = useState(false);
@@ -40,26 +33,22 @@ export function LoginForm({
     event.preventDefault();
     setError(null);
     if (!identifier.trim() || !secret.trim()) {
-      setError(isIt ? "Email hotel dan kata sandi wajib diisi." : "Username dan PIN wajib diisi.");
+      setError("Username dan PIN wajib diisi.");
       return;
     }
     setLoading(true);
     try {
-      const response = await fetch(isIt ? "/api/it/auth/login" : "/api/auth/login", {
+      const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          isIt
-            ? { email: identifier, password: secret }
-            : { username: identifier, pin: secret },
-        ),
+        body: JSON.stringify({ username: identifier, pin: secret }),
       });
       const data = (await response.json()) as { ok?: boolean; error?: string; redirect?: string };
       if (!response.ok || !data.ok) {
         setError(data.error ?? "Login gagal. Silakan coba lagi.");
         return;
       }
-      router.replace(data.redirect ?? (isIt ? "/it/hotels" : "/dashboard"));
+      router.replace(data.redirect ?? "/dashboard");
       router.refresh();
     } catch {
       setError("Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.");
@@ -77,21 +66,17 @@ export function LoginForm({
   return (
     <div>
       <div className="mb-8">
-        <p className="section-label mb-2">{isIt ? "Portal IT" : "Portal Operasional"}</p>
-        <h1 className="text-2xl font-bold tracking-tight text-navy sm:text-3xl">
-          {isIt ? "Masuk dengan email hotel" : "Masuk ke akun Anda"}
-        </h1>
+        <p className="section-label mb-2">Portal Operasional</p>
+        <h1 className="text-2xl font-bold tracking-tight text-navy sm:text-3xl">Masuk ke akun Anda</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          {isIt
-            ? "Gunakan akun IT terdaftar untuk mengelola properti, HRD Manager paten, dan kredensial akun operasional."
-            : "Gunakan username dan 6-digit PIN yang diberikan HRD properti Anda."}
+          Gunakan username dan 6-digit PIN yang diberikan HRD properti Anda.
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         <div>
           <label htmlFor="identifier" className="label">
-            {isIt ? "Email Hotel / IT" : "Username"}
+            Username
           </label>
           <div className="relative">
             <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-400">
@@ -100,11 +85,11 @@ export function LoginForm({
             <input
               id="identifier"
               name="identifier"
-              type={isIt ? "email" : "text"}
+              type="text"
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
-              placeholder={isIt ? "it.portal@ihg.com" : "contoh: trainee.a.jkt"}
+              placeholder="contoh: trainee.a.jkt"
               value={identifier}
               onChange={(event) => setIdentifier(event.target.value)}
               className="input pl-11"
@@ -115,7 +100,7 @@ export function LoginForm({
 
         <div>
           <label htmlFor="secret" className="label">
-            {isIt ? "Kata Sandi" : "PIN (6 digit)"}
+            PIN (6 digit)
           </label>
           <div className="relative">
             <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-400">
@@ -125,14 +110,12 @@ export function LoginForm({
               id="secret"
               name="secret"
               type={showSecret ? "text" : "password"}
-              inputMode={isIt ? "text" : "numeric"}
+              inputMode="numeric"
               autoComplete="current-password"
-              placeholder={isIt ? "Kata sandi akun IT" : "••••••"}
-              maxLength={isIt ? 128 : 6}
+              placeholder="••••••"
+              maxLength={6}
               value={secret}
-              onChange={(event) =>
-                setSecret(isIt ? event.target.value : event.target.value.replace(/\D/g, "").slice(0, 6))
-              }
+              onChange={(event) => setSecret(event.target.value.replace(/\D/g, "").slice(0, 6))}
               className="input pl-11 pr-11 tracking-[0.18em] placeholder:tracking-normal"
               disabled={loading}
             />
@@ -140,14 +123,12 @@ export function LoginForm({
               type="button"
               onClick={() => setShowSecret((current) => !current)}
               className="absolute inset-y-0 right-3 flex items-center px-1 text-slate-400 transition-colors hover:text-ink"
-              aria-label={showSecret ? "Sembunyikan kredensial" : "Tampilkan kredensial"}
+              aria-label={showSecret ? "Sembunyikan PIN" : "Tampilkan PIN"}
             >
               {showSecret ? <EyeOff className="h-[18px] w-[18px]" strokeWidth={1.7} /> : <Eye className="h-[18px] w-[18px]" strokeWidth={1.7} />}
             </button>
           </div>
-          {!isIt ? (
-            <p className="mt-1.5 text-[11px] text-muted">PIN dikelola HRD properti. Lupa PIN? Minta reset darurat ke HRD.</p>
-          ) : null}
+          <p className="mt-1.5 text-[11px] text-muted">PIN dikelola HRD properti. Lupa PIN? Minta reset darurat ke HRD.</p>
         </div>
 
         {error ? (
@@ -175,9 +156,8 @@ export function LoginForm({
       <div className="mt-6 flex items-start gap-2.5 rounded-xl border border-line bg-white/70 px-3.5 py-3 text-xs leading-relaxed text-muted">
         <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-ihg" strokeWidth={1.7} />
         <span>
-          {isIt
-            ? "Akses portal IT tidak dapat membuka dashboard Learning Journey. Setelah 5 percobaan gagal, akun terkunci sementara selama 15 menit."
-            : "Setelah 5 percobaan gagal, akun terkunci sementara selama 15 menit. PIN default wajib diganti saat login pertama."}
+          Setelah 5 percobaan gagal, akun terkunci sementara selama 15 menit. PIN default wajib diganti saat login
+          pertama.
         </span>
       </div>
 
@@ -190,7 +170,7 @@ export function LoginForm({
             </span>
           </summary>
           <p className="mt-2 text-xs leading-relaxed text-muted">
-            Klik akun untuk mengisi formulir otomatis, lalu tekan Masuk. {isIt ? "Kata sandi demo:" : "PIN demo:"}{" "}
+            Klik akun untuk mengisi formulir otomatis, lalu tekan Masuk. PIN demo:{" "}
             <code className="rounded bg-surface px-1.5 py-0.5 font-mono text-[11px] text-ink">
               {demoAccounts[0]?.secret}
             </code>
@@ -216,15 +196,6 @@ export function LoginForm({
         <Link href="/" className="font-semibold text-navy hover:text-ihg">
           Kembali ke beranda
         </Link>
-        {!isIt ? (
-          <Link href="/it/login" className="font-semibold text-ihg hover:underline">
-            Masuk sebagai IT
-          </Link>
-        ) : (
-          <Link href="/login" className="font-semibold text-ihg hover:underline">
-            Masuk sebagai staf operasional
-          </Link>
-        )}
       </div>
     </div>
   );

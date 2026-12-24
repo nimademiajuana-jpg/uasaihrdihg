@@ -1,6 +1,8 @@
-export type Role = "it" | "hrd" | "gm" | "duty_manager" | "trainee";
+export type Role = "hrd" | "gm" | "duty_manager" | "trainee";
 
-export type OpsRole = Exclude<Role, "it">;
+export type OpsRole = Role;
+
+export const OPS_ROLES: readonly Role[] = ["hrd", "gm", "duty_manager", "trainee"];
 
 export const DEPARTMENTS = [
   "FO",
@@ -77,14 +79,6 @@ export interface SafeUser {
 
 export interface OpsSessionUser extends SafeUser {
   property: Property;
-}
-
-export interface ItSessionUser {
-  id: number;
-  email: string;
-  fullName: string;
-  selectedPropertyId: number | null;
-  selectedProperty: Property | null;
 }
 
 export interface ModuleRow {

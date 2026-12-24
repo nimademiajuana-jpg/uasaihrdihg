@@ -8,7 +8,7 @@ e-sertifikat dinamis per hotel. Dibangun untuk **UAS AI in Business — Opsi A**
 
 ## Fitur Utama
 
-- **5 level akses** — Trainee, Duty Manager, HRD Manager, General Manager, IT (portal terisolasi).
+- **4 level akses** — Trainee/Probation, Duty Manager, HRD Manager, General Manager.
 - **Checklist autosave** — perubahan tersimpan otomatis <1 detik (debounce + flush saat tab
   disembunyikan/page unload) dan exit guard saat meninggalkan halaman dengan perubahan belum tersimpan.
 - **Review per item** — DM menyetujui / merevisi / menandai belum lengkap, lalu mengirim paket ke
@@ -20,12 +20,10 @@ e-sertifikat dinamis per hotel. Dibangun untuk **UAS AI in Business — Opsi A**
 - **Keputusan final GM** — hanya setelah verifikasi HRD; otomatis menerbitkan e-sertifikat.
 - **E-sertifikat dinamis** — template per hotel (nama, logo/monogram, warna aksen, penandatangan,
   prefix nomor), tampilan A4 landscape siap cetak + unduh SVG.
-- **Portal IT terisolasi** (`/it/*`, login email + password) — kelola properti, HRD Manager paten,
-  akun operasional, dan audit autentikasi. Dilarang mengakses halaman Learning Journey
-  (redirect otomatis ke `/it/hotels`).
-- **Keamanan operasional** — login username + 6-digit PIN, 5 percobaan gagal → lockout 15 menit;
-  HRD paten (`is_anchor_hrd`) tidak dapat dihapus role mana pun (hanya IT reset/nonaktifkan).
-- **Audit log + ekspor CSV** — seluruh aksi penting tercatat, tersedia filter kategori & unduhan CSV.
+- **Manajemen akun per properti** — HRD mengelola akun operasional (buat, reset PIN, aktif/nonaktif,
+  hapus bila belum memiliki riwayat). HRD paten (`is_anchor_hrd`) tidak dapat dihapus.
+- **Keamanan operasional** — login username + 6-digit PIN, 5 percobaan gagal → lockout 15 menit.
+- **Audit log + ekspor CSV** — seluruh aksi penting tercatat dan dapat diekspor CSV oleh HRD/GM.
 
 ## Stack
 
@@ -89,19 +87,11 @@ Semua akun operasional memakai **PIN `123456`** (PIN default wajib diganti saat 
 | General Manager   | `gm.dps`          | Menunggu keputusan GM untuk Komang                        |
 | Trainee FO (DPS)  | `trainee.k.dps`   | Paket parsial, AI 71                                      |
 
-**Akun IT (portal terpisah, login email + password):**
-
-```
-Email  : it.portal@ihg.com
-Sandi  : IhgIt#2026
-```
-
 ## Rute Penting
 
 | Rute                     | Akses                       | Fungsi                                          |
 | ------------------------ | --------------------------- | ----------------------------------------------- |
 | `/login`                 | publik                      | Login operasional (username + PIN)              |
-| `/it/login`              | publik                      | Login portal IT (email + password)              |
 | `/dashboard`             | trainee, DM, HRD, GM        | Dashboard per role                               |
 | `/onboarding`            | trainee, DM, HRD, GM        | Checklist onboarding umum (6 modul)             |
 | `/checklist/[dept]`      | trainee, DM, HRD, GM        | Checklist departemen (8 slug: `fo`, `hk`, `fb-service`, …) |
@@ -112,19 +102,15 @@ Sandi  : IhgIt#2026
 | `/hr/certificates`       | HRD, GM                     | Template e-sertifikat + daftar sertifikat terbit |
 | `/certificates/[id]`     | pemilik / HRD / GM          | Cetak & unduh sertifikat (A4 landscape)         |
 | `/settings`              | semua operasional           | Ganti PIN (wajib saat login pertama)            |
-| `/it/hotels`             | IT                          | Pilih & kelola properti                         |
-| `/it/hrd-managers`       | IT                          | CRUD HRD Manager (proteksi HRD paten)           |
-| `/it/accounts`           | IT                          | Reset PIN / aktif-nonaktif / hapus akun         |
-| `/it/audit-auth`         | IT                          | Audit autentikasi + filter kategori + ekspor    |
 
-API utama berada di `/api/*` (login, submissions, reviews, confirm, ai-summary, evaluations,
-export, hr/*, it/*, certificates/[id]/image).
+API utama berada di `/api/*` (login, accounts, submissions, reviews, confirm, ai-summary,
+evaluations, export, hr/*, certificates/[id]/image).
 
 ## Arsitektur Singkat
 
 ```
 src/
-├── proxy.ts                 # middleware: guard rute operasional vs portal IT
+├── proxy.ts                 # middleware: guard rute operasional
 ├── lib/
 │   ├── db.ts                # pool PostgreSQL (pg) + inisialisasi skema/auto-seed + transaksi
 │   ├── schema.ts / seed.ts  # skema Postgres + data dummy 2 properti
@@ -134,10 +120,10 @@ src/
 │   ├── queries.ts           # kueri read untuk semua halaman
 │   └── audit.ts / format.ts / constants.ts / types.ts
 ├── components/              # shell, checklist autosave, review workspace, AI panel,
-│                            # final decision, form template sertifikat, portal IT, dll.
+│                            # final decision, form template sertifikat, dll.
 └── app/
     ├── (app)/               # rute operasional (dashboard, checklist, reviews, hr/*, …)
-    ├── it/                  # login + portal IT terisolasi
+    ├── login/               # halaman login operasional
     ├── certificates/[id]/   # halaman cetak sertifikat
     └── api/                 # route handlers
 scripts/evaluate-ai.ts       # evaluasi AI (20 skenario)
@@ -164,7 +150,7 @@ AI selalu berstatus **bahan pertimbangan**: override HRD/GM tersimpan dan ditamp
 
 - `AUTH_SECRET` wajib diisi (minimal 32 karakter) — **tidak pernah di-commit**; salin dari
   `.env.example`. Repo ini tidak berisi secret/API key apa pun.
-- Cookie sesi HttpOnly + SameSite Lax; portal IT memakai cookie terpisah (`ihg_it_session`).
+- Cookie sesi HttpOnly + SameSite Lax (`ihg_ops_session`), JWT HS256 ditandatangani `AUTH_SECRET`.
 - Rate limit login: 5 gagal → lockout 15 menit (dicatat di audit autentikasi).
 - Data dummy saja; reset dengan `npm run seed:force`.
 
@@ -183,8 +169,9 @@ filesystem-nya read-only/ephemeral.
      tidak ingin data demo dibuat otomatis saat database kosong), `AI_API_KEY`, `AI_BASE_URL`,
      `AI_MODEL`.
 3. Deploy ulang. Pada request pertama, aplikasi otomatis membuat skema (dilindungi
-   `pg_advisory_lock`) dan mengisi data demo bila tabel `properties` masih kosong. Untuk mengisi/
-   mereset data dari komputer lokal: `npm run seed:force` (membaca `.env`).
+   `pg_advisory_xact_lock` level transaksi agar aman untuk pooler) dan mengisi data demo bila tabel
+   `properties` masih kosong. Untuk mengisi/mereset data dari komputer lokal: `npm run seed:force`
+   (membaca `.env`).
 4. Jangan pernah commit `.env`; `.env.example` hanya berisi placeholder.
 
 AI opsional: tanpa `AI_API_KEY`, sistem tetap jalan penuh dengan fallback rule-based.

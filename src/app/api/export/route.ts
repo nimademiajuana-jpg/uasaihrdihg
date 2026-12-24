@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { requireApiIt, requireApiOps } from "@/lib/auth";
+import { requireApiOps } from "@/lib/auth";
 import { ACTION_LABELS, DECISION_LABELS } from "@/lib/constants";
 import { getAuditLogs } from "@/lib/audit";
 import { formatDateTime } from "@/lib/format";
@@ -32,32 +32,10 @@ function csvResponse(csv: string, filename: string): Response {
 export async function GET(request: NextRequest) {
   const type = request.nextUrl.searchParams.get("type") ?? "recap";
 
-  // Portal IT hanya boleh mengekspor audit properti terpilih, bukan data Learning Journey.
-  const itAuth = await requireApiIt(request);
-  let propertyId: number;
-  let propertyCode: string;
-  let viewer: "it" | "ops";
-
-  if (itAuth.ok) {
-    if (!itAuth.user.selectedPropertyId || !itAuth.user.selectedProperty) {
-      return Response.json({ ok: false, error: "Pilih properti terlebih dahulu." }, { status: 400 });
-    }
-    if (type !== "audit") {
-      return Response.json(
-        { ok: false, error: "Portal IT tidak memiliki akses ke rekap Learning Journey." },
-        { status: 403 },
-      );
-    }
-    propertyId = itAuth.user.selectedPropertyId;
-    propertyCode = itAuth.user.selectedProperty.code;
-    viewer = "it";
-  } else {
-    const opsAuth = await requireApiOps(request, ["hrd", "gm"]);
-    if (!opsAuth.ok) return opsAuth.response;
-    propertyId = opsAuth.user.propertyId;
-    propertyCode = opsAuth.user.property.code;
-    viewer = "ops";
-  }
+  const opsAuth = await requireApiOps(request, ["hrd", "gm"]);
+  if (!opsAuth.ok) return opsAuth.response;
+  const propertyId = opsAuth.user.propertyId;
+  const propertyCode = opsAuth.user.property.code;
 
   const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
 
@@ -80,9 +58,6 @@ export async function GET(request: NextRequest) {
   }
 
   if (type === "recap") {
-    if (viewer === "it") {
-      return Response.json({ ok: false, error: "Akses ditolak." }, { status: 403 });
-    }
     const stats = await getPropertyStats(propertyId);
     const csv = toCsv(
       [

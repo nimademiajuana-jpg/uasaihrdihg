@@ -36,7 +36,6 @@ export interface ManagedUser {
 }
 
 const ROLE_TONE: Record<string, "neutral" | "success" | "warning" | "danger" | "info"> = {
-  it: "info",
   hrd: "success",
   gm: "warning",
   duty_manager: "info",
@@ -48,7 +47,7 @@ interface Feedback {
   text: string;
 }
 
-export function UsersTable({ users, viewer }: { users: ManagedUser[]; viewer: "hrd" | "it" }) {
+export function UsersTable({ users }: { users: ManagedUser[] }) {
   const router = useRouter();
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -380,9 +379,9 @@ export function UsersTable({ users, viewer }: { users: ManagedUser[]; viewer: "h
       <div className="flex items-start gap-2.5 rounded-2xl border border-line bg-white px-4 py-3.5 text-[11px] leading-relaxed text-muted">
         <UserRound className="mt-0.5 h-4 w-4 shrink-0 text-ihg" strokeWidth={1.8} />
         <p>
-          {viewer === "it"
-            ? "Portal IT dapat mereset PIN, mengaktifkan/menonaktifkan, atau menghapus akun yang belum memiliki riwayat pada properti terpilih — termasuk HRD Manager paten (kecuali penghapusan)."
-            : "HRD dapat mengelola akun operasional di properti sendiri. Akun HRD Manager paten, akun Anda sendiri, dan akun dengan riwayat Learning Journey dilindungi dari perubahan tertentu."}
+          HRD dapat mengelola akun operasional di properti sendiri. Akun HRD Manager paten tidak dapat dihapus, akun
+          Anda sendiri dikelola lewat halaman Pengaturan, dan akun dengan riwayat Learning Journey dilindungi dari
+          penghapusan.
         </p>
       </div>
     </div>

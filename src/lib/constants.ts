@@ -1,12 +1,9 @@
 export const APP_NAME = "IHG Learning Journey Tracker";
 
 export const SESSION_COOKIE = "ihg_ops_session";
-export const IT_SESSION_COOKIE = "ihg_it_session";
 export const SESSION_TTL_SECONDS = 60 * 60 * 12;
 
 export const DEMO_PIN = "123456";
-export const DEMO_IT_EMAIL = "it.portal@ihg.com";
-export const DEMO_IT_PASSWORD = "IhgIt#2026";
 
 export const MAX_FAILED_ATTEMPTS = 5;
 export const LOCKOUT_MINUTES = 15;
@@ -38,7 +35,6 @@ export const DEPARTMENT_LABELS: Record<string, string> = {
 };
 
 export const ROLE_LABELS: Record<string, string> = {
-  it: "IT Portal",
   hrd: "HRD Manager",
   gm: "General Manager",
   duty_manager: "Duty Manager",
@@ -93,19 +89,10 @@ export const ACTION_LABELS: Record<string, string> = {
   "auth.logout": "Logout",
   "auth.pin_changed": "PIN diubah pengguna",
   "auth.pin_reset_by_hrd": "PIN direset HRD",
-  "auth.pin_reset_by_it": "PIN direset IT",
-  "auth.it_login_success": "Login portal IT",
-  "auth.it_login_failed": "Login portal IT gagal",
-  "auth.it_login_locked": "Akun IT terkunci sementara",
-  "it.property_selected": "Properti dipilih IT",
   "user.created": "Akun dibuat HRD",
-  "hrd.created": "HRD Manager dibuat IT",
   "user.activated": "Akun diaktifkan HRD",
   "user.deactivated": "Akun dinonaktifkan HRD",
   "user.deleted": "Akun dihapus HRD",
-  "user.activated_by_it": "Akun diaktifkan IT",
-  "user.deactivated_by_it": "Akun dinonaktifkan IT",
-  "user.deleted_by_it": "Akun dihapus IT",
   "module.created": "Modul dibuat",
   "module.updated": "Modul diperbarui",
   "module.deleted": "Modul dihapus",
@@ -123,14 +110,5 @@ export const ACTION_LABELS: Record<string, string> = {
   "certificate.issued": "E-Sertifikat diterbitkan",
   "certificate.svg_downloaded": "Sertifikat diunduh (SVG)",
 };
-
-export const AUTH_AUDIT_PREFIXES = [
-  "auth.",
-  "it.",
-  "user.",
-  "hrd.",
-  "module.",
-  "certificate.template",
-];
 
 export const PROPERTY_ACCENTS = ["#00704A", "#1B365D", "#0F766E", "#7C2D12", "#6D28D9"];

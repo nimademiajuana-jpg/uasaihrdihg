@@ -82,8 +82,8 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
 
 export default function LoginPage() {
   return (
-    <AuthShell variant="ops">
-      <LoginForm mode="ops" demoAccounts={DEMO_ACCOUNTS} />
+    <AuthShell>
+      <LoginForm demoAccounts={DEMO_ACCOUNTS} />
     </AuthShell>
   );
 }

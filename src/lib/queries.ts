@@ -364,29 +364,10 @@ export async function getProperties(): Promise<Property[]> {
   return all<Property>("SELECT * FROM properties ORDER BY is_active DESC, hotel_name");
 }
 
-export interface ItPropertySummary extends Property {
-  hrdCount: number;
-  userCount: number;
-  traineeCount: number;
-  certificateCount: number;
-}
-
-export async function getItPropertySummaries(): Promise<ItPropertySummary[]> {
-  return all<ItPropertySummary>(
-    `SELECT p.*,
-       (SELECT COUNT(*) FROM users u WHERE u.property_id = p.id AND u.role = 'hrd' AND u.is_active = 1) AS "hrdCount",
-       (SELECT COUNT(*) FROM users u WHERE u.property_id = p.id AND u.role <> 'it' AND u.is_active = 1) AS "userCount",
-       (SELECT COUNT(*) FROM users u WHERE u.property_id = p.id AND u.role = 'trainee' AND u.is_active = 1) AS "traineeCount",
-       (SELECT COUNT(*) FROM certificates c WHERE c.property_id = p.id) AS "certificateCount"
-     FROM properties p
-     ORDER BY p.is_active DESC, p.hotel_name`,
-  );
-}
-
 export async function getOpsUsersByProperty(propertyId: number): Promise<UserRow[]> {
   return all<UserRow>(
     `SELECT * FROM users
-     WHERE property_id = ? AND role <> 'it'
+     WHERE property_id = ? AND role IN ('hrd','gm','duty_manager','trainee')
      ORDER BY CASE role WHEN 'hrd' THEN 0 WHEN 'gm' THEN 1 WHEN 'duty_manager' THEN 2 ELSE 3 END, full_name`,
     propertyId,
   );
