@@ -1,7 +1,6 @@
 "use client";
 
 import { ChevronDown, Eye, EyeOff, Loader2, ShieldAlert } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
@@ -185,12 +184,6 @@ export function LoginForm({ demoAccounts }: { demoAccounts: DemoAccount[] }) {
           </div>
         </details>
       ) : null}
-
-      <div className="mt-7 text-center text-xs">
-        <Link href="/" className="font-medium text-[#6b7078] transition-colors hover:text-[#1e6b44]">
-          ← Kembali ke beranda
-        </Link>
-      </div>
     </div>
   );
 }

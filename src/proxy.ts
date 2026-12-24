@@ -11,12 +11,9 @@ export async function proxy(request: NextRequest) {
 
   const ops = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value, "ops");
 
-  if (pathname === "/login") {
+  if (pathname === "/login" || pathname === "/") {
     if (ops) return redirectTo(request, ops.mcp ? "/settings" : "/dashboard");
-    return NextResponse.next();
-  }
-  if (pathname === "/") {
-    if (ops) return redirectTo(request, ops.mcp ? "/settings" : "/dashboard");
+    if (pathname === "/") return redirectTo(request, "/login");
     return NextResponse.next();
   }
 

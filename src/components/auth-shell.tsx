@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 export function AuthShell({ children }: { children: ReactNode }) {
@@ -14,14 +13,10 @@ export function AuthShell({ children }: { children: ReactNode }) {
               Login Operasional
             </h1>
           </div>
-          <Link
-            href="/"
-            aria-label="IHG Hotels & Resorts — kembali ke beranda"
-            className="shrink-0 pt-1 opacity-90 transition-opacity hover:opacity-70"
-          >
+          <span className="shrink-0 pt-1">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/ihg-logo.svg" alt="IHG Hotels & Resorts" className="h-7 w-auto sm:h-8" />
-          </Link>
+          </span>
         </header>
 
         <main className="flex flex-1 items-start justify-center pb-6 pt-8 sm:pt-10">
