@@ -3,21 +3,9 @@ import { logAudit } from "@/lib/audit";
 import { jsonError, requireApiOps } from "@/lib/auth";
 import { nowIso, run } from "@/lib/db";
 
-const GENDERS = new Set(["Male", "Female"]);
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-function cleanText(value: unknown, max: number): string {
-  return typeof value === "string" ? value.trim().slice(0, max) : "";
-}
-
-function cleanDate(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  if (!DATE_RE.test(trimmed)) return null;
-  const parsed = new Date(`${trimmed}T00:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return null;
-  return trimmed;
-}
+// Trainee hanya boleh mengubah foto profil. Data lain (gender, alamat, tanggal) dikelola HRD/seed.
+const PHOTO_DATA_URL_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+const MAX_PHOTO_LENGTH = 1_500_000; // ~1.1 MB biner; klien sudah mengompres ke 512px JPEG
 
 export async function PATCH(request: NextRequest) {
   const auth = await requireApiOps(request, ["trainee"]);
@@ -25,37 +13,30 @@ export async function PATCH(request: NextRequest) {
   const actor = auth.user;
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-  if (!body) return jsonError("Data profil tidak valid.", 400);
-
-  const genderRaw = cleanText(body.gender, 16);
-  if (genderRaw && !GENDERS.has(genderRaw)) {
-    return jsonError("Pilihan gender tidak valid.", 400);
+  if (!body || !("photo" in body)) {
+    return jsonError("Data foto profil tidak valid.", 400);
   }
-  const address = cleanText(body.address, 255) || null;
-  const birthDate = cleanDate(body.birthDate);
-  const trainingStartDate = cleanDate(body.trainingStartDate);
-  const trainingEndDate = cleanDate(body.trainingEndDate);
 
-  if (
-    (body.birthDate && !birthDate) ||
-    (body.trainingStartDate && !trainingStartDate) ||
-    (body.trainingEndDate && !trainingEndDate)
-  ) {
-    return jsonError("Format tanggal tidak valid.", 400);
-  }
-  if (trainingStartDate && trainingEndDate && trainingEndDate < trainingStartDate) {
-    return jsonError("Tanggal selesai training tidak boleh lebih awal dari tanggal mulai.", 400);
+  let photo: string | null = null;
+  if (body.photo !== null) {
+    if (typeof body.photo !== "string") {
+      return jsonError("Format foto profil tidak valid.", 400);
+    }
+    const candidate = body.photo.trim();
+    if (candidate.length === 0) {
+      photo = null;
+    } else if (candidate.length > MAX_PHOTO_LENGTH) {
+      return jsonError("Ukuran foto terlalu besar. Maksimal sekitar 1 MB.", 400);
+    } else if (!PHOTO_DATA_URL_RE.test(candidate)) {
+      return jsonError("Format foto harus JPG, PNG, atau WEBP.", 400);
+    } else {
+      photo = candidate;
+    }
   }
 
   await run(
-    `UPDATE users
-     SET gender = ?, address = ?, birth_date = ?, training_start_date = ?, training_end_date = ?, updated_at = ?
-     WHERE id = ? AND role = 'trainee'`,
-    genderRaw || null,
-    address,
-    birthDate,
-    trainingStartDate,
-    trainingEndDate,
+    `UPDATE users SET photo_url = ?, updated_at = ? WHERE id = ? AND role = 'trainee'`,
+    photo,
     nowIso(),
     actor.id,
   );
@@ -63,11 +44,11 @@ export async function PATCH(request: NextRequest) {
   await logAudit({
     propertyId: actor.propertyId,
     actorId: actor.id,
-    action: "profile.updated",
+    action: photo ? "profile.photo_updated" : "profile.photo_removed",
     targetType: "user",
     targetId: actor.id,
     metadata: { username: actor.username, role: actor.role },
   });
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, photoUrl: photo });
 }

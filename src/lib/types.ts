@@ -59,6 +59,7 @@ export interface UserRow {
   birth_date: string | null;
   training_start_date: string | null;
   training_end_date: string | null;
+  photo_url: string | null;
   secret_hash: string;
   is_anchor_hrd: number;
   must_change_pin: number;
@@ -256,6 +257,7 @@ export interface TraineeProfile {
   birthDate: string | null;
   trainingStartDate: string | null;
   trainingEndDate: string | null;
+  photoUrl: string | null;
   hotelName: string;
 }
 

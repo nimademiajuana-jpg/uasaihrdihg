@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS users (
   birth_date TEXT,
   training_start_date TEXT,
   training_end_date TEXT,
+  photo_url TEXT,
   secret_hash TEXT NOT NULL,
   is_anchor_hrd INTEGER NOT NULL DEFAULT 0,
   must_change_pin INTEGER NOT NULL DEFAULT 0,
@@ -38,6 +39,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS address TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS training_start_date TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS training_end_date TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_url TEXT;
 
 CREATE TABLE IF NOT EXISTS modules (
   id SERIAL PRIMARY KEY,

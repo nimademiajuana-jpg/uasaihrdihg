@@ -266,13 +266,14 @@ interface TraineeProfileRow {
   birth_date: string | null;
   training_start_date: string | null;
   training_end_date: string | null;
+  photo_url: string | null;
   hotel_name: string;
 }
 
 export async function getTraineeProfile(traineeId: number): Promise<TraineeProfile | null> {
   const row = await get<TraineeProfileRow>(
     `SELECT u.full_name, u.username, u.email, u.department, u.cohort,
-            u.gender, u.address, u.birth_date, u.training_start_date, u.training_end_date,
+            u.gender, u.address, u.birth_date, u.training_start_date, u.training_end_date, u.photo_url,
             p.hotel_name
      FROM users u
      JOIN properties p ON p.id = u.property_id
@@ -291,6 +292,7 @@ export async function getTraineeProfile(traineeId: number): Promise<TraineeProfi
     birthDate: row.birth_date,
     trainingStartDate: row.training_start_date,
     trainingEndDate: row.training_end_date,
+    photoUrl: row.photo_url,
     hotelName: row.hotel_name,
   };
 }

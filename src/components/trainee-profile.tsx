@@ -1,8 +1,7 @@
 "use client";
 
-import { Loader2, SquarePen } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { Camera, Loader2 } from "lucide-react";
+import { useRef, useState, type ChangeEvent } from "react";
 import type { TraineeProfile as TraineeProfileData } from "@/lib/types";
 
 const DATE_LONG = new Intl.DateTimeFormat("id-ID", {
@@ -39,10 +38,30 @@ function AvatarMark() {
   );
 }
 
-const fieldInputClass =
-  "h-11 w-full rounded-xl border border-[#e0dcd3] bg-[#fbfaf7] px-3.5 text-sm text-slateink transition-colors placeholder:text-[#a3a6aa] focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/15 disabled:cursor-not-allowed disabled:opacity-60";
-
-const fieldLabelClass = "mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8a8d95]";
+async function fileToSquareDataUrl(file: File): Promise<string> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error("Gagal membaca gambar."));
+      img.src = objectUrl;
+    });
+    const size = 512;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Browser tidak mendukung pengolahan gambar.");
+    const side = Math.min(image.naturalWidth, image.naturalHeight);
+    const sx = (image.naturalWidth - side) / 2;
+    const sy = (image.naturalHeight - side) / 2;
+    ctx.drawImage(image, sx, sy, side, side, 0, 0, size, size);
+    return canvas.toDataURL("image/jpeg", 0.85);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
 
 export function TraineeProfile({
   profile,
@@ -53,47 +72,37 @@ export function TraineeProfile({
   roleLabel: string;
   departmentLabel: string;
 }) {
-  const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [expanded, setExpanded] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(profile.photoUrl);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [gender, setGender] = useState(profile.gender ?? "");
-  const [address, setAddress] = useState(profile.address ?? "");
-  const [birthDate, setBirthDate] = useState(profile.birthDate ?? "");
-  const [trainingStartDate, setTrainingStartDate] = useState(profile.trainingStartDate ?? "");
-  const [trainingEndDate, setTrainingEndDate] = useState(profile.trainingEndDate ?? "");
-
-  function startEdit() {
-    setGender(profile.gender ?? "");
-    setAddress(profile.address ?? "");
-    setBirthDate(profile.birthDate ?? "");
-    setTrainingStartDate(profile.trainingStartDate ?? "");
-    setTrainingEndDate(profile.trainingEndDate ?? "");
-    setError(null);
-    setEditing(true);
-  }
-
-  async function handleSave(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setError("Pilih file gambar (JPG, PNG, atau WEBP).");
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
+      const dataUrl = await fileToSquareDataUrl(file);
       const response = await fetch("/api/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ gender, address, birthDate, trainingStartDate, trainingEndDate }),
+        body: JSON.stringify({ photo: dataUrl }),
       });
-      const data = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      const data = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string; photoUrl?: string | null };
       if (!response.ok || !data.ok) {
-        setError(data.error ?? "Gagal menyimpan profil. Silakan coba lagi.");
+        setError(data.error ?? "Gagal menyimpan foto profil. Silakan coba lagi.");
         return;
       }
-      setEditing(false);
-      router.refresh();
-    } catch {
-      setError("Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.");
+      setPhoto(data.photoUrl ?? dataUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Tidak dapat memproses foto. Coba gambar lain.");
     } finally {
       setSaving(false);
     }
@@ -118,19 +127,48 @@ export function TraineeProfile({
 
       <section className="mx-auto mt-8 flex max-w-[780px] flex-col items-center sm:mt-10">
         <div className="relative h-[140px] w-[140px] sm:h-[164px] sm:w-[164px]">
-          <AvatarMark />
-          {expanded && !editing ? (
-            <button
-              type="button"
-              onClick={startEdit}
-              aria-label="Edit profil"
-              title="Edit profil"
-              className="absolute -bottom-0.5 -right-0.5 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-cream text-brand transition-colors hover:bg-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
-            >
-              <SquarePen className="h-[26px] w-[26px]" strokeWidth={2} />
-            </button>
-          ) : null}
+          {photo ? (
+            <div className="h-full w-full overflow-hidden rounded-full border-[5.5px] border-brand bg-cream">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={photo} alt={`Foto profil ${profile.fullName}`} className="h-full w-full object-cover" />
+            </div>
+          ) : (
+            <AvatarMark />
+          )}
+
+          <input
+            ref={fileInputRef}
+            id="profile-photo-input"
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={handlePhotoChange}
+            disabled={saving}
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            aria-label="Ganti foto profil"
+            title="Ganti foto profil"
+            disabled={saving}
+            className="absolute -bottom-0.5 -right-0.5 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-cream text-brand transition-colors hover:bg-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            {saving ? (
+              <Loader2 className="h-5 w-5 animate-spin" strokeWidth={2} />
+            ) : (
+              <Camera className="h-[22px] w-[22px]" strokeWidth={2} />
+            )}
+          </button>
         </div>
+
+        {error ? (
+          <p
+            className="mt-3 max-w-[320px] rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-center text-xs leading-relaxed text-red-700"
+            role="alert"
+          >
+            {error}
+          </p>
+        ) : null}
 
         <h2 className="mt-4 text-center text-[26px] font-semibold leading-tight tracking-tight text-slateink sm:text-[30px]">
           {profile.fullName}
@@ -147,159 +185,26 @@ export function TraineeProfile({
           </button>
         ) : (
           <div className="mt-7 w-full sm:mt-9">
-            {!editing ? (
-              <>
-                <dl className="w-full">
-                  {rows.map((row) => (
-                    <div
-                      key={row.label}
-                      className="border-b border-dotted border-[#9a9c9e] py-2.5 text-left text-[14px] leading-relaxed text-[#4b5563] sm:text-[15px]"
-                    >
-                      <dt className="inline">{row.label}: </dt>
-                      <dd className="inline font-medium text-[#3f4650] [overflow-wrap:anywhere]">{row.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <div className="mt-6 flex justify-center">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setExpanded(false);
-                      setEditing(false);
-                      setError(null);
-                    }}
-                    className="cursor-pointer rounded-full px-4 py-1.5 text-[15px] font-medium text-[#6b7078] transition-colors hover:text-slateink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/30 sm:text-base"
-                  >
-                    Show Less
-                  </button>
+            <dl className="w-full">
+              {rows.map((row) => (
+                <div
+                  key={row.label}
+                  className="border-b border-dotted border-[#9a9c9e] py-2.5 text-left text-[14px] leading-relaxed text-[#4b5563] sm:text-[15px]"
+                >
+                  <dt className="inline">{row.label}: </dt>
+                  <dd className="inline font-medium text-[#3f4650] [overflow-wrap:anywhere]">{row.value}</dd>
                 </div>
-              </>
-            ) : (
-              <form
-                onSubmit={handleSave}
-                className="rounded-2xl border border-[#e4e0d8] bg-white p-5 text-left shadow-[0_1px_3px_rgba(30,41,59,0.04)] sm:p-6"
-                noValidate
+              ))}
+            </dl>
+            <div className="mt-6 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setExpanded(false)}
+                className="cursor-pointer rounded-full px-4 py-1.5 text-[15px] font-medium text-[#6b7078] transition-colors hover:text-slateink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/30 sm:text-base"
               >
-                <div className="mb-5 flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#828690]">Profil Trainee</p>
-                    <h3 className="mt-1 text-base font-semibold text-slateink">Edit Detail Profil</h3>
-                  </div>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="profile-gender" className={fieldLabelClass}>
-                      Gender
-                    </label>
-                    <select
-                      id="profile-gender"
-                      value={gender}
-                      onChange={(event) => setGender(event.target.value)}
-                      className={fieldInputClass}
-                      disabled={saving}
-                    >
-                      <option value="">— Pilih —</option>
-                      <option value="Male">Male</option>
-                      <option value="Female">Female</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label htmlFor="profile-birth" className={fieldLabelClass}>
-                      Date of Birth
-                    </label>
-                    <input
-                      id="profile-birth"
-                      type="date"
-                      value={birthDate}
-                      onChange={(event) => setBirthDate(event.target.value)}
-                      max="2100-12-31"
-                      className={fieldInputClass}
-                      disabled={saving}
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label htmlFor="profile-address" className={fieldLabelClass}>
-                      Address
-                    </label>
-                    <input
-                      id="profile-address"
-                      type="text"
-                      value={address}
-                      onChange={(event) => setAddress(event.target.value)}
-                      maxLength={255}
-                      placeholder="Alamat domisili"
-                      className={fieldInputClass}
-                      disabled={saving}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="profile-start" className={fieldLabelClass}>
-                      Training Start Date
-                    </label>
-                    <input
-                      id="profile-start"
-                      type="date"
-                      value={trainingStartDate}
-                      onChange={(event) => setTrainingStartDate(event.target.value)}
-                      className={fieldInputClass}
-                      disabled={saving}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="profile-end" className={fieldLabelClass}>
-                      Training End Date
-                    </label>
-                    <input
-                      id="profile-end"
-                      type="date"
-                      value={trainingEndDate}
-                      onChange={(event) => setTrainingEndDate(event.target.value)}
-                      min={trainingStartDate || undefined}
-                      className={fieldInputClass}
-                      disabled={saving}
-                    />
-                  </div>
-                </div>
-
-                {error ? (
-                  <p
-                    className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs leading-relaxed text-red-700"
-                    role="alert"
-                  >
-                    {error}
-                  </p>
-                ) : null}
-
-                <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditing(false);
-                      setError(null);
-                    }}
-                    className="inline-flex h-9 cursor-pointer items-center justify-center rounded-full border border-[#e0dcd3] bg-white px-4 text-xs font-semibold text-[#5b6264] transition-colors hover:bg-[#f7f5f0] disabled:cursor-not-allowed disabled:opacity-60"
-                    disabled={saving}
-                  >
-                    Batal
-                  </button>
-                  <button
-                    type="submit"
-                    className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-full bg-forest px-5 text-xs font-semibold text-white transition-colors hover:bg-[#185837] disabled:cursor-not-allowed disabled:opacity-60"
-                    disabled={saving}
-                  >
-                    {saving ? (
-                      <>
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        Menyimpan…
-                      </>
-                    ) : (
-                      "Simpan Perubahan"
-                    )}
-                  </button>
-                </div>
-              </form>
-            )}
+                Show Less
+              </button>
+            </div>
           </div>
         )}
       </section>
