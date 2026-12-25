@@ -52,14 +52,12 @@ export function AiSummaryPanel({
   aiStale,
   canEdit,
   canGenerate,
-  viewerRole,
 }: {
   traineeId: number;
   summary: AiSummaryView | null;
   aiStale: boolean;
   canEdit: boolean;
   canGenerate: boolean;
-  viewerRole: "hrd" | "gm" | "duty_manager";
 }) {
   const router = useRouter();
   const [generating, setGenerating] = useState(false);
@@ -238,9 +236,7 @@ export function AiSummaryPanel({
             <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted">
               {canGenerate
                 ? "Buat ringkasan untuk memperoleh readiness score, kekuatan, kesenjangan, rekomendasi aksi, dan referensi bukti audit."
-                : viewerRole === "duty_manager"
-                  ? "Ringkasan AI dibuat oleh HRD atau General Manager setelah paket dikonfirmasi."
-                  : "Ringkasan AI dapat dibuat setelah paket dikonfirmasi Duty Manager."}
+                : "Ringkasan AI dapat dibuat setelah paket dikonfirmasi HRD."}
             </p>
             {canEdit ? (
               <button
@@ -264,7 +260,7 @@ export function AiSummaryPanel({
             ) : null}
             {canEdit && !canGenerate ? (
               <p className="mt-2 text-[11px] font-medium text-amber-700">
-                Tersedia setelah Duty Manager mengonfirmasi paket.
+                Tersedia setelah HRD mengonfirmasi paket.
               </p>
             ) : null}
           </div>

@@ -49,20 +49,20 @@ function RecapItem({ item, index }: { item: TraineeModuleItem; index: number }) 
             <div className="rounded-lg border border-line bg-surface/60 px-3 py-2">
               <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted">
                 <MessageSquareText className="h-3 w-3" strokeWidth={1.9} />
-                Catatan Duty Manager
+                Catatan HRD
               </p>
               <p className="mt-1 whitespace-pre-line text-[11px] leading-relaxed text-ink">
                 {item.approvalNote.trim()
                   ? item.approvalNote
                   : item.approvalStatus === "submitted"
-                    ? "Menunggu tinjauan Duty Manager."
+                    ? "Menunggu tinjauan HRD."
                     : item.approvalStatus === "draft"
                       ? "Belum diisi oleh trainee."
                       : "Tidak ada catatan tambahan."}
               </p>
               {item.approvedAt ? (
                 <p className="mt-1 text-[10px] text-muted">
-                  {item.approvedByName ?? "Duty Manager"} · {formatDateTime(item.approvedAt)}
+                  {item.approvedByName ?? "HRD"} · {formatDateTime(item.approvedAt)}
                 </p>
               ) : null}
             </div>
@@ -83,7 +83,7 @@ export function ChecklistRecap({ items }: { items: TraineeModuleItem[] }) {
         <div>
           <h2 className="text-base font-bold text-navy">Rekap Checklist Trainee</h2>
           <p className="mt-0.5 text-xs text-muted">
-            Isian trainee dan hasil tinjauan Duty Manager per item — {items.filter((i) => i.isChecked).length}/{items.length}{" "}
+            Isian trainee dan hasil tinjauan HRD per item — {items.filter((i) => i.isChecked).length}/{items.length}{" "}
             item terisi, {items.filter((i) => i.approvalStatus === "approved").length} approved.
           </p>
         </div>

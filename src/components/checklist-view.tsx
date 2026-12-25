@@ -184,11 +184,11 @@ function ChecklistItemCard({
               ) : (
                 <CircleAlert className="h-3.5 w-3.5" strokeWidth={1.9} />
               )}
-              Catatan Duty Manager · {APPROVAL_LABELS[item.approvalStatus]}
+              Catatan HRD · {APPROVAL_LABELS[item.approvalStatus]}
             </p>
             <p className="mt-1">{reviewNote}</p>
             <p className="mt-1.5 text-[11px] opacity-80">
-              {item.approvedByName ?? "Duty Manager"}
+              {item.approvedByName ?? "HRD"}
               {item.approvedAt ? ` · ${formatDateTime(item.approvedAt)}` : ""}
             </p>
           </div>
@@ -285,7 +285,7 @@ export function ChecklistView({
 
         if (data.approvalReset) {
           setResetNotice(
-            "Perubahan Anda pada item yang sudah ditinjau telah disimpan. Status tinjauan item tersebut direset dan akan ditinjau ulang oleh Duty Manager.",
+            "Perubahan Anda pada item yang sudah ditinjau telah disimpan. Status tinjauan item tersebut direset dan akan ditinjau ulang oleh HRD.",
           );
         }
         if (data.autosavedAt) {
@@ -457,7 +457,7 @@ export function ChecklistView({
             <div className="mt-3 max-w-md">
               <ProgressBar value={percent(filled, total)} tone="ihg" />
               <p className="mt-2 text-xs text-muted">
-                Disetujui Duty Manager: <span className="font-semibold text-ihg">{approved}</span> · Menunggu tinjauan:{" "}
+                Disetujui HRD: <span className="font-semibold text-ihg">{approved}</span> · Menunggu tinjauan:{" "}
                 <span className="font-semibold text-ink">{pendingReview}</span> · Perlu revisi:{" "}
                 <span className="font-semibold text-amber-700">{revision}</span> · Belum lengkap:{" "}
                 <span className="font-semibold text-red-700">{incomplete}</span>

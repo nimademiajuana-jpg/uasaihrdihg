@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS properties (
 CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY,
   property_id INTEGER REFERENCES properties(id) ON DELETE SET NULL,
-  role TEXT NOT NULL CHECK (role IN ('hrd','gm','duty_manager','trainee')),
+  role TEXT NOT NULL CHECK (role IN ('hrd','gm','trainee')),
   email TEXT UNIQUE,
   username TEXT UNIQUE,
   full_name TEXT NOT NULL,

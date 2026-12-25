@@ -59,7 +59,7 @@ function validate(form: FormState): string | null {
     return "Nama penandatangan GM harus 2-100 karakter.";
   }
   if (!PREFIX_RE.test(form.certificatePrefix.trim().toUpperCase())) {
-    return "Prefix nomor sertifikat harus 3-31 karakter (huruf besar, angka, /, atau -), contoh HIE-JKT/LJ.";
+    return "Prefix nomor sertifikat harus 3-31 karakter (huruf besar, angka, /, atau -), contoh HIR-NDU/LJ.";
   }
   const logoUrl = form.logoUrl.trim();
   if (
@@ -205,7 +205,7 @@ export function CertificateTemplateForm({
               onChange={(event) => update("hotelName", event.target.value)}
               maxLength={120}
               disabled={!canEdit || submitting}
-              placeholder="Contoh: Holiday Inn Express Jakarta Kemayoran"
+              placeholder="Contoh: Holiday Inn Resort Bali Nusa Dua"
               className="input"
             />
           </div>
@@ -253,7 +253,7 @@ export function CertificateTemplateForm({
                   update("certificatePrefix", event.target.value.toUpperCase().slice(0, 31))
                 }
                 disabled={!canEdit || submitting}
-                placeholder="Contoh: HIE-JKT/LJ"
+                placeholder="Contoh: HIR-NDU/LJ"
                 className="input font-mono text-xs"
               />
               <p className="mt-1 text-[11px] leading-relaxed text-muted">

@@ -474,63 +474,35 @@ async function seed(): Promise<void> {
   const pinHash = bcrypt.hashSync(DEMO_PIN, 10);
   const year = new Date().getUTCFullYear();
 
-  // 1. Properties
-  const propJkt = await insertProperty(
-    "Holiday Inn Express",
-    "Holiday Inn Express Jakarta Kemayoran",
-    "JKTKM",
-    at(90, 0),
-  );
-  const propDps = await insertProperty(
+  // 1. Properti tunggal
+  const propNusaDua = await insertProperty(
     "Holiday Inn Resort",
-    "Holiday Inn Resort Bali Sanur",
-    "DPSBA",
+    "Holiday Inn Resort Bali Nusa Dua",
+    "DPSND",
     at(90, 0),
   );
 
-  // 2. Users
-  // Property 1 - Jakarta
-  const hrdJkt = await insertUser({ propertyId: propJkt, role: "hrd", email: "hrd.jkt@ihg.example", username: "hrd.jkt", fullName: "Rina Kartika", department: "HRD", isAnchorHrd: true, hash: pinHash, createdAt: at(70, 0) });
-  const hrdJkt2 = await insertUser({ propertyId: propJkt, role: "hrd", email: "dimas.prasetyo@ihg.example", username: "hrd.jkt2", fullName: "Dimas Prasetyo", department: "HRD", hash: pinHash, createdAt: at(45, 0) });
-  const gmJkt = await insertUser({ propertyId: propJkt, role: "gm", email: "gm.jkt@ihg.example", username: "gm.jkt", fullName: "Andreas Wijaya", hash: pinHash, createdAt: at(68, 0) });
-  const dmFoJkt = await insertUser({ propertyId: propJkt, role: "duty_manager", email: "siti.rahmawati@ihg.example", username: "dm.fo.jkt", fullName: "Siti Rahmawati", department: "FO", hash: pinHash, createdAt: at(60, 0) });
-  const dmFbsJkt = await insertUser({ propertyId: propJkt, role: "duty_manager", email: "budi.santoso@ihg.example", username: "dm.fbs.jkt", fullName: "Budi Santoso", department: "F&B Service", hash: pinHash, createdAt: at(60, 0) });
-  const dmHkJkt = await insertUser({ propertyId: propJkt, role: "duty_manager", email: "maya.sari@ihg.example", username: "dm.hk.jkt", fullName: "Maya Sari", department: "HK", hash: pinHash, createdAt: at(60, 0) });
-  const alya = await insertUser({ propertyId: propJkt, role: "trainee", email: "alya.putri@ihg.example", username: "trainee.a.jkt", fullName: "Alya Putri", department: "FO", cohort: "2026-Q4", gender: "Female", address: "Jl. Kebon Sirih No. 12, Jakarta Pusat", birthDate: "2004-03-14", hash: pinHash, createdAt: at(30, 0) });
-  const bima = await insertUser({ propertyId: propJkt, role: "trainee", email: "bima.pratama@ihg.example", username: "trainee.b.jkt", fullName: "Bima Pratama", department: "FO", cohort: "2026-Q4", gender: "Male", address: "Jl. Menteng Raya No. 8, Jakarta Pusat", birthDate: "2003-08-22", hash: pinHash, createdAt: at(27, 0) });
-  const citra = await insertUser({ propertyId: propJkt, role: "trainee", email: "citra.lestari@ihg.example", username: "trainee.c.jkt", fullName: "Citra Lestari", department: "F&B Service", cohort: "2026-Q4", gender: "Female", address: "Jl. Kemang Raya No. 21, Jakarta Selatan", birthDate: "2004-01-09", hash: pinHash, createdAt: at(28, 0) });
-  const dwi = await insertUser({ propertyId: propJkt, role: "trainee", email: "dwi.anggraini@ihg.example", username: "trainee.d.jkt", fullName: "Dwi Anggraini", department: "HK", cohort: "2026-Q4", gender: "Female", address: "Jl. Tebet Barat Dalam No. 5, Jakarta Selatan", birthDate: "2003-11-30", hash: pinHash, createdAt: at(26, 0) });
+  // 2. Akun operasional: Trainee, HRD Manager, General Manager
+  const hrdNusaDua = await insertUser({ propertyId: propNusaDua, role: "hrd", email: "hrd.dps@ihg.example", username: "hrd.dps", fullName: "Made Ayu Wulandari", department: "HRD", isAnchorHrd: true, hash: pinHash, createdAt: at(70, 0) });
+  const gmNusaDua = await insertUser({ propertyId: propNusaDua, role: "gm", email: "gm.dps@ihg.example", username: "gm.dps", fullName: "I Ketut Mahendra", hash: pinHash, createdAt: at(68, 0) });
+  const alya = await insertUser({ propertyId: propNusaDua, role: "trainee", email: "alya.putri@ihg.example", username: "trainee.a.dps", fullName: "Alya Putri", department: "FO", cohort: "2026-Q4", gender: "Female", address: "Jl. Pratama No. 12, Tanjung Benoa, Badung, Bali", birthDate: "2004-03-14", hash: pinHash, createdAt: at(30, 0) });
+  const bima = await insertUser({ propertyId: propNusaDua, role: "trainee", email: "bima.pratama@ihg.example", username: "trainee.b.dps", fullName: "Bima Pratama", department: "FO", cohort: "2026-Q4", gender: "Male", address: "Jl. Bypass Ngurah Rai No. 8, Jimbaran, Badung, Bali", birthDate: "2003-08-22", hash: pinHash, createdAt: at(27, 0) });
+  const citra = await insertUser({ propertyId: propNusaDua, role: "trainee", email: "citra.lestari@ihg.example", username: "trainee.c.dps", fullName: "Citra Lestari", department: "F&B Service", cohort: "2026-Q4", gender: "Female", address: "Jl. Teuku Umar No. 21, Denpasar, Bali", birthDate: "2004-01-09", hash: pinHash, createdAt: at(28, 0) });
+  const dwi = await insertUser({ propertyId: propNusaDua, role: "trainee", email: "dwi.anggraini@ihg.example", username: "trainee.d.dps", fullName: "Dwi Anggraini", department: "HK", cohort: "2026-Q4", gender: "Female", address: "Jl. Danau Poso No. 5, Sanur, Denpasar, Bali", birthDate: "2003-11-30", hash: pinHash, createdAt: at(26, 0) });
+  const komang = await insertUser({ propertyId: propNusaDua, role: "trainee", email: "komang.aditya@ihg.example", username: "trainee.k.dps", fullName: "Komang Aditya", department: "FO", cohort: "2026-Q4", gender: "Male", address: "Jl. Danau Tamblingan No. 88, Denpasar, Bali", birthDate: "2004-07-02", hash: pinHash, createdAt: at(28, 0) });
+  const putuIndah = await insertUser({ propertyId: propNusaDua, role: "trainee", email: "putu.indah@ihg.example", username: "trainee.p.dps", fullName: "Putu Indah", department: "F&B Service", cohort: "2026-Q4", gender: "Female", address: "Jl. Raya Nusa Dua Selatan No. 17, Nusa Dua, Badung, Bali", birthDate: "2005-02-18", hash: pinHash, createdAt: at(25, 0) });
 
-  // Property 2 - Bali
-  const hrdDps = await insertUser({ propertyId: propDps, role: "hrd", email: "hrd.dps@ihg.example", username: "hrd.dps", fullName: "Made Ayu Wulandari", department: "HRD", isAnchorHrd: true, hash: pinHash, createdAt: at(70, 0) });
-  const gmDps = await insertUser({ propertyId: propDps, role: "gm", email: "gm.dps@ihg.example", username: "gm.dps", fullName: "I Ketut Mahendra", hash: pinHash, createdAt: at(68, 0) });
-  const dmFoDps = await insertUser({ propertyId: propDps, role: "duty_manager", email: "putu.sari@ihg.example", username: "dm.fo.dps", fullName: "Ni Luh Putu Sari", department: "FO", hash: pinHash, createdAt: at(60, 0) });
-  const dmFbsDps = await insertUser({ propertyId: propDps, role: "duty_manager", email: "gede.putra@ihg.example", username: "dm.fbs.dps", fullName: "Wayan Gede Putra", department: "F&B Service", hash: pinHash, createdAt: at(60, 0) });
-  const komang = await insertUser({ propertyId: propDps, role: "trainee", email: "komang.aditya@ihg.example", username: "trainee.k.dps", fullName: "Komang Aditya", department: "FO", cohort: "2026-Q4", gender: "Male", address: "Jl. Danau Tamblingan No. 88, Denpasar, Bali", birthDate: "2004-07-02", hash: pinHash, createdAt: at(28, 0) });
-  const putuIndah = await insertUser({ propertyId: propDps, role: "trainee", email: "putu.indah@ihg.example", username: "trainee.p.dps", fullName: "Putu Indah", department: "F&B Service", cohort: "2026-Q4", gender: "Female", address: "Jl. Raya Sanur No. 17, Denpasar, Bali", birthDate: "2005-02-18", hash: pinHash, createdAt: at(25, 0) });
-
-  // 3. Certificate templates
-  const tplJkt = await upsertTemplate(propJkt, {
-    hotelName: "Holiday Inn Express Jakarta Kemayoran",
-    accent: "#00704A",
-    hr: "Rina Kartika",
-    gm: "Andreas Wijaya",
-    prefix: "HIE-JKT/LJ",
-  }, hrdJkt, at(50, 0));
-  const tplDps = await upsertTemplate(propDps, {
-    hotelName: "Holiday Inn Resort Bali Sanur",
+  // 3. Template sertifikat
+  const tplNusaDua = await upsertTemplate(propNusaDua, {
+    hotelName: "Holiday Inn Resort Bali Nusa Dua",
     accent: "#1B365D",
     hr: "Made Ayu Wulandari",
     gm: "I Ketut Mahendra",
-    prefix: "HIR-DPS/LJ",
-  }, hrdDps, at(50, 0));
-  void tplJkt;
-  void gmDps;
-  void tplDps;
+    prefix: "HIR-NDU/LJ",
+  }, hrdNusaDua, at(50, 0));
 
   // 4. Modules
-  const modJkt = await insertModules(propJkt, at(75, 0));
-  const modDps = await insertModules(propDps, at(75, 0));
+  const modNusaDua = await insertModules(propNusaDua, at(75, 0));
 
   const notePool = [
     "Memahami alur dan contoh penerapan di area kerja.",
@@ -542,10 +514,10 @@ async function seed(): Promise<void> {
   ];
 
   // ============================================================
-  // SCENARIO 1 — Alya Putri (JKT, FO): lengkap -> final -> sertifikat
+  // SCENARIO 1 — Alya Putri (Nusa Dua, FO): lengkap -> final -> sertifikat
   // ============================================================
   {
-    const modules = [...modJkt.onboarding, ...modJkt.byDept.FO];
+    const modules = [...modNusaDua.onboarding, ...modNusaDua.byDept.FO];
     const totalItems = modules.length;
     const confirmAt = at(11, 2);
     let lastReviewLogId = 0;
@@ -563,14 +535,14 @@ async function seed(): Promise<void> {
         notes,
         status: "approved",
         note: "Sesuai standar; catatan belajar memadai.",
-        approvedBy: dmFoJkt,
+        approvedBy: hrdNusaDua,
         approvedAt: reviewedAt,
         autosavedAt: addMs(reviewedAt, -2 * HOUR),
       });
       const reviewLogId = await logReview({
-        propertyId: propJkt,
+        propertyId: propNusaDua,
         traineeId: alya,
-        dmId: dmFoJkt,
+        dmId: hrdNusaDua,
         moduleId,
         status: "approved",
         note: "Sesuai standar; catatan belajar memadai.",
@@ -582,8 +554,8 @@ async function seed(): Promise<void> {
       lastReviewedAt = reviewedAt;
     }
     const confirmLog = await logAudit({
-      propertyId: propJkt,
-      actorId: dmFoJkt,
+      propertyId: propNusaDua,
+      actorId: hrdNusaDua,
       action: "journey.confirmed",
       targetType: "trainee",
       targetId: alya,
@@ -602,9 +574,9 @@ async function seed(): Promise<void> {
          (property_id, trainee_id, department, confirmed_by, filled_count, approved_count, total_items,
           is_partial, note, confirmed_at)
        VALUES (?, ?, 'FO', ?, ?, ?, ?, 0, ?, ?)`,
-      propJkt,
+      propNusaDua,
       alya,
-      dmFoJkt,
+      hrdNusaDua,
       totalItems,
       totalItems,
       totalItems,
@@ -614,7 +586,7 @@ async function seed(): Promise<void> {
     const aiAt = at(10, 20);
     const strengths = [
       `Kelengkapan pengisian checklist mencapai 100% (${totalItems}/${totalItems} item terisi).`,
-      `Seluruh ${totalItems} item telah disetujui Duty Manager.`,
+      `Seluruh ${totalItems} item telah disetujui HRD.`,
       "Tidak ada catatan revisi dalam riwayat tinjauan.",
       "Trainee mengisi catatan reflektif pada seluruh item checklist.",
     ];
@@ -622,12 +594,12 @@ async function seed(): Promise<void> {
       "Tidak ditemukan gap administratif signifikan; kualitas catatan belajar dan observasi lapangan tetap perlu diverifikasi.",
     ];
     const summaryText =
-      `Trainee mengisi ${totalItems} dari ${totalItems} item (100%), dengan ${totalItems} item disetujui Duty Manager (100%). Paket telah dikonfirmasi lengkap oleh Duty Manager tanpa catatan revisi. Readiness score berbasis aturan adalah 96/100 dengan rekomendasi Lanjut Kontrak. Rekomendasi ini bersifat pendamping; keputusan akhir tetap berada pada HRD dan GM.`;
+      `Trainee mengisi ${totalItems} dari ${totalItems} item (100%), dengan ${totalItems} item disetujui HRD (100%). Paket telah dikonfirmasi lengkap oleh HRD tanpa catatan revisi. Readiness score berbasis aturan adalah 96/100 dengan rekomendasi Lanjut Kontrak. Rekomendasi ini bersifat pendamping; keputusan akhir tetap berada pada HRD dan GM.`;
     const foSeed = DEPARTMENT_MODULES.FO;
     const lastFoModule = foSeed[foSeed.length - 1];
     const prevFoModule = foSeed[foSeed.length - 2];
     await insertAiSummary({
-      propertyId: propJkt,
+      propertyId: propNusaDua,
       traineeId: alya,
       score: 96,
       strengths,
@@ -640,54 +612,54 @@ async function seed(): Promise<void> {
         evidenceFromLog(prevReviewLogId, "submission.reviewed", `Tinjauan "${prevFoModule.title}" (approved)`, prevReviewedAt),
       ],
       model: "rule-based-v1",
-      generatedBy: hrdJkt,
+      generatedBy: hrdNusaDua,
       updatedAt: aiAt,
     });
-    await logAudit({ propertyId: propJkt, actorId: hrdJkt, action: "ai.generated", targetType: "ai_summary", targetId: alya, metadata: { readiness_score: 96, recommended_action: "Lanjut Kontrak", model: "rule-based-v1", evidence_count: 3 }, createdAt: aiAt });
+    await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "ai.generated", targetType: "ai_summary", targetId: alya, metadata: { readiness_score: 96, recommended_action: "Lanjut Kontrak", model: "rule-based-v1", evidence_count: 3 }, createdAt: aiAt });
     const hrdAt = at(9, 0);
-    await logAudit({ propertyId: propJkt, actorId: hrdJkt, action: "evaluation.hrd_verified", targetType: "final_decision", targetId: alya, metadata: { trainee_id: alya }, createdAt: hrdAt });
+    await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "evaluation.hrd_verified", targetType: "final_decision", targetId: alya, metadata: { trainee_id: alya }, createdAt: hrdAt });
     const gmAt = at(7, 0);
-    await logAudit({ propertyId: propJkt, actorId: gmJkt, action: "evaluation.finalized", targetType: "final_decision", targetId: alya, metadata: { trainee_id: alya, decision: "lanjut_kontrak", notes: "Kinerja konsisten dan seluruh checklist terverifikasi." }, createdAt: gmAt });
+    await logAudit({ propertyId: propNusaDua, actorId: gmNusaDua, action: "evaluation.finalized", targetType: "final_decision", targetId: alya, metadata: { trainee_id: alya, decision: "lanjut_kontrak", notes: "Kinerja konsisten dan seluruh checklist terverifikasi." }, createdAt: gmAt });
     await run(
       `INSERT INTO final_decisions
          (property_id, trainee_id, hrd_approved_by, hrd_approved_at, gm_approved_by, gm_approved_at, decision, notes, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, 'lanjut_kontrak', ?, ?)`,
-      propJkt,
+      propNusaDua,
       alya,
-      hrdJkt,
+      hrdNusaDua,
       hrdAt,
-      gmJkt,
+      gmNusaDua,
       gmAt,
       "Kinerja konsisten dan seluruh checklist terverifikasi.",
       gmAt,
     );
     const certAt = addMs(gmAt, 2 * MINUTE);
-    const certNumber = `HIE-JKT/LJ/${year}/0001`;
+    const certNumber = `HIR-NDU/LJ/${year}/0001`;
     await run(
       `INSERT INTO certificates (property_id, trainee_id, template_id, certificate_number, issued_at)
        VALUES (?, ?, ?, ?, ?)`,
-      propJkt,
+      propNusaDua,
       alya,
-      tplJkt,
+      tplNusaDua,
       certNumber,
       certAt,
     );
-    await logAudit({ propertyId: propJkt, actorId: gmJkt, action: "certificate.issued", targetType: "certificate", targetId: alya, metadata: { trainee_id: alya, certificate_number: certNumber, template_id: tplJkt }, createdAt: certAt });
+    await logAudit({ propertyId: propNusaDua, actorId: gmNusaDua, action: "certificate.issued", targetType: "certificate", targetId: alya, metadata: { trainee_id: alya, certificate_number: certNumber, template_id: tplNusaDua }, createdAt: certAt });
   }
 
   // ============================================================
-  // SCENARIO 2 — Bima Pratama (JKT, FO): terisi sebagian, belum dikonfirmasi
+  // SCENARIO 2 — Bima Pratama (Nusa Dua, FO): terisi sebagian, belum dikonfirmasi
   // ============================================================
   {
-    const ob = modJkt.onboarding;
-    const fo = modJkt.byDept.FO;
+    const ob = modNusaDua.onboarding;
+    const fo = modNusaDua.byDept.FO;
     let reviewIndex = 0;
     const reviewed = (moduleId: number, index: number) => addMs(at(4, 0), index * 5 * MINUTE);
     // 5 onboarding approved
     for (let i = 0; i < 5; i += 1) {
       const reviewedAt = reviewed(ob[i], reviewIndex++);
-      await upsertSubmission({ userId: bima, moduleId: ob[i], checked: true, notes: notePool[i], status: "approved", note: "Baik, lanjutkan.", approvedBy: dmFoJkt, approvedAt: reviewedAt, autosavedAt: addMs(reviewedAt, -3 * HOUR) });
-      await logReview({ propertyId: propJkt, traineeId: bima, dmId: dmFoJkt, moduleId: ob[i], status: "approved", note: "Baik, lanjutkan.", createdAt: reviewedAt });
+      await upsertSubmission({ userId: bima, moduleId: ob[i], checked: true, notes: notePool[i], status: "approved", note: "Baik, lanjutkan.", approvedBy: hrdNusaDua, approvedAt: reviewedAt, autosavedAt: addMs(reviewedAt, -3 * HOUR) });
+      await logReview({ propertyId: propNusaDua, traineeId: bima, dmId: hrdNusaDua, moduleId: ob[i], status: "approved", note: "Baik, lanjutkan.", createdAt: reviewedAt });
     }
     // onboarding 6: submitted
     await upsertSubmission({ userId: bima, moduleId: ob[5], checked: true, notes: "Tur properti selesai; menunggu konfirmasi pemahaman fasilitas.", status: "submitted", note: "", approvedBy: null, approvedAt: null, autosavedAt: hoursAgo(20) });
@@ -700,59 +672,59 @@ async function seed(): Promise<void> {
     for (let i = 0; i < approvedFoModules.length; i += 1) {
       const entry = approvedFoModules[i];
       const reviewedAt = reviewed(entry.moduleId, reviewIndex++);
-      await upsertSubmission({ userId: bima, moduleId: entry.moduleId, checked: true, notes: entry.notes, status: "approved", note: "Sesuai standar front office.", approvedBy: dmFoJkt, approvedAt: reviewedAt, autosavedAt: addMs(reviewedAt, -4 * HOUR) });
-      await logReview({ propertyId: propJkt, traineeId: bima, dmId: dmFoJkt, moduleId: entry.moduleId, status: "approved", note: "Sesuai standar front office.", createdAt: reviewedAt });
+      await upsertSubmission({ userId: bima, moduleId: entry.moduleId, checked: true, notes: entry.notes, status: "approved", note: "Sesuai standar front office.", approvedBy: hrdNusaDua, approvedAt: reviewedAt, autosavedAt: addMs(reviewedAt, -4 * HOUR) });
+      await logReview({ propertyId: propNusaDua, traineeId: bima, dmId: hrdNusaDua, moduleId: entry.moduleId, status: "approved", note: "Sesuai standar front office.", createdAt: reviewedAt });
     }
     // FO: 1 revision (GSO)
     const complaintId = foModule("Penanganan Keluhan Tamu");
     const revAt = reviewed(complaintId, reviewIndex++);
-    await upsertSubmission({ userId: bima, moduleId: complaintId, checked: true, notes: "Sudah menangani dua keluhan tamu terkait kebersihan kamar.", status: "revision", note: "Tambahkan langkah eskalasi ke Housekeeping dan pencatatan di log keluhan.", approvedBy: dmFoJkt, approvedAt: revAt, autosavedAt: addMs(revAt, -5 * HOUR) });
-    await logReview({ propertyId: propJkt, traineeId: bima, dmId: dmFoJkt, moduleId: complaintId, status: "revision", note: "Tambahkan langkah eskalasi ke Housekeeping dan pencatatan di log keluhan.", createdAt: revAt });
+    await upsertSubmission({ userId: bima, moduleId: complaintId, checked: true, notes: "Sudah menangani dua keluhan tamu terkait kebersihan kamar.", status: "revision", note: "Tambahkan langkah eskalasi ke Housekeeping dan pencatatan di log keluhan.", approvedBy: hrdNusaDua, approvedAt: revAt, autosavedAt: addMs(revAt, -5 * HOUR) });
+    await logReview({ propertyId: propNusaDua, traineeId: bima, dmId: hrdNusaDua, moduleId: complaintId, status: "revision", note: "Tambahkan langkah eskalasi ke Housekeeping dan pencatatan di log keluhan.", createdAt: revAt });
     // FO: 1 draft/unchecked (Bellmaid/Bellman)
     const draftId = foModule("Layanan Bagasi & Penyimpanan Barang Tamu");
     await upsertSubmission({ userId: bima, moduleId: draftId, checked: false, notes: "", status: "draft", note: "", approvedBy: null, approvedAt: null, autosavedAt: at(2, 0) });
   }
 
   // ============================================================
-  // SCENARIO 3 — Citra Lestari (JKT, F&B Service): paket parsial terkonfirmasi + AI
+  // SCENARIO 3 — Citra Lestari (Nusa Dua, F&B Service): paket parsial terkonfirmasi + AI
   // ============================================================
   {
-    const ob = modJkt.onboarding;
-    const fbs = modJkt.byDept["F&B Service"];
+    const ob = modNusaDua.onboarding;
+    const fbs = modNusaDua.byDept["F&B Service"];
     let idx = 0;
     const t = (i: number) => addMs(at(4, 0), i * 5 * MINUTE);
     // onboarding 0-4 approved
     for (let i = 0; i < 5; i += 1) {
       const reviewedAt = t(idx++);
-      await upsertSubmission({ userId: citra, moduleId: ob[i], checked: true, notes: notePool[i], status: "approved", note: "Tercapai.", approvedBy: dmFbsJkt, approvedAt: reviewedAt, autosavedAt: addMs(reviewedAt, -3 * HOUR) });
-      await logReview({ propertyId: propJkt, traineeId: citra, dmId: dmFbsJkt, moduleId: ob[i], status: "approved", note: "Tercapai.", createdAt: reviewedAt });
+      await upsertSubmission({ userId: citra, moduleId: ob[i], checked: true, notes: notePool[i], status: "approved", note: "Tercapai.", approvedBy: hrdNusaDua, approvedAt: reviewedAt, autosavedAt: addMs(reviewedAt, -3 * HOUR) });
+      await logReview({ propertyId: propNusaDua, traineeId: citra, dmId: hrdNusaDua, moduleId: ob[i], status: "approved", note: "Tercapai.", createdAt: reviewedAt });
     }
     // onboarding 5 incomplete (unchecked)
     const inc1At = t(idx++);
-    await upsertSubmission({ userId: citra, moduleId: ob[5], checked: false, notes: "Belum sempat mengikuti tur properti lengkap karena jadwal shift.", status: "incomplete", note: "Belum menyelesaikan modul Tur Properti & Pengenalan Fasilitas.", approvedBy: dmFbsJkt, approvedAt: inc1At, autosavedAt: addMs(inc1At, -2 * HOUR) });
-    await logReview({ propertyId: propJkt, traineeId: citra, dmId: dmFbsJkt, moduleId: ob[5], status: "incomplete", note: "Belum menyelesaikan modul Tur Properti & Pengenalan Fasilitas.", createdAt: inc1At });
+    await upsertSubmission({ userId: citra, moduleId: ob[5], checked: false, notes: "Belum sempat mengikuti tur properti lengkap karena jadwal shift.", status: "incomplete", note: "Belum menyelesaikan modul Tur Properti & Pengenalan Fasilitas.", approvedBy: hrdNusaDua, approvedAt: inc1At, autosavedAt: addMs(inc1At, -2 * HOUR) });
+    await logReview({ propertyId: propNusaDua, traineeId: citra, dmId: hrdNusaDua, moduleId: ob[5], status: "incomplete", note: "Belum menyelesaikan modul Tur Properti & Pengenalan Fasilitas.", createdAt: inc1At });
     // fbs 0-1 approved
     for (let i = 0; i < 2; i += 1) {
       const reviewedAt = t(idx++);
-      await upsertSubmission({ userId: citra, moduleId: fbs[i], checked: true, notes: notePool[(i + 1) % notePool.length], status: "approved", note: "Praktik layanan sudah konsisten.", approvedBy: dmFbsJkt, approvedAt: reviewedAt, autosavedAt: addMs(reviewedAt, -2 * HOUR) });
-      await logReview({ propertyId: propJkt, traineeId: citra, dmId: dmFbsJkt, moduleId: fbs[i], status: "approved", note: "Praktik layanan sudah konsisten.", createdAt: reviewedAt });
+      await upsertSubmission({ userId: citra, moduleId: fbs[i], checked: true, notes: notePool[(i + 1) % notePool.length], status: "approved", note: "Praktik layanan sudah konsisten.", approvedBy: hrdNusaDua, approvedAt: reviewedAt, autosavedAt: addMs(reviewedAt, -2 * HOUR) });
+      await logReview({ propertyId: propNusaDua, traineeId: citra, dmId: hrdNusaDua, moduleId: fbs[i], status: "approved", note: "Praktik layanan sudah konsisten.", createdAt: reviewedAt });
     }
     // fbs 2 revision
     const revAt = t(idx++);
-    await upsertSubmission({ userId: citra, moduleId: fbs[2], checked: true, notes: "Sudah mendampingi supervisor menangani satu keluhan rasa hidangan.", status: "revision", note: "Perlu memperdalam pengetahuan menu dan prosedur kompensasi sebelum disetujui.", approvedBy: dmFbsJkt, approvedAt: revAt, autosavedAt: addMs(revAt, -2 * HOUR) });
-    await logReview({ propertyId: propJkt, traineeId: citra, dmId: dmFbsJkt, moduleId: fbs[2], status: "revision", note: "Perlu memperdalam pengetahuan menu dan prosedur kompensasi sebelum disetujui.", createdAt: revAt });
+    await upsertSubmission({ userId: citra, moduleId: fbs[2], checked: true, notes: "Sudah mendampingi supervisor menangani satu keluhan rasa hidangan.", status: "revision", note: "Perlu memperdalam pengetahuan menu dan prosedur kompensasi sebelum disetujui.", approvedBy: hrdNusaDua, approvedAt: revAt, autosavedAt: addMs(revAt, -2 * HOUR) });
+    await logReview({ propertyId: propNusaDua, traineeId: citra, dmId: hrdNusaDua, moduleId: fbs[2], status: "revision", note: "Perlu memperdalam pengetahuan menu dan prosedur kompensasi sebelum disetujui.", createdAt: revAt });
     // fbs 3 incomplete (unchecked)
     const inc2At = t(idx++);
-    await upsertSubmission({ userId: citra, moduleId: fbs[3], checked: false, notes: "Belum mendapatkan akses praktik kasir di akhir masa probation.", status: "incomplete", note: "Belum menyelesaikan modul Alur Billing & Kasir.", approvedBy: dmFbsJkt, approvedAt: inc2At, autosavedAt: addMs(inc2At, -2 * HOUR) });
-    await logReview({ propertyId: propJkt, traineeId: citra, dmId: dmFbsJkt, moduleId: fbs[3], status: "incomplete", note: "Belum menyelesaikan modul Alur Billing & Kasir.", createdAt: inc2At });
+    await upsertSubmission({ userId: citra, moduleId: fbs[3], checked: false, notes: "Belum mendapatkan akses praktik kasir di akhir masa probation.", status: "incomplete", note: "Belum menyelesaikan modul Alur Billing & Kasir.", approvedBy: hrdNusaDua, approvedAt: inc2At, autosavedAt: addMs(inc2At, -2 * HOUR) });
+    await logReview({ propertyId: propNusaDua, traineeId: citra, dmId: hrdNusaDua, moduleId: fbs[3], status: "incomplete", note: "Belum menyelesaikan modul Alur Billing & Kasir.", createdAt: inc2At });
 
     const confirmAt = at(3, 0);
     const confirmNote = "Masa probation berakhir; 2 item belum tuntas dan 1 item perlu revisi. Paket dikirim parsial untuk keputusan HRD & GM.";
-    const confirmLog = await confirmPackage({ propertyId: propJkt, traineeId: citra, department: "F&B Service", dmId: dmFbsJkt, filled: 7, approved: 7, total: 10, partial: true, note: confirmNote, confirmedAt: confirmAt });
+    const confirmLog = await confirmPackage({ propertyId: propNusaDua, traineeId: citra, department: "F&B Service", dmId: hrdNusaDua, filled: 7, approved: 7, total: 10, partial: true, note: confirmNote, confirmedAt: confirmAt });
     const aiAt = at(2, 12);
     const strengths = [
       "Kelengkapan pengisian checklist mencapai 70% (7/10 item terisi).",
-      "Sebanyak 7 dari 10 item telah disetujui Duty Manager (70%).",
+      "Sebanyak 7 dari 10 item telah disetujui HRD (70%).",
       "Trainee mengisi catatan reflektif pada 10 item checklist.",
     ];
     const gaps = [
@@ -762,14 +734,14 @@ async function seed(): Promise<void> {
       "Kesiapan keseluruhan berada di bawah ambang 60 sehingga perlu rencana perbaikan terarah.",
     ];
     await insertAiSummary({
-      propertyId: propJkt,
+      propertyId: propNusaDua,
       traineeId: citra,
       score: 56,
       strengths,
       gaps,
       action: "Perpanjang Probation",
       summaryText:
-        "Trainee mengisi 7 dari 10 item (70%), dengan 7 item disetujui Duty Manager (70%). Paket dikonfirmasi secara parsial dengan 1 item revisi dan 2 item belum lengkap. Readiness score berbasis aturan adalah 56/100 dengan rekomendasi Perpanjang Probation. Rekomendasi ini bersifat pendamping; keputusan akhir tetap berada pada HRD dan GM.",
+        "Trainee mengisi 7 dari 10 item (70%), dengan 7 item disetujui HRD (70%). Paket dikonfirmasi secara parsial dengan 1 item revisi dan 2 item belum lengkap. Readiness score berbasis aturan adalah 56/100 dengan rekomendasi Perpanjang Probation. Rekomendasi ini bersifat pendamping; keputusan akhir tetap berada pada HRD dan GM.",
       evidence: [
         evidenceFromLog(confirmLog, "journey.confirmed", "Konfirmasi paket 7/10 item (parsial)", confirmAt),
         evidenceFromLog(confirmLog - 1, "submission.reviewed", "Tinjauan \"Alur Billing & Kasir\" (incomplete) — Belum menyelesaikan modul Alur Billing & Kasir.", inc2At),
@@ -777,39 +749,39 @@ async function seed(): Promise<void> {
         evidenceFromLog(confirmLog - 3, "submission.reviewed", "Tinjauan \"Pengetahuan Menu & Upselling\" (approved)", addMs(at(4, 0), 6 * 5 * MINUTE)),
       ],
       model: "rule-based-v1",
-      generatedBy: hrdJkt,
+      generatedBy: hrdNusaDua,
       updatedAt: aiAt,
     });
-    await logAudit({ propertyId: propJkt, actorId: hrdJkt, action: "ai.generated", targetType: "ai_summary", targetId: citra, metadata: { readiness_score: 56, recommended_action: "Perpanjang Probation", model: "rule-based-v1", evidence_count: 4 }, createdAt: aiAt });
+    await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "ai.generated", targetType: "ai_summary", targetId: citra, metadata: { readiness_score: 56, recommended_action: "Perpanjang Probation", model: "rule-based-v1", evidence_count: 4 }, createdAt: aiAt });
   }
 
   // ============================================================
-  // SCENARIO 4 — Dwi Anggraini (JKT, HK): revisi berulang, belum dikonfirmasi
+  // SCENARIO 4 — Dwi Anggraini (Nusa Dua, HK): revisi berulang, belum dikonfirmasi
   // ============================================================
   {
-    const ob = modJkt.onboarding;
-    const hk = modJkt.byDept.HK;
+    const ob = modNusaDua.onboarding;
+    const hk = modNusaDua.byDept.HK;
     let idx = 0;
     const t = (i: number) => addMs(at(8, 0), i * 10 * MINUTE);
     // onboarding 0-2 approved
     for (let i = 0; i < 3; i += 1) {
       const reviewedAt = t(idx++);
-      await upsertSubmission({ userId: dwi, moduleId: ob[i], checked: true, notes: notePool[i], status: "approved", note: "Tercapai.", approvedBy: dmHkJkt, approvedAt: reviewedAt, autosavedAt: addMs(reviewedAt, -3 * HOUR) });
-      await logReview({ propertyId: propJkt, traineeId: dwi, dmId: dmHkJkt, moduleId: ob[i], status: "approved", note: "Tercapai.", createdAt: reviewedAt });
+      await upsertSubmission({ userId: dwi, moduleId: ob[i], checked: true, notes: notePool[i], status: "approved", note: "Tercapai.", approvedBy: hrdNusaDua, approvedAt: reviewedAt, autosavedAt: addMs(reviewedAt, -3 * HOUR) });
+      await logReview({ propertyId: propNusaDua, traineeId: dwi, dmId: hrdNusaDua, moduleId: ob[i], status: "approved", note: "Tercapai.", createdAt: reviewedAt });
     }
     // onboarding 3 revision
     const obRevAt = t(idx++);
-    await upsertSubmission({ userId: dwi, moduleId: ob[3], checked: true, notes: "Sudah membaca standar kebersihan area kerja.", status: "revision", note: "Lengkapi contoh penerapan standar kebersihan di area lobby dan toilet publik.", approvedBy: dmHkJkt, approvedAt: obRevAt, autosavedAt: addMs(obRevAt, -2 * HOUR) });
-    await logReview({ propertyId: propJkt, traineeId: dwi, dmId: dmHkJkt, moduleId: ob[3], status: "revision", note: "Lengkapi contoh penerapan standar kebersihan di area lobby dan toilet publik.", createdAt: obRevAt });
+    await upsertSubmission({ userId: dwi, moduleId: ob[3], checked: true, notes: "Sudah membaca standar kebersihan area kerja.", status: "revision", note: "Lengkapi contoh penerapan standar kebersihan di area lobby dan toilet publik.", approvedBy: hrdNusaDua, approvedAt: obRevAt, autosavedAt: addMs(obRevAt, -2 * HOUR) });
+    await logReview({ propertyId: propNusaDua, traineeId: dwi, dmId: hrdNusaDua, moduleId: ob[3], status: "revision", note: "Lengkapi contoh penerapan standar kebersihan di area lobby dan toilet publik.", createdAt: obRevAt });
     // onboarding 4-5 draft
     await upsertSubmission({ userId: dwi, moduleId: ob[4], checked: false, notes: "", status: "draft", autosavedAt: at(6, 0) });
     await upsertSubmission({ userId: dwi, moduleId: ob[5], checked: false, notes: "", status: "draft", autosavedAt: at(6, 0) });
     // HK 0: revision twice
     const hkRev1 = t(idx++);
-    await upsertSubmission({ userId: dwi, moduleId: hk[0], checked: true, notes: "Sudah praktik membersihkan 4 kamar bersama senior.", status: "revision", note: "Area shower masih terlewat pada inspeksi; ulangi checklist kamar mandi.", approvedBy: dmHkJkt, approvedAt: hkRev1, autosavedAt: addMs(hkRev1, -3 * HOUR) });
-    await logReview({ propertyId: propJkt, traineeId: dwi, dmId: dmHkJkt, moduleId: hk[0], status: "revision", note: "Area shower masih terlewat pada inspeksi; ulangi checklist kamar mandi.", createdAt: hkRev1 });
+    await upsertSubmission({ userId: dwi, moduleId: hk[0], checked: true, notes: "Sudah praktik membersihkan 4 kamar bersama senior.", status: "revision", note: "Area shower masih terlewat pada inspeksi; ulangi checklist kamar mandi.", approvedBy: hrdNusaDua, approvedAt: hkRev1, autosavedAt: addMs(hkRev1, -3 * HOUR) });
+    await logReview({ propertyId: propNusaDua, traineeId: dwi, dmId: hrdNusaDua, moduleId: hk[0], status: "revision", note: "Area shower masih terlewat pada inspeksi; ulangi checklist kamar mandi.", createdAt: hkRev1 });
     const hkRev2 = at(5, 0);
-    await logReview({ propertyId: propJkt, traineeId: dwi, dmId: dmHkJkt, moduleId: hk[0], status: "revision", note: "Masih ada dua temuan pada inspeksi kedua; belum konsisten menerapkan urutan pembersihan.", createdAt: hkRev2, previousStatus: "revision" });
+    await logReview({ propertyId: propNusaDua, traineeId: dwi, dmId: hrdNusaDua, moduleId: hk[0], status: "revision", note: "Masih ada dua temuan pada inspeksi kedua; belum konsisten menerapkan urutan pembersihan.", createdAt: hkRev2, previousStatus: "revision" });
     await run(
       "UPDATE submissions SET approval_note = ?, approved_at = ? WHERE user_id = ? AND module_id = ?",
       "Masih ada dua temuan pada inspeksi kedua; belum konsisten menerapkan urutan pembersihan.",
@@ -819,8 +791,8 @@ async function seed(): Promise<void> {
     );
     // HK 1 revision
     const hkRev3 = t(idx++);
-    await upsertSubmission({ userId: dwi, moduleId: hk[1], checked: true, notes: "Sudah membantu pencatatan linen kotor.", status: "revision", note: "Catatan stok amenities belum lengkap dan belum sesuai format par level.", approvedBy: dmHkJkt, approvedAt: hkRev3, autosavedAt: addMs(hkRev3, -2 * HOUR) });
-    await logReview({ propertyId: propJkt, traineeId: dwi, dmId: dmHkJkt, moduleId: hk[1], status: "revision", note: "Catatan stok amenities belum lengkap dan belum sesuai format par level.", createdAt: hkRev3 });
+    await upsertSubmission({ userId: dwi, moduleId: hk[1], checked: true, notes: "Sudah membantu pencatatan linen kotor.", status: "revision", note: "Catatan stok amenities belum lengkap dan belum sesuai format par level.", approvedBy: hrdNusaDua, approvedAt: hkRev3, autosavedAt: addMs(hkRev3, -2 * HOUR) });
+    await logReview({ propertyId: propNusaDua, traineeId: dwi, dmId: hrdNusaDua, moduleId: hk[1], status: "revision", note: "Catatan stok amenities belum lengkap dan belum sesuai format par level.", createdAt: hkRev3 });
     // HK 2 submitted
     await upsertSubmission({ userId: dwi, moduleId: hk[2], checked: true, notes: "Sudah melaporkan satu kerusakan AC melalui form maintenance.", status: "submitted", autosavedAt: hoursAgo(16) });
     // HK 3 draft
@@ -828,11 +800,11 @@ async function seed(): Promise<void> {
   }
 
   // ============================================================
-  // SCENARIO 5 — Komang Aditya (DPS, FO): parsial terkonfirmasi + HRD verified, menunggu GM
+  // SCENARIO 5 — Komang Aditya (Nusa Dua, FO): parsial terkonfirmasi + HRD verified, menunggu GM
   // ============================================================
   {
-    const ob = modDps.onboarding;
-    const fo = modDps.byDept.FO;
+    const ob = modNusaDua.onboarding;
+    const fo = modNusaDua.byDept.FO;
     const totalItems = ob.length + fo.length;
     const filledCount = 21;
     const approvedCount = 20;
@@ -840,41 +812,41 @@ async function seed(): Promise<void> {
     const t = (i: number) => addMs(at(6, 0), i * 5 * MINUTE);
     for (let i = 0; i < 5; i += 1) {
       const reviewedAt = t(idx++);
-      await upsertSubmission({ userId: komang, moduleId: ob[i], checked: true, notes: notePool[i], status: "approved", note: "Tercapai dengan baik.", approvedBy: dmFoDps, approvedAt: reviewedAt, autosavedAt: addMs(reviewedAt, -3 * HOUR) });
-      await logReview({ propertyId: propDps, traineeId: komang, dmId: dmFoDps, moduleId: ob[i], status: "approved", note: "Tercapai dengan baik.", createdAt: reviewedAt });
+      await upsertSubmission({ userId: komang, moduleId: ob[i], checked: true, notes: notePool[i], status: "approved", note: "Tercapai dengan baik.", approvedBy: hrdNusaDua, approvedAt: reviewedAt, autosavedAt: addMs(reviewedAt, -3 * HOUR) });
+      await logReview({ propertyId: propNusaDua, traineeId: komang, dmId: hrdNusaDua, moduleId: ob[i], status: "approved", note: "Tercapai dengan baik.", createdAt: reviewedAt });
     }
     const incAt = t(idx++);
-    await upsertSubmission({ userId: komang, moduleId: ob[5], checked: false, notes: "Tur properti terlewati karena sakit; belum dijadwalkan ulang.", status: "incomplete", note: "Belum menyelesaikan Tur Properti & Pengenalan Fasilitas.", approvedBy: dmFoDps, approvedAt: incAt, autosavedAt: addMs(incAt, -2 * HOUR) });
-    await logReview({ propertyId: propDps, traineeId: komang, dmId: dmFoDps, moduleId: ob[5], status: "incomplete", note: "Belum menyelesaikan Tur Properti & Pengenalan Fasilitas.", createdAt: incAt });
+    await upsertSubmission({ userId: komang, moduleId: ob[5], checked: false, notes: "Tur properti terlewati karena sakit; belum dijadwalkan ulang.", status: "incomplete", note: "Belum menyelesaikan Tur Properti & Pengenalan Fasilitas.", approvedBy: hrdNusaDua, approvedAt: incAt, autosavedAt: addMs(incAt, -2 * HOUR) });
+    await logReview({ propertyId: propNusaDua, traineeId: komang, dmId: hrdNusaDua, moduleId: ob[5], status: "incomplete", note: "Belum menyelesaikan Tur Properti & Pengenalan Fasilitas.", createdAt: incAt });
     let prescreenLogId = 0;
     let prescreenAt = incAt;
     for (let i = 0; i < 3; i += 1) {
       const reviewedAt = t(idx++);
-      await upsertSubmission({ userId: komang, moduleId: fo[i], checked: true, notes: notePool[(i + 2) % notePool.length], status: "approved", note: "Sesuai standar.", approvedBy: dmFoDps, approvedAt: reviewedAt, autosavedAt: addMs(reviewedAt, -3 * HOUR) });
-      const reviewLogId = await logReview({ propertyId: propDps, traineeId: komang, dmId: dmFoDps, moduleId: fo[i], status: "approved", note: "Sesuai standar.", createdAt: reviewedAt });
+      await upsertSubmission({ userId: komang, moduleId: fo[i], checked: true, notes: notePool[(i + 2) % notePool.length], status: "approved", note: "Sesuai standar.", approvedBy: hrdNusaDua, approvedAt: reviewedAt, autosavedAt: addMs(reviewedAt, -3 * HOUR) });
+      const reviewLogId = await logReview({ propertyId: propNusaDua, traineeId: komang, dmId: hrdNusaDua, moduleId: fo[i], status: "approved", note: "Sesuai standar.", createdAt: reviewedAt });
       if (i === 2) {
         prescreenLogId = reviewLogId;
         prescreenAt = reviewedAt;
       }
     }
     const revAt = t(idx++);
-    await upsertSubmission({ userId: komang, moduleId: fo[3], checked: true, notes: "Sudah mencoba membuat reservasi dan mengubah status kamar.", status: "revision", note: "Perlu latihan tambahan pada alur check-in grup dan kode reservasi korporat.", approvedBy: dmFoDps, approvedAt: revAt, autosavedAt: addMs(revAt, -2 * HOUR) });
-    const revLogId = await logReview({ propertyId: propDps, traineeId: komang, dmId: dmFoDps, moduleId: fo[3], status: "revision", note: "Perlu latihan tambahan pada alur check-in grup dan kode reservasi korporat.", createdAt: revAt });
+    await upsertSubmission({ userId: komang, moduleId: fo[3], checked: true, notes: "Sudah mencoba membuat reservasi dan mengubah status kamar.", status: "revision", note: "Perlu latihan tambahan pada alur check-in grup dan kode reservasi korporat.", approvedBy: hrdNusaDua, approvedAt: revAt, autosavedAt: addMs(revAt, -2 * HOUR) });
+    const revLogId = await logReview({ propertyId: propNusaDua, traineeId: komang, dmId: hrdNusaDua, moduleId: fo[3], status: "revision", note: "Perlu latihan tambahan pada alur check-in grup dan kode reservasi korporat.", createdAt: revAt });
     for (let i = 4; i < fo.length - 1; i += 1) {
       const reviewedAt = t(idx++);
-      await upsertSubmission({ userId: komang, moduleId: fo[i], checked: true, notes: notePool[(i + 2) % notePool.length], status: "approved", note: "Sesuai standar.", approvedBy: dmFoDps, approvedAt: reviewedAt, autosavedAt: addMs(reviewedAt, -3 * HOUR) });
-      await logReview({ propertyId: propDps, traineeId: komang, dmId: dmFoDps, moduleId: fo[i], status: "approved", note: "Sesuai standar.", createdAt: reviewedAt });
+      await upsertSubmission({ userId: komang, moduleId: fo[i], checked: true, notes: notePool[(i + 2) % notePool.length], status: "approved", note: "Sesuai standar.", approvedBy: hrdNusaDua, approvedAt: reviewedAt, autosavedAt: addMs(reviewedAt, -3 * HOUR) });
+      await logReview({ propertyId: propNusaDua, traineeId: komang, dmId: hrdNusaDua, moduleId: fo[i], status: "approved", note: "Sesuai standar.", createdAt: reviewedAt });
     }
     // 1 modul terakhir (divisi Reservasi) belum diisi.
     await upsertSubmission({ userId: komang, moduleId: fo[fo.length - 1], checked: false, notes: "", status: "draft", autosavedAt: at(3, 0) });
 
     const confirmAt = at(4, 0);
     const confirmNote = `Paket dikirim parsial: ${approvedCount} item disetujui, 1 revisi, 1 belum lengkap, dan 1 modul belum diisi.`;
-    const confirmLog = await confirmPackage({ propertyId: propDps, traineeId: komang, department: "FO", dmId: dmFoDps, filled: filledCount, approved: approvedCount, total: totalItems, partial: true, note: confirmNote, confirmedAt: confirmAt });
+    const confirmLog = await confirmPackage({ propertyId: propNusaDua, traineeId: komang, department: "FO", dmId: hrdNusaDua, filled: filledCount, approved: approvedCount, total: totalItems, partial: true, note: confirmNote, confirmedAt: confirmAt });
     const aiAt = at(3, 0);
     const strengths = [
       `Kelengkapan pengisian checklist mencapai 91% (${filledCount}/${totalItems} item terisi).`,
-      `Sebanyak ${approvedCount} dari ${totalItems} item telah disetujui Duty Manager (87%).`,
+      `Sebanyak ${approvedCount} dari ${totalItems} item telah disetujui HRD (87%).`,
       `Trainee mengisi catatan reflektif pada ${filledCount} item checklist.`,
     ];
     const gaps = [
@@ -884,72 +856,70 @@ async function seed(): Promise<void> {
       "1 modul divisi Reservasi belum diisi: Prosedur Pembatalan & Perubahan Reservasi.",
     ];
     await insertAiSummary({
-      propertyId: propDps,
+      propertyId: propNusaDua,
       traineeId: komang,
       score: 73,
       strengths,
       gaps,
       action: "Perpanjang Probation",
       summaryText:
-        `Trainee mengisi ${filledCount} dari ${totalItems} item (91%), dengan ${approvedCount} item disetujui Duty Manager (87%). Paket dikonfirmasi secara parsial dengan 1 item revisi dan 1 item belum lengkap. Readiness score berbasis aturan adalah 73/100 dengan rekomendasi Perpanjang Probation. Rekomendasi ini bersifat pendamping; keputusan akhir tetap berada pada HRD dan GM.`,
+        `Trainee mengisi ${filledCount} dari ${totalItems} item (91%), dengan ${approvedCount} item disetujui HRD (87%). Paket dikonfirmasi secara parsial dengan 1 item revisi dan 1 item belum lengkap. Readiness score berbasis aturan adalah 73/100 dengan rekomendasi Perpanjang Probation. Rekomendasi ini bersifat pendamping; keputusan akhir tetap berada pada HRD dan GM.`,
       evidence: [
         evidenceFromLog(confirmLog, "journey.confirmed", `Konfirmasi paket ${approvedCount}/${totalItems} item (parsial)`, confirmAt),
         evidenceFromLog(revLogId, "submission.reviewed", "Tinjauan \"Opera PMS: Alur Dasar\" (revision) — Perlu latihan tambahan pada alur check-in grup dan kode reservasi korporat.", revAt),
         evidenceFromLog(prescreenLogId, "submission.reviewed", "Tinjauan \"Prosedur Check-in Grup & Korporat\" (approved)", prescreenAt),
       ],
       model: "rule-based-v1",
-      generatedBy: hrdDps,
+      generatedBy: hrdNusaDua,
       updatedAt: aiAt,
     });
-    await logAudit({ propertyId: propDps, actorId: hrdDps, action: "ai.generated", targetType: "ai_summary", targetId: komang, metadata: { readiness_score: 73, recommended_action: "Perpanjang Probation", model: "rule-based-v1", evidence_count: 3 }, createdAt: aiAt });
+    await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "ai.generated", targetType: "ai_summary", targetId: komang, metadata: { readiness_score: 73, recommended_action: "Perpanjang Probation", model: "rule-based-v1", evidence_count: 3 }, createdAt: aiAt });
     const hrdAt = at(1, 0);
-    await logAudit({ propertyId: propDps, actorId: hrdDps, action: "evaluation.hrd_verified", targetType: "final_decision", targetId: komang, metadata: { trainee_id: komang }, createdAt: hrdAt });
+    await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "evaluation.hrd_verified", targetType: "final_decision", targetId: komang, metadata: { trainee_id: komang }, createdAt: hrdAt });
     await run(
       `INSERT INTO final_decisions
          (property_id, trainee_id, hrd_approved_by, hrd_approved_at, gm_approved_by, gm_approved_at, decision, notes, updated_at)
        VALUES (?, ?, ?, ?, NULL, NULL, NULL, '', ?)`,
-      propDps,
+      propNusaDua,
       komang,
-      hrdDps,
+      hrdNusaDua,
       hrdAt,
       hrdAt,
     );
   }
 
   // ============================================================
-  // SCENARIO 6 — Putu Indah (DPS, F&B Service): masih berjalan
+  // SCENARIO 6 — Putu Indah (Nusa Dua, F&B Service): masih berjalan
   // ============================================================
   {
-    const ob = modDps.onboarding;
-    const fbs = modDps.byDept["F&B Service"];
+    const ob = modNusaDua.onboarding;
+    const fbs = modNusaDua.byDept["F&B Service"];
     let idx = 0;
     const t = (i: number) => addMs(at(2, 0), i * 5 * MINUTE);
     for (let i = 0; i < 4; i += 1) {
       const reviewedAt = t(idx++);
-      await upsertSubmission({ userId: putuIndah, moduleId: ob[i], checked: true, notes: notePool[i], status: "approved", note: "Baik.", approvedBy: dmFbsDps, approvedAt: reviewedAt, autosavedAt: addMs(reviewedAt, -2 * HOUR) });
-      await logReview({ propertyId: propDps, traineeId: putuIndah, dmId: dmFbsDps, moduleId: ob[i], status: "approved", note: "Baik.", createdAt: reviewedAt });
+      await upsertSubmission({ userId: putuIndah, moduleId: ob[i], checked: true, notes: notePool[i], status: "approved", note: "Baik.", approvedBy: hrdNusaDua, approvedAt: reviewedAt, autosavedAt: addMs(reviewedAt, -2 * HOUR) });
+      await logReview({ propertyId: propNusaDua, traineeId: putuIndah, dmId: hrdNusaDua, moduleId: ob[i], status: "approved", note: "Baik.", createdAt: reviewedAt });
     }
     await upsertSubmission({ userId: putuIndah, moduleId: ob[4], checked: false, notes: "", status: "draft", autosavedAt: at(1, 0) });
     await upsertSubmission({ userId: putuIndah, moduleId: ob[5], checked: false, notes: "", status: "draft", autosavedAt: at(1, 0) });
     const fbs0At = t(idx++);
-    await upsertSubmission({ userId: putuIndah, moduleId: fbs[0], checked: true, notes: "Sudah menerapkan standar penyambutan tamu saat shift pagi.", status: "approved", note: "Sesuai standar.", approvedBy: dmFbsDps, approvedAt: fbs0At, autosavedAt: addMs(fbs0At, -2 * HOUR) });
-    await logReview({ propertyId: propDps, traineeId: putuIndah, dmId: dmFbsDps, moduleId: fbs[0], status: "approved", note: "Sesuai standar.", createdAt: fbs0At });
+    await upsertSubmission({ userId: putuIndah, moduleId: fbs[0], checked: true, notes: "Sudah menerapkan standar penyambutan tamu saat shift pagi.", status: "approved", note: "Sesuai standar.", approvedBy: hrdNusaDua, approvedAt: fbs0At, autosavedAt: addMs(fbs0At, -2 * HOUR) });
+    await logReview({ propertyId: propNusaDua, traineeId: putuIndah, dmId: hrdNusaDua, moduleId: fbs[0], status: "approved", note: "Sesuai standar.", createdAt: fbs0At });
     await upsertSubmission({ userId: putuIndah, moduleId: fbs[1], checked: true, notes: "Sedang mempelajari daftar menu baru dan rekomendasi pairing.", status: "submitted", autosavedAt: hoursAgo(12) });
     await upsertSubmission({ userId: putuIndah, moduleId: fbs[2], checked: false, notes: "", status: "draft", autosavedAt: at(1, 0) });
     await upsertSubmission({ userId: putuIndah, moduleId: fbs[3], checked: false, notes: "", status: "draft", autosavedAt: at(1, 0) });
   }
 
   // 6. Contoh audit autentikasi operasional
-  await logAudit({ propertyId: propJkt, actorId: hrdJkt, action: "auth.login_success", targetType: "user", targetId: hrdJkt, metadata: { username: "hrd.jkt" }, createdAt: at(5, 2) });
-  await logAudit({ propertyId: propJkt, actorId: hrdJkt, action: "user.created", targetType: "user", targetId: bima, metadata: { username: "trainee.b.jkt", role: "trainee", department: "FO" }, createdAt: at(27, 0) });
-  await logAudit({ propertyId: propJkt, actorId: hrdJkt, action: "certificate.template_updated", targetType: "certificate_template", targetId: tplJkt, metadata: { accent_color: "#00704A", certificate_prefix: "HIE-JKT/LJ" }, createdAt: at(50, 0) });
-  await logAudit({ propertyId: propDps, actorId: null, action: "auth.login_failed", targetType: "user", targetId: putuIndah, metadata: { username: "trainee.p.dps", reason: "PIN salah" }, createdAt: at(3, 5) });
-  await logAudit({ propertyId: propDps, actorId: putuIndah, action: "auth.login_success", targetType: "user", targetId: putuIndah, metadata: { username: "trainee.p.dps" }, createdAt: at(3, 3) });
-  await logAudit({ propertyId: propDps, actorId: putuIndah, action: "auth.pin_changed", targetType: "user", targetId: putuIndah, metadata: { username: "trainee.p.dps" }, createdAt: at(3, 2.9) });
+  await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "auth.login_success", targetType: "user", targetId: hrdNusaDua, metadata: { username: "hrd.dps" }, createdAt: at(5, 2) });
+  await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "user.created", targetType: "user", targetId: bima, metadata: { username: "trainee.b.dps", role: "trainee", department: "FO" }, createdAt: at(27, 0) });
+  await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "certificate.template_updated", targetType: "certificate_template", targetId: tplNusaDua, metadata: { accent_color: "#1B365D", certificate_prefix: "HIR-NDU/LJ" }, createdAt: at(50, 0) });
+  await logAudit({ propertyId: propNusaDua, actorId: null, action: "auth.login_failed", targetType: "user", targetId: putuIndah, metadata: { username: "trainee.p.dps", reason: "PIN salah" }, createdAt: at(3, 5) });
+  await logAudit({ propertyId: propNusaDua, actorId: putuIndah, action: "auth.login_success", targetType: "user", targetId: putuIndah, metadata: { username: "trainee.p.dps" }, createdAt: at(3, 3) });
+  await logAudit({ propertyId: propNusaDua, actorId: putuIndah, action: "auth.pin_changed", targetType: "user", targetId: putuIndah, metadata: { username: "trainee.p.dps" }, createdAt: at(3, 2.9) });
 
-  // keep TS aware these IDs are intentionally seeded
-  void hrdJkt2;
-  void dmFoDps;
+  // keep TS aware this ID is intentionally seeded
   void DEPARTMENT_SLUGS;
 }
 

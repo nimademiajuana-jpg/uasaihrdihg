@@ -58,15 +58,13 @@ export function departmentDivisionSuggestions(department: string | null | undefi
 export const ROLE_LABELS: Record<string, string> = {
   hrd: "HRD Manager",
   gm: "General Manager",
-  duty_manager: "Duty Manager",
   trainee: "Trainee / Probation",
 };
 
 export const ROLE_OPTIONS = [
   { value: "trainee", label: "Trainee / Probation" },
-  { value: "duty_manager", label: "Duty Manager / Supervisor" },
-  { value: "gm", label: "General Manager" },
   { value: "hrd", label: "HRD Manager" },
+  { value: "gm", label: "General Manager" },
 ];
 
 export const APPROVAL_LABELS: Record<string, string> = {
@@ -120,7 +118,7 @@ export const ACTION_LABELS: Record<string, string> = {
   "module.activated": "Modul diaktifkan",
   "module.deactivated": "Modul dinonaktifkan",
   "certificate.template_updated": "Template sertifikat diperbarui",
-  "submission.reviewed": "Item ditinjau Duty Manager",
+  "submission.reviewed": "Item ditinjau HRD",
   "submission.updated_by_trainee": "Item checklist diperbarui Trainee",
   "journey.confirmed": "Paket dikonfirmasi ke HRD & GM",
   "ai.generated": "AI Auto-Summary dibuat",

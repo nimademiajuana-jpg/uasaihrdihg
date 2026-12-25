@@ -487,7 +487,7 @@ export function ReviewWorkspace({
         {confirmation ? (
           <div className="mt-5 rounded-xl border border-line bg-surface/70 px-3.5 py-3 text-xs leading-relaxed text-muted">
             <span className="font-semibold text-ink">Konfirmasi terakhir:</span>{" "}
-            {formatDateTime(confirmation.confirmed_at)} oleh {confirmation.confirmer_name ?? "Duty Manager"} ·{" "}
+            {formatDateTime(confirmation.confirmed_at)} oleh {confirmation.confirmer_name ?? "HRD"} ·{" "}
             {confirmation.approved_count}/{confirmation.total_items} item disetujui ·{" "}
             {confirmation.filled_count}/{confirmation.total_items} item terisi
             {confirmation.note ? <span className="mt-1 block">“{confirmation.note}”</span> : null}
@@ -569,8 +569,8 @@ export function ReviewWorkspace({
           <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-line bg-surface px-3.5 py-3 text-xs leading-relaxed text-muted">
             <Eye className="mt-0.5 h-4 w-4 shrink-0 text-navy" strokeWidth={1.8} />
             <p>
-              Anda melihat ruang tinjauan dalam mode hanya baca. Perubahan status item hanya dapat dilakukan Duty Manager
-              pada departemen terkait.{" "}
+              Anda melihat ruang tinjauan dalam mode hanya baca. Perubahan status item hanya dapat dilakukan HRD
+              Manager.{" "}
               {!finalized && confirmation ? (
                 <Link href={evalHref} className="font-semibold text-ihg hover:underline">
                   Lanjut ke halaman evaluasi
@@ -726,19 +726,19 @@ export function ReviewWorkspace({
                   </div>
                 ) : (
                   <div className="rounded-xl border border-line px-3.5 py-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Catatan Duty Manager</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Catatan HRD</p>
                     {item.approvalNote.trim() ? (
                       <>
                         <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-ink">{item.approvalNote}</p>
                         <p className="mt-1.5 text-[10px] text-muted">
-                          {item.approvedByName ?? "Duty Manager"}
+                          {item.approvedByName ?? "HRD"}
                           {item.approvedAt ? ` · ${formatDateTime(item.approvedAt)}` : ""}
                           {statusOption ? ` · ${statusOption.label}` : ""}
                         </p>
                       </>
                     ) : (
                       <p className="mt-1.5 text-xs text-muted">
-                        {reviewed ? "Tidak ada catatan tambahan dari Duty Manager." : "Item ini belum ditinjau Duty Manager."}
+                        {reviewed ? "Tidak ada catatan tambahan dari HRD." : "Item ini belum ditinjau HRD."}
                       </p>
                     )}
                   </div>
@@ -747,7 +747,7 @@ export function ReviewWorkspace({
                 {canReview && !finalized && reviewed && item.saveState === "idle" && item.approvedAt ? (
                   <p className="flex items-center gap-1.5 text-[11px] text-muted">
                     <Clock3 className="h-3.5 w-3.5" strokeWidth={1.8} />
-                    Ditinjau {formatDateTime(item.approvedAt)} oleh {item.approvedByName ?? "Duty Manager"}
+                    Ditinjau {formatDateTime(item.approvedAt)} oleh {item.approvedByName ?? "HRD"}
                   </p>
                 ) : null}
               </div>

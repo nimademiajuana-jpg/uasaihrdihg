@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     template: "%s · IHG Learning Journey Tracker",
   },
   description:
-    "Platform digital Learning Journey multi-property IHG Hotels & Resorts: checklist onboarding dan departemen, autosave, review berjenjang, AI Auto-Summary, dan e-sertifikat dinamis.",
+    "Platform digital Learning Journey IHG Hotels &amp; Resorts: checklist onboarding dan departemen, autosave, review berjenjang, AI Auto-Summary, dan e-sertifikat dinamis.",
 };
 
 export const viewport: Viewport = {

@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
   const confirmation = await getLatestConfirmationForTrainee(traineeId);
   if (!confirmation) {
     return jsonError(
-      "Paket belum dikonfirmasi Duty Manager. AI Auto-Summary hanya dapat dibuat setelah paket dikonfirmasi.",
+      "Paket belum dikonfirmasi HRD. AI Auto-Summary hanya dapat dibuat setelah paket dikonfirmasi.",
       409,
     );
   }

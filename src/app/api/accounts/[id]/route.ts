@@ -5,7 +5,7 @@ import { jsonError, requireApiOps } from "@/lib/auth";
 import { get, nowIso, run } from "@/lib/db";
 import type { UserRow } from "@/lib/types";
 
-const OPERATIONAL_ROLES = ["hrd", "gm", "duty_manager", "trainee"];
+const OPERATIONAL_ROLES = ["hrd", "gm", "trainee"];
 
 async function hasRelatedRecords(userId: number): Promise<boolean> {
   const row = await get<{ c: number }>(

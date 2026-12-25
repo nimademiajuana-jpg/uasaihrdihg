@@ -18,11 +18,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { TraineeShell } from "@/components/trainee-shell";
-import {
-  DEPARTMENT_LABELS,
-  ROLE_LABELS,
-  SLUG_BY_DEPARTMENT,
-} from "@/lib/constants";
+import { ROLE_LABELS, SLUG_BY_DEPARTMENT } from "@/lib/constants";
 import { cn, initials } from "@/lib/format";
 import type { OpsSessionUser } from "@/lib/types";
 
@@ -62,17 +58,10 @@ function navItemsFor(user: OpsSessionUser): NavItem[] {
       settings,
     ];
   }
-  if (user.role === "duty_manager") {
-    return [
-      dashboard,
-      { href: "/reviews", label: "Tinjau Trainee", icon: <ClipboardList className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
-      settings,
-    ];
-  }
   if (user.role === "hrd") {
     return [
       dashboard,
-      { href: "/reviews", label: "Pantau Tinjauan", icon: <ClipboardList className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
+      { href: "/reviews", label: "Ruang Tinjauan", icon: <ClipboardList className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
       { href: "/hr/users", label: "Akun Operasional", icon: <Users className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
       { href: "/hr/modules", label: "Master Modul", icon: <BookOpenCheck className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
       { href: "/hr/certificates", label: "E-Sertifikat", icon: <Award className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
@@ -114,7 +103,7 @@ function SidebarContent({
         </span>
         <div className="min-w-0">
           <p className="truncate text-sm font-bold tracking-tight">Learning Journey</p>
-          <p className="truncate text-[11px] text-slate-300">Tracker · Multi-Property</p>
+          <p className="truncate text-[11px] text-slate-300">Tracker · Single Property</p>
         </div>
       </div>
 
@@ -164,9 +153,6 @@ function SidebarContent({
             <p className="truncate text-sm font-semibold text-white">{user.fullName}</p>
             <p className="truncate text-[11px] text-slate-300">
               {ROLE_LABELS[user.role]}
-              {user.role === "duty_manager" && user.department
-                ? ` · ${DEPARTMENT_LABELS[user.department] ?? user.department}`
-                : ""}
             </p>
           </div>
         </div>
@@ -274,7 +260,6 @@ export function AppShell({ user, children }: { user: OpsSessionUser; children: R
               <p className="text-sm font-semibold leading-tight text-ink">{user.fullName}</p>
               <p className="text-[11px] text-muted">
                 {ROLE_LABELS[user.role]}
-                {user.role === "duty_manager" && user.department ? ` · ${user.department}` : ""}
               </p>
             </div>
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ihg-soft text-xs font-bold text-ihg ring-1 ring-inset ring-ihg/10">
@@ -286,7 +271,7 @@ export function AppShell({ user, children }: { user: OpsSessionUser; children: R
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
 
         <footer className="no-print px-4 pb-8 text-[11px] leading-relaxed text-muted sm:px-6 lg:px-8">
-          IHG Learning Journey Tracker v1.1 · Data demo untuk UAS AI in Business · Keputusan akhir tetap berada pada HRD dan GM.
+          IHG Learning Journey Tracker v1.1 · Data demo untuk UAS AI in Business · Keputusan akhir tetap berada pada General Manager.
         </footer>
       </div>
     </div>

@@ -2,7 +2,6 @@ import {
   AlertTriangle,
   Award,
   BookOpenCheck,
-  ClipboardList,
   Download,
   FileSpreadsheet,
   Gauge,
@@ -14,6 +13,7 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { HrdDashboard } from "@/components/hrd-dashboard";
 import { TraineeDashboard } from "@/components/trainee-dashboard";
 import {
   DecisionBadge,
@@ -33,136 +33,8 @@ export const metadata: Metadata = { title: "Dashboard" };
 export default async function DashboardPage() {
   const user = await requireOpsPage();
   if (user.role === "trainee") return <TraineeDashboard user={user} />;
-  if (user.role === "duty_manager") return <DutyManagerDashboard user={user} />;
+  if (user.role === "hrd") return <HrdDashboard user={user} />;
   return <LeadershipDashboard user={user} />;
-}
-
-/* ============================================================
-   DUTY MANAGER
-   ============================================================ */
-async function DutyManagerDashboard({ user }: { user: OpsSessionUser }) {
-  const stats = await getPropertyStats(user.propertyId);
-  const trainees = stats.trainees.filter((trainee) => trainee.department === user.department);
-  const unconfirmed = trainees.filter((trainee) => trainee.confirmationAt === null).length;
-  const awaitingReview = trainees.filter((trainee) => trainee.pending > 0 || trainee.revision > 0).length;
-  const finalized = trainees.filter((trainee) => trainee.gmApprovedAt !== null).length;
-
-  return (
-    <div>
-      <PageHeader
-        eyebrow="Duty Manager"
-        title={`Tinjauan Trainee · ${user.department ?? "Departemen"}`}
-        description={`Anda meninjau checklist trainee pada departemen ${user.department ?? "—"} di ${user.property.hotel_name}. Setiap item dapat disetujui, diminta revisi, atau ditandai belum lengkap sebelum paket dikonfirmasi ke HRD & GM.`}
-        actions={
-          <Link href="/reviews" className="btn-primary">
-            <ClipboardList className="h-4 w-4" strokeWidth={1.8} />
-            Buka Ruang Tinjauan
-          </Link>
-        }
-      />
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Trainee Binaan"
-          value={trainees.length}
-          hint={`Departemen ${user.department ?? "—"}`}
-          icon={<Users className="h-5 w-5" strokeWidth={1.8} />}
-          tone="navy"
-        />
-        <StatCard
-          label="Belum Dikonfirmasi"
-          value={unconfirmed}
-          hint="Paket belum dikirim ke HRD & GM"
-          icon={<ClipboardList className="h-5 w-5" strokeWidth={1.8} />}
-          tone={unconfirmed > 0 ? "amber" : "default"}
-        />
-        <StatCard
-          label="Perlu Ditinjau"
-          value={awaitingReview}
-          hint="Trainee dengan item menunggu tinjauan atau revisi"
-          icon={<AlertTriangle className="h-5 w-5" strokeWidth={1.8} />}
-          tone={awaitingReview > 0 ? "amber" : "default"}
-        />
-        <StatCard
-          label="Selesai Final"
-          value={finalized}
-          hint="Keputusan final GM telah ditetapkan"
-          icon={<Award className="h-5 w-5" strokeWidth={1.8} />}
-          tone="green"
-        />
-      </div>
-
-      <section className="card mt-5 overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
-          <div>
-            <h2 className="text-base font-bold text-navy">Trainee Departemen {user.department ?? "—"}</h2>
-            <p className="mt-0.5 text-xs text-muted">Pilih trainee untuk membuka ruang tinjauan item per item.</p>
-          </div>
-        </div>
-        {trainees.length === 0 ? (
-          <div className="px-5 py-10 text-center text-sm text-muted">
-            Belum ada trainee aktif pada departemen Anda.
-          </div>
-        ) : (
-          <ul className="divide-y divide-line/70">
-            {trainees.map((trainee) => (
-              <li key={trainee.id} className="flex flex-col gap-4 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex min-w-0 items-start gap-3.5">
-                  <InitialsAvatar name={trainee.fullName} photoUrl={trainee.photoUrl} />
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-bold text-navy">{trainee.fullName}</p>
-                      <span className="font-mono text-[11px] text-muted">{trainee.username}</span>
-                      {trainee.cohort ? (
-                        <span className="rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold text-muted ring-1 ring-inset ring-line">
-                          {trainee.cohort}
-                        </span>
-                      ) : null}
-                    </div>
-                    <div className="mt-2 max-w-xs">
-                      <MiniProgress filled={trainee.filled} approved={trainee.approved} total={trainee.total} compact />
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      {trainee.confirmationAt ? (
-                        trainee.confirmationIsPartial ? (
-                          <StatusPill tone="warning">Terkonfirmasi parsial</StatusPill>
-                        ) : (
-                          <StatusPill tone="success">Terkonfirmasi lengkap</StatusPill>
-                        )
-                      ) : (
-                        <StatusPill tone="neutral">Belum dikonfirmasi</StatusPill>
-                      )}
-                      {trainee.pending > 0 ? <StatusPill tone="info">{trainee.pending} menunggu tinjauan</StatusPill> : null}
-                      {trainee.revision > 0 ? <StatusPill tone="warning">{trainee.revision} perlu revisi</StatusPill> : null}
-                      {trainee.incomplete > 0 ? <StatusPill tone="danger">{trainee.incomplete} belum lengkap</StatusPill> : null}
-                      {trainee.unconfirmedCount > 0 && trainee.confirmationAt ? (
-                        <StatusPill tone="warning">{trainee.unconfirmedCount} perubahan baru</StatusPill>
-                      ) : null}
-                    </div>
-                  </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  {trainee.gmApprovedAt ? <DecisionBadge decision={trainee.decision} /> : null}
-                  <Link href={`/reviews?trainee=${trainee.id}`} className="btn-primary btn-sm">
-                    <ClipboardList className="h-3.5 w-3.5" strokeWidth={1.8} />
-                    {trainee.confirmationAt ? "Tinjau Ulang" : "Tinjau Checklist"}
-                  </Link>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <div className="mt-5 flex items-start gap-3 rounded-2xl border border-line bg-white px-4 py-3.5 text-xs leading-relaxed text-muted">
-        <ClipboardList className="mt-0.5 h-4 w-4 shrink-0 text-ihg" strokeWidth={1.8} />
-        <p>
-          Paket dapat dikonfirmasi meskipun belum seluruh item disetujui (konfirmasi parsial) selama minimal satu item
-          telah ditinjau. Setelah dikonfirmasi, HRD &amp; GM akan meninjau ringkasan AI dan menetapkan keputusan akhir.
-        </p>
-      </div>
-    </div>
-  );
 }
 
 /* ============================================================
@@ -179,7 +51,7 @@ function TahapBadge({ trainee }: { trainee: TraineeSummary }) {
   }
   if (trainee.hrdVerifiedAt) return <StatusPill tone="info">Menunggu keputusan GM</StatusPill>;
   if (trainee.confirmationAt) return <StatusPill tone="warning">Menunggu verifikasi HRD</StatusPill>;
-  return <StatusPill tone="neutral">Belum dikonfirmasi DM</StatusPill>;
+  return <StatusPill tone="neutral">Belum dikonfirmasi</StatusPill>;
 }
 
 async function LeadershipDashboard({ user }: { user: OpsSessionUser }) {
@@ -196,7 +68,7 @@ async function LeadershipDashboard({ user }: { user: OpsSessionUser }) {
         title={isHrd ? "Dashboard Learning Journey" : "Dashboard Keputusan Final"}
         description={
           isHrd
-            ? `Pantau kesiapan trainee di ${user.property.hotel_name}, verifikasi paket yang telah dikonfirmasi Duty Manager, dan tinjau AI Auto-Summary sebelum keputusan akhir GM.`
+            ? `Pantau kesiapan trainee di ${user.property.hotel_name}, konfirmasi checklist melalui ruang tinjauan, verifikasi paket, dan tinjau AI Auto-Summary sebelum keputusan akhir GM.`
             : `Tinjau paket yang telah diverifikasi HRD di ${user.property.hotel_name}, lalu tetapkan keputusan akhir. E-sertifikat terbit otomatis setelah keputusan disimpan.`
         }
         actions={
@@ -226,7 +98,7 @@ async function LeadershipDashboard({ user }: { user: OpsSessionUser }) {
         <div className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-sm leading-relaxed text-amber-800">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.8} />
           <p>
-            Ada <span className="font-bold">{stats.pendingHrd} paket</span> yang telah dikonfirmasi Duty Manager dan
+            Ada <span className="font-bold">{stats.pendingHrd} paket</span> yang telah dikonfirmasi melalui ruang tinjauan dan
             menunggu verifikasi HRD.
           </p>
         </div>
@@ -243,7 +115,7 @@ async function LeadershipDashboard({ user }: { user: OpsSessionUser }) {
         <StatCard
           label={isHrd ? "Menunggu Verifikasi HRD" : "Menunggu Keputusan GM"}
           value={isHrd ? stats.pendingHrd : stats.pendingGm}
-          hint={isHrd ? "Paket terkonfirmasi DM belum diverifikasi" : "Paket telah diverifikasi HRD"}
+          hint={isHrd ? "Paket terkonfirmasi belum diverifikasi" : "Paket telah diverifikasi HRD"}
           icon={isHrd ? <UserCheck className="h-5 w-5" strokeWidth={1.8} /> : <MailCheck className="h-5 w-5" strokeWidth={1.8} />}
           tone={isHrd ? (stats.pendingHrd > 0 ? "amber" : "default") : stats.pendingGm > 0 ? "amber" : "default"}
         />
@@ -304,7 +176,7 @@ async function LeadershipDashboard({ user }: { user: OpsSessionUser }) {
               </h2>
               <p className="mt-0.5 text-xs text-muted">
                 {isHrd
-                  ? "Paket yang sudah dikonfirmasi Duty Manager dan belum difinalisasi GM."
+                  ? "Paket yang sudah dikonfirmasi melalui ruang tinjauan dan belum difinalisasi GM."
                   : "Paket terkonfirmasi yang belum difinalisasi — dahulukan yang sudah diverifikasi HRD."}
               </p>
             </div>
@@ -368,7 +240,7 @@ async function LeadershipDashboard({ user }: { user: OpsSessionUser }) {
                   <th>Trainee</th>
                   <th>Departemen</th>
                   <th>Progres Item</th>
-                  <th>Konfirmasi DM</th>
+                  <th>Konfirmasi HRD</th>
                   <th>AI Auto-Summary</th>
                   <th>Tahap Akhir</th>
                   <th className="text-right">Aksi</th>

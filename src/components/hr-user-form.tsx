@@ -34,7 +34,7 @@ export function HrUserForm() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const needsDepartment = form.role === "trainee" || form.role === "duty_manager";
+  const needsDepartment = form.role === "trainee";
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -59,7 +59,7 @@ export function HrUserForm() {
       return;
     }
     if (needsDepartment && !form.department) {
-      setError("Departemen wajib dipilih untuk Duty Manager dan Trainee.");
+      setError("Departemen wajib dipilih untuk Trainee.");
       return;
     }
 
@@ -101,7 +101,7 @@ export function HrUserForm() {
         <div>
           <h2 className="text-base font-bold text-navy">Tambah Akun Operasional</h2>
           <p className="mt-0.5 text-xs leading-relaxed text-muted">
-            Buat akun Trainee, Duty Manager, General Manager, atau HRD Manager tambahan untuk properti Anda. Pengguna wajib
+            Buat akun Trainee, HRD Manager, atau General Manager tambahan untuk properti Anda. Pengguna wajib
             mengganti PIN saat login pertama.
           </p>
         </div>
@@ -159,7 +159,7 @@ export function HrUserForm() {
                 autoCapitalize="none"
                 spellCheck={false}
                 disabled={submitting}
-                placeholder="Contoh: trainee.e.jkt"
+                placeholder="Contoh: trainee.e.dps"
                 className="input font-mono text-xs"
                 required
               />

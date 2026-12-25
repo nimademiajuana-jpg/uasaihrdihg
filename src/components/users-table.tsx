@@ -39,7 +39,6 @@ export interface ManagedUser {
 const ROLE_TONE: Record<string, "neutral" | "success" | "warning" | "danger" | "info"> = {
   hrd: "success",
   gm: "warning",
-  duty_manager: "info",
   trainee: "neutral",
 };
 

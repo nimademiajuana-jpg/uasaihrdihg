@@ -1,18 +1,19 @@
-# IHG Learning Journey Tracker (Multi-Property) v1.1
+# IHG Learning Journey Tracker — Holiday Inn Resort Bali Nusa Dua v1.1
 
 Aplikasi web pengelolaan *Learning Journey* trainee hotel — checklist onboarding & 8 departemen,
-review Duty Manager, verifikasi HRD, keputusan final General Manager, AI Auto-Summary, hingga
-e-sertifikat dinamis per hotel. Dibangun untuk **UAS AI in Business — Opsi A**.
+tinjauan item dan konfirmasi paket oleh HRD, verifikasi HRD, keputusan final General Manager,
+AI Auto-Summary, hingga e-sertifikat dinamis untuk properti **Holiday Inn Resort Bali Nusa Dua**.
+Dibangun untuk **UAS AI in Business — Opsi A**.
 
 > Seluruh data bersifat **dummy/demo**. Jangan memasukkan data tamu atau kredensial produksi.
 
 ## Fitur Utama
 
-- **4 level akses** — Trainee/Probation, Duty Manager, HRD Manager, General Manager.
+- **3 level akses** — Trainee/Probation, HRD Manager, General Manager.
 - **Checklist autosave** — perubahan tersimpan otomatis <1 detik (debounce + flush saat tab
   disembunyikan/page unload) dan exit guard saat meninggalkan halaman dengan perubahan belum tersimpan.
-- **Review per item** — DM menyetujui / merevisi / menandai belum lengkap, lalu mengirim paket ke
-  HRD & GM; konfirmasi parsial (`is_partial`) didukung saat probation berakhir.
+- **Review per item** — HRD menyetujui / merevisi / menandai belum lengkap, lalu mengonfirmasi paket;
+  konfirmasi parsial (`is_partial`) didukung saat probation berakhir.
 - **AI Auto-Summary** — readiness score 0–100, *strengths/gaps*, `recommended_action`
   (`Lanjut Kontrak` / `Perpanjang Probation` / `Tidak Dilanjutkan`), dan `evidence_refs` yang
   menunjuk `log_id` asli. Override manual oleh HRD/GM selalu tersimpan bersama hasil AI.
@@ -72,31 +73,27 @@ npm run seed:force          # reset & seed ulang database dummy
 
 Semua akun operasional memakai **PIN `123456`** (PIN default wajib diganti saat login pertama).
 
-| Role              | Username          | Catatan demo                                              |
-| ----------------- | ----------------- | --------------------------------------------------------- |
-| Trainee FO (JKT)  | `trainee.a.jkt`   | Paket lengkap, final, e-sertifikat terbit                 |
-| Trainee FO (JKT)  | `trainee.b.jkt`   | Onboarding 5/6 approved, 1 revisi, 1 belum diisi          |
-| Trainee F&B (JKT) | `trainee.c.jkt`   | Konfirmasi parsial, AI 56 → Perpanjang Probation          |
-| Trainee HK (JKT)  | `trainee.d.jkt`   | 3 item revisi, riwayat revisi berulang                    |
-| Duty Manager FO   | `dm.fo.jkt`       | Review item Bima & Alya, konfirmasi paket                 |
-| Duty Manager F&B  | `dm.fbs.jkt`      | Review item Citra, konfirmasi parsial                     |
-| Duty Manager HK   | `dm.hk.jkt`       | Review item Dwi, konfirmasi parsial                       |
-| HRD Manager JKT   | `hrd.jkt`         | HRD paten — verifikasi, override AI, kelola akun/modul    |
-| General Manager   | `gm.jkt`          | Keputusan final + penerbitan e-sertifikat                 |
-| HRD Manager Bali  | `hrd.dps`         | Properti Bali — uji isolasi data antar-hotel              |
-| General Manager   | `gm.dps`          | Menunggu keputusan GM untuk Komang                        |
-| Trainee FO (DPS)  | `trainee.k.dps`   | Paket parsial, AI 71                                      |
+| Role               | Username          | Catatan demo                                               |
+| ------------------ | ----------------- | ---------------------------------------------------------- |
+| Trainee FO         | `trainee.a.dps`   | Paket lengkap, final, e-sertifikat terbit                  |
+| Trainee FO         | `trainee.b.dps`   | Onboarding 5/6 approved, 1 revisi, 1 belum diisi           |
+| Trainee F&B Service | `trainee.c.dps`  | Konfirmasi parsial, AI 56 → Perpanjang Probation           |
+| Trainee HK         | `trainee.d.dps`   | 3 item revisi, riwayat revisi berulang                     |
+| Trainee FO         | `trainee.k.dps`   | Paket parsial, AI 71, menunggu keputusan GM                |
+| Trainee F&B Service | `trainee.p.dps`  | Proses berjalan, 4 onboarding approved                     |
+| HRD Manager        | `hrd.dps`         | HRD paten — tinjau & konfirmasi, verifikasi, override AI, kelola akun/modul/template |
+| General Manager    | `gm.dps`          | Keputusan final + penerbitan e-sertifikat                  |
 
 ## Rute Penting
 
 | Rute                     | Akses                       | Fungsi                                          |
 | ------------------------ | --------------------------- | ----------------------------------------------- |
 | `/login`                 | publik                      | Login operasional (username + PIN)              |
-| `/dashboard`             | trainee, DM, HRD, GM        | Dashboard per role                               |
-| `/onboarding`            | trainee, DM, HRD, GM        | Checklist onboarding umum (6 modul)             |
-| `/checklist/[dept]`      | trainee, DM, HRD, GM        | Checklist departemen (8 slug: `fo`, `hk`, `fb-service`, …) |
-| `/reviews`               | DM                          | Workspace review per item + konfirmasi paket    |
-| `/evaluations/[traineeId]` | DM, HRD, GM               | AI summary, override, verifikasi, keputusan final |
+| `/dashboard`             | trainee, HRD, GM            | Dashboard per role                              |
+| `/onboarding`            | trainee, HRD, GM            | Checklist onboarding umum (6 modul)             |
+| `/checklist/[dept]`      | trainee, HRD, GM            | Checklist departemen (8 slug: `fo`, `hk`, `fb-service`, …) |
+| `/reviews`               | HRD, GM                     | Workspace tinjau & konfirmasi paket (GM baca saja) |
+| `/evaluations/[traineeId]` | HRD, GM                   | AI summary, override, verifikasi, keputusan final |
 | `/hr/users`              | HRD                         | Manajemen akun operasional properti             |
 | `/hr/modules`            | HRD, GM                     | Master modul onboarding + 8 departemen (GM baca) |
 | `/hr/certificates`       | HRD, GM                     | Template e-sertifikat + daftar sertifikat terbit |
@@ -113,7 +110,7 @@ src/
 ├── proxy.ts                 # middleware: guard rute operasional
 ├── lib/
 │   ├── db.ts                # pool PostgreSQL (pg) + inisialisasi skema/auto-seed + transaksi
-│   ├── schema.ts / seed.ts  # skema Postgres + data dummy 2 properti
+│   ├── schema.ts / seed.ts  # skema Postgres + data dummy 1 properti
 │   ├── auth.ts              # sesi JWT, guard role, rate limit/lockout
 │   ├── ai-engine.ts         # readiness + rekomendasi rule-based (murni, tanpa I/O)
 │   ├── ai.ts                # klien AI OpenAI-compatible + fallback rule-based
@@ -178,5 +175,5 @@ AI opsional: tanpa `AI_API_KEY`, sistem tetap jalan penuh dengan fallback rule-b
 
 ## Lisensi / Konteks
 
-Data & skenario dummy untuk keperluan UAS AI in Business — Opsi A. Keputusan akhir selalu berada
-pada HRD dan GM; AI tidak mengambil keputusan otomatis.
+Data & skenario dummy untuk keperluan UAS AI in Business — Opsi A. Verifikasi paket dilakukan HRD,
+keputusan akhir selalu berada pada General Manager; AI tidak mengambil keputusan otomatis.

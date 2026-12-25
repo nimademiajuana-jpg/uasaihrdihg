@@ -30,14 +30,13 @@ export default async function EvaluationPage({
 }: {
   params: Promise<{ traineeId: string }>;
 }) {
-  const user = await requireOpsPage(["hrd", "gm", "duty_manager"]);
+  const user = await requireOpsPage(["hrd", "gm"]);
   const { traineeId: traineeParam } = await params;
   const traineeId = Number(traineeParam);
   if (!Number.isInteger(traineeId) || traineeId <= 0) notFound();
 
   const overview = await getTraineeOverview(traineeId);
   if (!overview || overview.trainee.propertyId !== user.propertyId) notFound();
-  if (user.role === "duty_manager" && overview.trainee.department !== user.department) notFound();
 
   const logs = await getTraineeAuditLogs(traineeId, 80);
   const { counts, latestConfirmation, finalDecision, certificate, aiSummary } = overview;
@@ -59,8 +58,7 @@ export default async function EvaluationPage({
     : null;
 
   const canEdit = user.role === "hrd" || user.role === "gm";
-  const role: "duty_manager" | "hrd" | "gm" =
-    user.role === "duty_manager" ? "duty_manager" : user.role === "hrd" ? "hrd" : "gm";
+  const role: "hrd" | "gm" = user.role === "hrd" ? "hrd" : "gm";
 
   return (
     <div>
@@ -71,7 +69,6 @@ export default async function EvaluationPage({
           <>
             <span className="font-mono text-xs">{overview.trainee.username}</span> · Departemen{" "}
             {overview.trainee.department} · Cohort {overview.trainee.cohort ?? "—"} · {overview.property.hotel_name}
-            {!canEdit ? " · Mode hanya baca untuk Duty Manager." : ""}
           </>
         }
         actions={
@@ -94,7 +91,7 @@ export default async function EvaluationPage({
           </p>
         </div>
         <div className="p-4 sm:p-5">
-          <p className="section-label mb-2">Konfirmasi Duty Manager</p>
+          <p className="section-label mb-2">Konfirmasi HRD</p>
           {latestConfirmation ? (
             <>
               <StatusPill tone={latestConfirmation.is_partial === 1 ? "warning" : "success"}>
@@ -104,14 +101,14 @@ export default async function EvaluationPage({
                 {latestConfirmation.approved_count}/{latestConfirmation.total_items} approved · {latestConfirmation.filled_count}/
                 {latestConfirmation.total_items} terisi
                 <br />
-                {formatDate(latestConfirmation.confirmed_at)} oleh {latestConfirmation.confirmer_name ?? "Duty Manager"}
+                {formatDate(latestConfirmation.confirmed_at)} oleh {latestConfirmation.confirmer_name ?? "HRD"}
               </p>
             </>
           ) : (
             <>
               <StatusPill tone="neutral">Belum dikonfirmasi</StatusPill>
               <p className="mt-2 text-[11px] leading-relaxed text-muted">
-                Paket belum dikirim Duty Manager ke HRD &amp; GM.
+                Paket belum dikonfirmasi HRD melalui ruang tinjauan.
               </p>
             </>
           )}
@@ -161,7 +158,6 @@ export default async function EvaluationPage({
             aiStale={overview.aiStale}
             canEdit={canEdit}
             canGenerate={latestConfirmation !== null}
-            viewerRole={role}
           />
           <FinalDecisionPanel
             traineeId={traineeId}

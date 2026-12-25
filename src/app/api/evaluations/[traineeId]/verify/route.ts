@@ -26,7 +26,7 @@ export async function POST(
 
   const confirmation = await getLatestConfirmationForTrainee(traineeId);
   if (!confirmation) {
-    return jsonError("Paket belum dikonfirmasi Duty Manager. Verifikasi HRD belum dapat dilakukan.", 409);
+    return jsonError("Paket belum dikonfirmasi HRD. Verifikasi HRD belum dapat dilakukan.", 409);
   }
 
   const existing = await get<FinalDecision>(

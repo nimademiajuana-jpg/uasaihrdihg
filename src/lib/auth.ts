@@ -93,7 +93,7 @@ async function resolveOpsUser(claims: SessionClaims): Promise<OpsSessionUser | n
      FROM users u
      JOIN properties p ON p.id = u.property_id
      WHERE u.id = ? AND u.is_active = 1
-       AND u.role IN ('hrd','gm','duty_manager','trainee')`,
+       AND u.role IN ('hrd','gm','trainee')`,
     claims.uid,
   );
   if (!row || !row.username || !row.property_id) return null;

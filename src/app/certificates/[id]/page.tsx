@@ -28,12 +28,10 @@ export default async function CertificatePage({
   const cert = await getCertificateById(certificateId);
   if (!cert) notFound();
 
-  // Duty Manager tidak memiliki akses halaman sertifikat.
-  if (user.role === "duty_manager") notFound();
   if (user.role === "trainee" && cert.trainee_id !== user.id) notFound();
   if (user.role !== "trainee" && cert.property_id !== user.propertyId) notFound();
 
-  const accent = ACCENT_RE.test(cert.accent_color ?? "") ? cert.accent_color! : "#00704A";
+  const accent = ACCENT_RE.test(cert.accent_color ?? "") ? cert.accent_color! : "#1B365D";
   const accentSoft = `${accent}59`;
   const backHref = user.role === "trainee" ? "/dashboard" : "/hr/certificates";
   const backLabel = user.role === "trainee" ? "Kembali ke Dashboard" : "Kembali ke E-Sertifikat";
@@ -133,7 +131,7 @@ export default async function CertificatePage({
               {cert.hotel_name ?? cert.property_code ?? "IHG Hotel"}
             </p>
             <p className="mt-[0.6cqw] text-[1.3cqw] uppercase tracking-[0.3cqw] text-slate-500">
-              IHG Hotels &amp; Resorts · Multi-Property Learning Journey
+              IHG Hotels &amp; Resorts · Learning Journey
             </p>
 
             {/* Penandatangan */}

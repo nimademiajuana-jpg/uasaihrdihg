@@ -8,7 +8,7 @@ import { get, nowIso, run } from "@/lib/db";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_RE = /^[a-z0-9._-]{3,30}$/;
-const ALLOWED_ROLES = ["hrd", "gm", "duty_manager", "trainee"] as const;
+const ALLOWED_ROLES = ["hrd", "gm", "trainee"] as const;
 
 export async function POST(request: NextRequest) {
   const auth = await requireApiOps(request, ["hrd"]);
@@ -48,9 +48,9 @@ export async function POST(request: NextRequest) {
   if (!/^\d{6}$/.test(pin)) return jsonError("PIN awal harus 6 digit angka.", 400);
 
   let department: string | null = null;
-  if (role === "duty_manager" || role === "trainee") {
+  if (role === "trainee") {
     if (!DEPARTMENTS.includes(rawDepartment as Department)) {
-      return jsonError("Departemen wajib dipilih untuk Duty Manager dan Trainee.", 400);
+      return jsonError("Departemen wajib dipilih untuk Trainee.", 400);
     }
     department = rawDepartment;
   } else if (role === "hrd") {

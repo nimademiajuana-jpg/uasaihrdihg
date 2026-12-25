@@ -1,8 +1,8 @@
-export type Role = "hrd" | "gm" | "duty_manager" | "trainee";
+export type Role = "hrd" | "gm" | "trainee";
 
 export type OpsRole = Role;
 
-export const OPS_ROLES: readonly Role[] = ["hrd", "gm", "duty_manager", "trainee"];
+export const OPS_ROLES: readonly Role[] = ["hrd", "gm", "trainee"];
 
 export const DEPARTMENTS = [
   "FO",

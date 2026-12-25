@@ -114,7 +114,7 @@ export function FinalDecisionPanel({
   certificate,
 }: {
   traineeId: number;
-  viewerRole: "hrd" | "gm" | "duty_manager";
+  viewerRole: "hrd" | "gm";
   hasConfirmation: boolean;
   confirmationIsPartial: boolean | null;
   hrdApprovedAt: string | null;
@@ -221,13 +221,6 @@ export function FinalDecisionPanel({
       </div>
 
       <div className="space-y-4 px-5 py-5">
-        {viewerRole === "duty_manager" ? (
-          <div className="rounded-xl border border-line bg-surface/70 px-3.5 py-3 text-xs leading-relaxed text-muted">
-            Anda melihat proses evaluasi dalam mode hanya baca. Verifikasi HRD dan keputusan final GM dilakukan oleh
-            peran terkait.
-          </div>
-        ) : null}
-
         {notice ? (
           <div className="flex items-start gap-2.5 rounded-xl border border-ihg/20 bg-ihg-soft px-3.5 py-3 text-xs leading-relaxed text-ihg">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.9} />
@@ -241,11 +234,11 @@ export function FinalDecisionPanel({
         <ol>
           <StepRow
             state={hasConfirmation ? "done" : "pending"}
-            title="Konfirmasi Duty Manager"
+            title="Konfirmasi HRD"
             detail={
               hasConfirmation
-                ? `Paket telah dikonfirmasi dan dikirim ke HRD & GM${confirmationIsPartial ? " (parsial)" : " (lengkap)"}.`
-                : "Paket belum dikonfirmasi Duty Manager."
+                ? `Paket telah dikonfirmasi oleh HRD${confirmationIsPartial ? " (parsial)" : " (lengkap)"}.`
+                : "Paket belum dikonfirmasi melalui ruang tinjauan."
             }
           />
           <StepRow
@@ -256,7 +249,7 @@ export function FinalDecisionPanel({
                 ? `Diverifikasi oleh ${hrdApprovedByName ?? "HRD Manager"} pada ${formatDateTime(hrdApprovedAt)}.`
                 : hasConfirmation
                   ? "Menunggu verifikasi HRD Manager sebelum dapat diputuskan GM."
-                  : "Menunggu konfirmasi Duty Manager."
+                  : "Menunggu konfirmasi paket melalui ruang tinjauan."
             }
           />
           <StepRow
@@ -287,7 +280,7 @@ export function FinalDecisionPanel({
           <div className="border-t border-line pt-4">
             {!hasConfirmation ? (
               <div className="rounded-xl border border-line bg-surface/70 px-3.5 py-3 text-xs leading-relaxed text-muted">
-                Verifikasi HRD tersedia setelah Duty Manager mengonfirmasi dan mengirim paket.
+                Verifikasi HRD tersedia setelah paket dikonfirmasi melalui ruang tinjauan.
               </div>
             ) : (
               <>
@@ -296,7 +289,7 @@ export function FinalDecisionPanel({
                     <div className="rounded-xl border border-ihg/20 bg-ihg-soft/50 p-4">
                       <p className="text-xs font-semibold text-navy">Konfirmasi verifikasi paket?</p>
                       <p className="mt-1 text-[11px] leading-relaxed text-muted">
-                        Pastikan Anda telah meninjau checklist, catatan Duty Manager, dan AI Auto-Summary. Setelah
+                        Pastikan Anda telah meninjau checklist, catatan tinjauan HRD, dan AI Auto-Summary. Setelah
                         diverifikasi, paket diteruskan kepada General Manager untuk keputusan final.
                       </p>
                       {verifyError ? (
@@ -362,7 +355,7 @@ export function FinalDecisionPanel({
           <div className="border-t border-line pt-4">
             {!hasConfirmation ? (
               <div className="rounded-xl border border-line bg-surface/70 px-3.5 py-3 text-xs leading-relaxed text-muted">
-                Keputusan final tersedia setelah Duty Manager mengonfirmasi paket dan HRD memverifikasinya.
+                Keputusan final tersedia setelah HRD mengonfirmasi dan memverifikasi paket.
               </div>
             ) : !hrdVerified ? (
               <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-800">

@@ -97,16 +97,16 @@ export function computeRuleBasedSummary(
   }
   if (total > 0 && approvedPct >= 60) {
     strengths.push(
-      `Sebanyak ${input.approvedCount} dari ${total} item telah disetujui Duty Manager (${approvedPct}%).`,
+      `Sebanyak ${input.approvedCount} dari ${total} item telah disetujui HRD (${approvedPct}%).`,
     );
   }
   if (input.confirmed) {
     strengths.push(
-      "Paket telah dikonfirmasi Duty Manager dan tercatat sebagai dasar peninjauan HRD serta GM.",
+      "Paket telah dikonfirmasi melalui ruang tinjauan dan tercatat sebagai dasar verifikasi HRD serta keputusan GM.",
     );
   }
   if (input.revisionLogCount === 0 && (input.confirmed || input.approvedCount > 0)) {
-    strengths.push("Tidak ada catatan revisi dalam riwayat tinjauan Duty Manager.");
+    strengths.push("Tidak ada catatan revisi dalam riwayat tinjauan HRD.");
   }
   if (input.noteCount > 0 && input.noteCount >= Math.ceil(Math.max(1, total) * 0.5)) {
     strengths.push(
@@ -123,16 +123,16 @@ export function computeRuleBasedSummary(
 
   const gaps: string[] = [];
   if (!input.confirmed) {
-    gaps.push("Paket belum dikonfirmasi Duty Manager sehingga belum siap menjadi keputusan final.");
+    gaps.push("Paket belum dikonfirmasi HRD sehingga belum siap menjadi keputusan final.");
   }
   if (input.confirmed && input.isPartial) {
     gaps.push(
-      `Paket dikirim secara parsial: ${input.approvedCount}/${total} item disetujui dan ${unfilled} item belum terisi.`,
+      `Paket dikonfirmasi secara parsial: ${input.approvedCount}/${total} item disetujui dan ${unfilled} item belum terisi.`,
     );
   }
   if (input.incompleteCount > 0) {
     gaps.push(
-      `${input.incompleteCount} item ditandai Belum Lengkap oleh Duty Manager dan memerlukan tindak lanjut.`,
+      `${input.incompleteCount} item ditandai Belum Lengkap oleh HRD dan memerlukan tindak lanjut.`,
     );
   }
   if (input.revisionCount > 0) {
@@ -141,7 +141,7 @@ export function computeRuleBasedSummary(
     );
   }
   if (input.pendingCount > 0) {
-    gaps.push(`${input.pendingCount} item masih menunggu tinjauan Duty Manager.`);
+    gaps.push(`${input.pendingCount} item masih menunggu tinjauan HRD.`);
   }
   if (input.draftCount > 0 && unfilled > 0) {
     gaps.push(`${unfilled} item belum diisi oleh trainee (${input.draftCount} berstatus draft).`);
@@ -166,19 +166,19 @@ export function computeRuleBasedSummary(
   }
 
   const summaryParts = [
-    `Trainee mengisi ${input.filledCount} dari ${total} item (${filledPct}%), dengan ${input.approvedCount} item disetujui Duty Manager (${approvedPct}%).`,
+    `Trainee mengisi ${input.filledCount} dari ${total} item (${filledPct}%), dengan ${input.approvedCount} item disetujui HRD (${approvedPct}%).`,
   ];
   if (input.confirmed) {
     summaryParts.push(
       input.isPartial
         ? `Paket dikonfirmasi secara parsial dengan ${input.revisionCount} item revisi dan ${input.incompleteCount} item belum lengkap.`
-        : "Paket telah dikonfirmasi lengkap oleh Duty Manager.",
+        : "Paket telah dikonfirmasi lengkap oleh HRD.",
     );
   } else {
-    summaryParts.push("Paket belum dikonfirmasi Duty Manager.");
+    summaryParts.push("Paket belum dikonfirmasi HRD.");
   }
   summaryParts.push(
-    `Readiness score berbasis aturan adalah ${score}/100 dengan rekomendasi ${action}. Rekomendasi ini bersifat pendamping; keputusan akhir tetap berada pada HRD dan GM.`,
+    `Readiness score berbasis aturan adalah ${score}/100 dengan rekomendasi ${action}. Rekomendasi ini bersifat pendamping; keputusan akhir tetap berada pada General Manager.`,
   );
 
   return {

@@ -40,7 +40,7 @@ export default async function DepartmentChecklistPage({
       <PageHeader
         eyebrow="Checklist Trainee"
         title={`Checklist ${DEPARTMENT_LABELS[user.department] ?? user.department}`}
-        description={`Modul kompetensi inti departemen ${department}. Centang setiap modul yang sudah dikuasai, tuliskan bukti penerapannya, dan pantau catatan Duty Manager.`}
+        description={`Modul kompetensi inti departemen ${department}. Centang setiap modul yang sudah dikuasai, tuliskan bukti penerapannya, dan pantau catatan HRD.`}
         actions={
           <Link href="/onboarding" className="btn-secondary">
             <BookOpenCheck className="h-4 w-4" strokeWidth={1.8} />

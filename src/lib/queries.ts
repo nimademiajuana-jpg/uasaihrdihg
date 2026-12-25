@@ -570,6 +570,18 @@ export async function getTraineesByProperty(
   return summaries;
 }
 
+export async function getAiSummaryByTrainee(traineeId: number): Promise<AiSummaryRow | null> {
+  return (
+    (await get<AiSummaryRow>(
+      `SELECT * FROM ai_summaries
+       WHERE trainee_id = ?
+       ORDER BY updated_at DESC, id DESC
+       LIMIT 1`,
+      traineeId,
+    )) ?? null
+  );
+}
+
 export interface PropertyStats {
   totalTrainees: number;
   confirmed: number;
@@ -633,8 +645,8 @@ export async function getProperties(): Promise<Property[]> {
 export async function getOpsUsersByProperty(propertyId: number): Promise<UserRow[]> {
   return all<UserRow>(
     `SELECT * FROM users
-     WHERE property_id = ? AND role IN ('hrd','gm','duty_manager','trainee')
-     ORDER BY CASE role WHEN 'hrd' THEN 0 WHEN 'gm' THEN 1 WHEN 'duty_manager' THEN 2 ELSE 3 END, full_name`,
+     WHERE property_id = ? AND role IN ('hrd','gm','trainee')
+     ORDER BY CASE role WHEN 'hrd' THEN 0 WHEN 'gm' THEN 1 ELSE 2 END, full_name`,
     propertyId,
   );
 }

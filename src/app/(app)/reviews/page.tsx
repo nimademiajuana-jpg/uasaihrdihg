@@ -13,7 +13,7 @@ import {
 } from "@/components/ui";
 import { requireOpsPage } from "@/lib/auth";
 import { cn } from "@/lib/format";
-import { getPropertyStats, getTraineeOverview, getTraineesByProperty } from "@/lib/queries";
+import { getPropertyStats, getTraineeOverview } from "@/lib/queries";
 import type { TraineeSummary } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Tinjau Trainee" };
@@ -35,30 +35,26 @@ export default async function ReviewsPage({
 }: {
   searchParams: Promise<{ trainee?: string }>;
 }) {
-  const user = await requireOpsPage(["duty_manager", "hrd", "gm"]);
+  const user = await requireOpsPage(["hrd", "gm"]);
   const { trainee: traineeParam } = await searchParams;
-  const canReview = user.role === "duty_manager";
+  const canReview = user.role === "hrd";
 
-  const summaries = (
-    canReview
-      ? await getTraineesByProperty(user.propertyId, user.department)
-      : (await getPropertyStats(user.propertyId)).trainees
-  )
+  const summaries = (await getPropertyStats(user.propertyId)).trainees
     .slice()
     .sort(prioritySort);
 
   const header =
-    user.role === "duty_manager" ? (
+    canReview ? (
       <PageHeader
-        eyebrow="Duty Manager"
+        eyebrow="HRD Manager"
         title="Ruang Tinjauan Trainee"
-        description={`Tinjau setiap item checklist trainee departemen ${user.department ?? "—"} di ${user.property.hotel_name}: setujui, minta revisi, atau tandai belum lengkap. Setelah selesai, konfirmasi paket agar dapat diverifikasi HRD dan diputuskan GM.`}
+        description={`Tinjau setiap item checklist trainee di ${user.property.hotel_name}: setujui, minta revisi, atau tandai belum lengkap. Setelah selesai, konfirmasi paket agar dapat diverifikasi dan diputuskan GM.`}
       />
     ) : (
       <PageHeader
-        eyebrow={user.role === "hrd" ? "HRD Manager" : "General Manager"}
-        title="Pantau Tinjauan Duty Manager"
-        description={`Lihat hasil tinjauan item per item yang dilakukan Duty Manager untuk trainee di ${user.property.hotel_name}. Mode hanya baca — verifikasi HRD dan keputusan final dilakukan melalui halaman evaluasi.`}
+        eyebrow="General Manager"
+        title="Pantau Tinjauan HRD"
+        description={`Lihat hasil tinjauan item per item yang dilakukan HRD untuk trainee di ${user.property.hotel_name}. Mode hanya baca — verifikasi HRD dan keputusan final dilakukan melalui halaman evaluasi.`}
       />
     );
 
@@ -71,7 +67,7 @@ export default async function ReviewsPage({
           title="Belum ada trainee aktif"
           description={
             canReview
-              ? "Belum ada trainee aktif pada departemen Anda. Trainee baru dapat dibuat oleh HRD Manager properti."
+              ? "Belum ada trainee aktif di properti ini. Trainee baru dapat dibuat melalui halaman Akun Pengguna."
               : "Belum ada trainee aktif di properti ini."
           }
         />
@@ -182,7 +178,7 @@ export default async function ReviewsPage({
               hrdVerifiedAt={overview.finalDecision?.hrd_approved_at ?? null}
               finalized={overview.finalized}
               canReview={canReview}
-              roleLabel={user.role === "duty_manager" ? "Duty Manager" : user.role === "hrd" ? "HRD Manager" : "General Manager"}
+              roleLabel={user.role === "hrd" ? "HRD Manager" : "General Manager"}
             />
           ) : (
             <EmptyState

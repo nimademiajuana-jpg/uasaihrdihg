@@ -30,7 +30,7 @@ export default async function OnboardingPage() {
       <PageHeader
         eyebrow="Checklist Trainee"
         title="Onboarding Umum"
-        description="Selesaikan seluruh modul pengenalan properti dan budaya IHG. Centang setiap modul yang sudah Anda pahami, tambahkan catatan belajar, lalu pantau status tinjauan Duty Manager."
+        description="Selesaikan seluruh modul pengenalan properti dan budaya IHG. Centang setiap modul yang sudah Anda pahami, tambahkan catatan belajar, lalu pantau status tinjauan HRD."
         actions={
           deptSlug ? (
             <Link href={`/checklist/${deptSlug}`} className="btn-primary">

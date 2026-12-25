@@ -18,7 +18,7 @@ interface FinalDecisionMinRow {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await requireApiOps(request, ["duty_manager"]);
+  const auth = await requireApiOps(request, ["hrd"]);
   if (!auth.ok) return auth.response;
   const actor = auth.user;
 
@@ -36,13 +36,8 @@ export async function POST(request: NextRequest) {
     "SELECT * FROM users WHERE id = ? AND role = 'trainee' AND is_active = 1",
     traineeId,
   );
-  if (
-    !trainee ||
-    trainee.property_id !== actor.propertyId ||
-    trainee.department !== actor.department ||
-    !trainee.department
-  ) {
-    return jsonError("Trainee berada di luar properti atau departemen Anda.", 403);
+  if (!trainee || trainee.property_id !== actor.propertyId || !trainee.department) {
+    return jsonError("Trainee berada di luar properti Anda.", 403);
   }
 
   const decision = await get<FinalDecisionMinRow>(
@@ -139,7 +134,7 @@ export async function POST(request: NextRequest) {
         targetId: traineeId,
         metadata: {
           trainee_id: traineeId,
-          reason: "Paket dikonfirmasi ulang oleh Duty Manager",
+          reason: "Paket dikonfirmasi ulang oleh HRD",
           confirmation_id: confirmationId,
         },
       });

@@ -113,7 +113,7 @@ const SCENARIOS: Scenario[] = [
   {
     id: "S04",
     name: "Belum dikonfirmasi — 3 item menunggu review",
-    context: "17/20 disetujui, 3 submitted, DM belum konfirmasi paket.",
+    context: "17/20 disetujui, 3 submitted, HRD belum konfirmasi paket.",
     input: makeInput({
       totalItems: 20,
       approvedCount: 17,
@@ -303,7 +303,7 @@ const SCENARIOS: Scenario[] = [
   {
     id: "S16",
     name: "Progres baik tapi belum dikonfirmasi",
-    context: "18/20 disetujui, 2 menunggu, 1 riwayat revisi, DM belum konfirmasi.",
+    context: "18/20 disetujui, 2 menunggu, 1 riwayat revisi, HRD belum konfirmasi.",
     input: makeInput({
       totalItems: 20,
       approvedCount: 18,

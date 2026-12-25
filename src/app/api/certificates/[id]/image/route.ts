@@ -28,7 +28,6 @@ export async function GET(
   const cert = await getCertificateById(certificateId);
   if (!cert) return jsonError("Sertifikat tidak ditemukan.", 404);
 
-  if (actor.role === "duty_manager") return jsonError("Duty Manager tidak memiliki akses unduh sertifikat.", 403);
   if (actor.role === "trainee") {
     if (cert.trainee_id !== actor.id) return jsonError("Anda hanya dapat mengunduh sertifikat milik sendiri.", 403);
   } else if (cert.property_id !== actor.propertyId) {
@@ -64,7 +63,7 @@ export async function GET(
   <text x="561.5" y="408" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" fill="#1E293B">telah menyelesaikan seluruh rangkaian Learning Journey sebagai</text>
   <text x="561.5" y="434" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="${accent}">${department} · Cohort ${cohort}</text>
   <text x="561.5" y="472" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="24" fill="#1B365D">${hotelName}</text>
-  <text x="561.5" y="498" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" letter-spacing="1" fill="#64748B">IHG HOTELS &amp; RESORTS · MULTI-PROPERTY LEARNING JOURNEY</text>
+  <text x="561.5" y="498" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" letter-spacing="1" fill="#64748B">IHG HOTELS &amp; RESORTS · LEARNING JOURNEY</text>
 
   <line x1="205" y1="590" x2="395" y2="590" stroke="#94A3B8" stroke-width="1"/>
   <text x="300" y="616" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="20" fill="#1E293B">${hrName}</text>

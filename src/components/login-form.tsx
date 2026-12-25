@@ -80,7 +80,7 @@ export function LoginForm({ demoAccounts }: { demoAccounts: DemoAccount[] }) {
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder="trainee.b.jkt"
+            placeholder="trainee.b.dps"
             value={identifier}
             onChange={(event) => setIdentifier(event.target.value)}
             className={inputClass}
