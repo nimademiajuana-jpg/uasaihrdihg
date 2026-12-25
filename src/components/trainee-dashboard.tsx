@@ -4,6 +4,7 @@ import {
   Download,
   LogOut,
   RefreshCw,
+  Settings,
 } from "lucide-react";
 import Link from "next/link";
 import { TraineeModules } from "@/components/trainee-modules";
@@ -192,8 +193,15 @@ export async function TraineeDashboard({ user }: { user: OpsSessionUser }) {
         </p>
       ) : null}
 
-      {/* Navigasi keluar kecil di pojok kiri bawah */}
-      <div className="mt-8 border-t border-[#e4e0d8] pt-4">
+      {/* Navigasi kecil di pojok kiri bawah */}
+      <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[#e4e0d8] pt-4">
+        <Link
+          href="/settings"
+          className="inline-flex items-center gap-1.5 rounded-full px-1.5 py-1 text-xs font-semibold text-slateink transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
+        >
+          <Settings className="h-3.5 w-3.5" strokeWidth={2} />
+          Pengaturan PIN
+        </Link>
         <a
           href="/api/auth/logout"
           aria-label="Keluar dari portal"
