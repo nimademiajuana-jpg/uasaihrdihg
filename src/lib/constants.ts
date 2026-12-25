@@ -34,6 +34,27 @@ export const DEPARTMENT_LABELS: Record<string, string> = {
   Finance: "Finance",
 };
 
+export const MAX_DIVISION_LENGTH = 60;
+export const UNASSIGNED_DIVISION_LABEL = "Umum";
+
+// Saran nama divisi/bagian per departemen. HRD tetap bisa mengetik nama lain
+// karena struktur organisasi tiap properti bisa berbeda.
+export const DIVISION_SUGGESTIONS: Record<string, readonly string[]> = {
+  FO: ["GSE", "TO", "Bellmaid/Bellman", "GSO", "LA", "Reservasi", "Night Audit"],
+  IT: ["IT Support", "Network & Infrastructure", "Application & System", "Cyber Security"],
+  HK: ["Room Attendant", "Public Area", "Laundry", "Linen", "Housekeeping Supervisor"],
+  Marketing: ["Digital Marketing", "Content & Design", "Public Relations", "Event & Promotion", "Revenue & Distribution"],
+  "F&B Product": ["Hot Kitchen", "Cold Kitchen", "Pastry & Bakery", "Steward", "Commissary"],
+  "F&B Service": ["Restaurant", "Banquet", "Room Service", "Bar & Lounge", "Cashier", "Host"],
+  HRD: ["Recruitment", "Training & Development", "Payroll & Administration", "Employee Relations", "General Affairs"],
+  Finance: ["Accounting", "Accounts Receivable", "Accounts Payable", "Cost Control", "Purchasing", "Cashier", "Internal Audit"],
+};
+
+export function departmentDivisionSuggestions(department: string | null | undefined): readonly string[] {
+  if (!department) return [];
+  return DIVISION_SUGGESTIONS[department] ?? [];
+}
+
 export const ROLE_LABELS: Record<string, string> = {
   hrd: "HRD Manager",
   gm: "General Manager",

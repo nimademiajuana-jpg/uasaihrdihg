@@ -3,6 +3,7 @@ import { logAudit } from "@/lib/audit";
 import { jsonError, requireApiOps } from "@/lib/auth";
 import { DEPARTMENTS } from "@/lib/types";
 import type { Department } from "@/lib/types";
+import { MAX_DIVISION_LENGTH } from "@/lib/constants";
 import { nowIso, run } from "@/lib/db";
 
 function parseModuleFields(body: Record<string, unknown> | null) {
@@ -21,11 +22,19 @@ function parseModuleFields(body: Record<string, unknown> | null) {
     }
     department = rawDept;
   }
+  const rawDivision = typeof body?.division === "string" ? body.division.trim().replace(/\s+/g, " ") : "";
+  let division: string | null = null;
+  if (scope === "department" && rawDivision) {
+    if (rawDivision.length > MAX_DIVISION_LENGTH) {
+      return { error: `Divisi maksimal ${MAX_DIVISION_LENGTH} karakter.` };
+    }
+    division = rawDivision;
+  }
   const orderNoRaw = Number(body?.orderNo ?? 1);
   if (!Number.isInteger(orderNoRaw) || orderNoRaw < 1 || orderNoRaw > 99) {
     return { error: "Urutan harus bilangan bulat 1-99." };
   }
-  return { error: null, scope, title, description, department, orderNo: orderNoRaw };
+  return { error: null, scope, title, description, department, division, orderNo: orderNoRaw };
 }
 
 export async function POST(request: NextRequest) {
@@ -40,11 +49,12 @@ export async function POST(request: NextRequest) {
   const now = nowIso();
   const moduleId = (
     await run(
-      `INSERT INTO modules (property_id, scope, department, title, description, order_no, is_active, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
+      `INSERT INTO modules (property_id, scope, department, division, title, description, order_no, is_active, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
       actor.propertyId,
       parsed.scope,
       parsed.department ?? null,
+      parsed.division ?? null,
       parsed.title,
       parsed.description ?? "",
       parsed.orderNo ?? 1,
@@ -61,6 +71,7 @@ export async function POST(request: NextRequest) {
     metadata: {
       scope: parsed.scope,
       department: parsed.department,
+      division: parsed.division,
       title: parsed.title,
       order_no: parsed.orderNo,
     },

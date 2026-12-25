@@ -128,20 +128,21 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Username atau PIN salah." }, { status: 401 });
   }
 
-  await run(
-    "UPDATE users SET failed_attempts = 0, locked_until = NULL, updated_at = ? WHERE id = ?",
-    nowIso(),
-    user.id,
-  );
-
-  await logAudit({
-    propertyId: user.property_id,
-    actorId: user.id,
-    action: "auth.login_success",
-    targetType: "user",
-    targetId: user.id,
-    metadata: { username, role: user.role },
-  });
+  await Promise.all([
+    run(
+      "UPDATE users SET failed_attempts = 0, locked_until = NULL, updated_at = ? WHERE id = ?",
+      nowIso(),
+      user.id,
+    ),
+    logAudit({
+      propertyId: user.property_id,
+      actorId: user.id,
+      action: "auth.login_success",
+      targetType: "user",
+      targetId: user.id,
+      metadata: { username, role: user.role },
+    }),
+  ]);
 
   await setOpsSessionCookie(user);
 

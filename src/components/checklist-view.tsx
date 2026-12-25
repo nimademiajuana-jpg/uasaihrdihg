@@ -3,6 +3,7 @@
 import {
   AlertCircle,
   CheckCircle2,
+  ChevronDown,
   CircleAlert,
   Clock3,
   Info,
@@ -12,10 +13,11 @@ import {
   Save,
   ShieldCheck,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useExitGuard } from "@/components/exit-guard";
 import { ApprovalBadge, ProgressBar, StatusPill } from "@/components/ui";
 import { APPROVAL_LABELS } from "@/lib/constants";
+import { groupModuleItemsByDivision } from "@/lib/divisions";
 import { cn, formatDateTime, percent } from "@/lib/format";
 import type { ApprovalStatus, TraineeModuleItem } from "@/lib/types";
 
@@ -43,6 +45,157 @@ const GUARD_MESSAGE =
 
 function toLocal(items: TraineeModuleItem[]): LocalItem[] {
   return items.map((item) => ({ ...item, saveState: "idle" as SaveState }));
+}
+
+function ChecklistItemCard({
+  item,
+  index,
+  finalized,
+  onQueueChange,
+  onRetryFailed,
+}: {
+  item: LocalItem;
+  index: number;
+  finalized: boolean;
+  onQueueChange: (moduleId: number, next: { isChecked: boolean; notes: string }) => void;
+  onRetryFailed: () => void;
+}) {
+  const wasReviewed = ["approved", "revision", "incomplete"].includes(item.approvalStatus);
+  const reviewNote = item.approvalNote?.trim();
+
+  return (
+    <li
+      className={cn(
+        "card overflow-hidden transition-colors",
+        item.approvalStatus === "revision" && "border-amber-200",
+        item.approvalStatus === "incomplete" && "border-red-200",
+        item.approvalStatus === "approved" && "border-ihg/20",
+      )}
+    >
+      <div className="flex items-start gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
+        <span
+          className={cn(
+            "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold",
+            item.approvalStatus === "approved"
+              ? "bg-ihg text-white"
+              : item.approvalStatus === "revision"
+                ? "bg-amber-100 text-amber-800"
+                : item.approvalStatus === "incomplete"
+                  ? "bg-red-100 text-red-700"
+                  : "bg-surface text-navy ring-1 ring-inset ring-line",
+          )}
+        >
+          {index + 1}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <h2 className="text-sm font-bold leading-snug text-navy sm:text-[15px]">{item.title}</h2>
+            <ApprovalBadge status={item.approvalStatus} />
+          </div>
+          {item.description ? (
+            <p className="mt-1 text-xs leading-relaxed text-muted">{item.description}</p>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="mt-4 space-y-3 px-4 pb-4 sm:px-5 sm:pb-5">
+        <label
+          className={cn(
+            "flex items-start gap-3 rounded-xl border px-3.5 py-3 transition-colors",
+            item.isChecked ? "border-[#c9cdd2] bg-[#f4f5f6]" : "border-line bg-surface/50",
+            finalized ? "cursor-not-allowed opacity-80" : "cursor-pointer hover:border-[#aeb4bc]",
+          )}
+        >
+          <input
+            type="checkbox"
+            checked={item.isChecked}
+            disabled={finalized}
+            onChange={(event) =>
+              onQueueChange(item.moduleId, { isChecked: event.target.checked, notes: item.notes })
+            }
+            className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border-line text-[#8a8d95] accent-[#8a8d95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8a8d95]/40 disabled:cursor-not-allowed"
+          />
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold text-ink">
+              Saya telah mempelajari dan menerapkan modul ini
+            </span>
+            <span className="mt-0.5 block text-[11px] leading-relaxed text-muted">
+              Centang setelah Anda memahami materi dan/atau mempraktikkannya di area kerja.
+            </span>
+          </span>
+        </label>
+
+        <div>
+          <label htmlFor={`notes-${item.moduleId}`} className="label">
+            Catatan belajar &amp; bukti penerapan <span className="font-normal normal-case tracking-normal">(opsional)</span>
+          </label>
+          <textarea
+            id={`notes-${item.moduleId}`}
+            value={item.notes}
+            disabled={finalized}
+            maxLength={2000}
+            onChange={(event) =>
+              onQueueChange(item.moduleId, { isChecked: item.isChecked, notes: event.target.value })
+            }
+            placeholder="Tuliskan pemahaman, observasi lapangan, atau praktik yang sudah Anda lakukan…"
+            className="textarea"
+            rows={3}
+          />
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] text-muted">
+              {wasReviewed && !finalized ? (
+                <span className="inline-flex items-center gap-1 font-medium text-amber-700">
+                  <CircleAlert className="h-3.5 w-3.5" strokeWidth={1.9} />
+                  Mengubah item yang sudah ditinjau akan mereset status persetujuannya.
+                </span>
+              ) : (
+                `${item.notes.length}/2000 karakter`
+              )}
+            </span>
+            <SaveIndicator state={item.saveState} />
+          </div>
+          {item.saveState === "error" ? (
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] leading-relaxed text-red-700">
+              <span>{item.saveError ?? "Gagal menyimpan perubahan."}</span>
+              <button type="button" onClick={onRetryFailed} className="btn-secondary btn-sm">
+                <RefreshCw className="h-3 w-3" strokeWidth={1.9} />
+                Coba lagi
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        {reviewNote ? (
+          <div
+            className={cn(
+              "rounded-xl border px-3.5 py-3 text-xs leading-relaxed",
+              item.approvalStatus === "approved"
+                ? "border-ihg/20 bg-ihg-soft/70 text-ihg"
+                : item.approvalStatus === "revision"
+                  ? "border-amber-200 bg-amber-50 text-amber-800"
+                  : "border-red-200 bg-red-50 text-red-700",
+            )}
+          >
+            <p className="flex items-center gap-1.5 font-semibold">
+              {item.approvalStatus === "approved" ? (
+                <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.9} />
+              ) : item.approvalStatus === "revision" ? (
+                <Clock3 className="h-3.5 w-3.5" strokeWidth={1.9} />
+              ) : (
+                <CircleAlert className="h-3.5 w-3.5" strokeWidth={1.9} />
+              )}
+              Catatan Duty Manager · {APPROVAL_LABELS[item.approvalStatus]}
+            </p>
+            <p className="mt-1">{reviewNote}</p>
+            <p className="mt-1.5 text-[11px] opacity-80">
+              {item.approvedByName ?? "Duty Manager"}
+              {item.approvedAt ? ` · ${formatDateTime(item.approvedAt)}` : ""}
+            </p>
+          </div>
+        ) : null}
+      </div>
+    </li>
+  );
 }
 
 function SaveIndicator({ state, className }: { state: SaveState; className?: string }) {
@@ -88,6 +241,7 @@ export function ChecklistView({
     const stamps = initialItems.map((item) => item.autosavedAt).filter(Boolean) as string[];
     return stamps.length > 0 ? stamps.sort().at(-1) ?? null : null;
   });
+  const [openDivision, setOpenDivision] = useState<string | null>(null);
 
   const changesRef = useRef<Map<number, { isChecked: boolean; notes: string }>>(new Map());
   const seqRef = useRef<Map<number, number>>(new Map());
@@ -277,6 +431,16 @@ export function ChecklistView({
 
   const globalState: SaveState = savingCount > 0 ? "saving" : errorCount > 0 ? "error" : savedCount > 0 ? "saved" : "idle";
 
+  const isDepartmentChecklist = items.length > 0 && items.every((item) => item.scope === "department");
+  const divisionGroups = useMemo(
+    () => (isDepartmentChecklist ? groupModuleItemsByDivision(items) : []),
+    [isDepartmentChecklist, items],
+  );
+  const indexByModuleId = useMemo(
+    () => new Map(items.map((item, index) => [item.moduleId, index])),
+    [items],
+  );
+
   return (
     <div className="space-y-5">
       {/* Ringkasan progres & status autosave */}
@@ -375,146 +539,112 @@ export function ChecklistView({
       </section>
 
       {/* Daftar item */}
-      <ol className="space-y-4">
-        {items.map((item, index) => {
-          const wasReviewed = ["approved", "revision", "incomplete"].includes(item.approvalStatus);
-          const reviewNote = item.approvalNote?.trim();
-          return (
-            <li
-              key={item.moduleId}
-              className={cn(
-                "card overflow-hidden transition-colors",
-                item.approvalStatus === "revision" && "border-amber-200",
-                item.approvalStatus === "incomplete" && "border-red-200",
-                item.approvalStatus === "approved" && "border-ihg/20",
-              )}
-            >
-              <div className="flex items-start gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
-                <span
-                  className={cn(
-                    "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold",
-                    item.approvalStatus === "approved"
-                      ? "bg-ihg text-white"
-                      : item.approvalStatus === "revision"
-                        ? "bg-amber-100 text-amber-800"
-                        : item.approvalStatus === "incomplete"
-                          ? "bg-red-100 text-red-700"
-                          : "bg-surface text-navy ring-1 ring-inset ring-line",
-                  )}
-                >
-                  {index + 1}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <h2 className="text-sm font-bold leading-snug text-navy sm:text-[15px]">{item.title}</h2>
-                    <ApprovalBadge status={item.approvalStatus} />
-                  </div>
-                  {item.description ? (
-                    <p className="mt-1 text-xs leading-relaxed text-muted">{item.description}</p>
-                  ) : null}
-                </div>
-              </div>
+      {isDepartmentChecklist && divisionGroups.length > 0 ? (
+        <div>
+          <p className="mb-3 text-xs leading-relaxed text-muted">
+            Pilih divisi untuk membuka daftar modul yang sudah dikerjakan dan dipahami.
+          </p>
+          <div className="space-y-3">
+            {divisionGroups.map((group) => {
+              const groupTotal = group.items.length;
+              const groupFilled = group.items.filter((item) => item.isChecked).length;
+              const groupApproved = group.items.filter((item) => item.approvalStatus === "approved").length;
+              const groupRevision = group.items.filter((item) => item.approvalStatus === "revision").length;
+              const groupIncomplete = group.items.filter((item) => item.approvalStatus === "incomplete").length;
+              const isOpen = openDivision === group.key;
 
-              <div className="mt-4 space-y-3 px-4 pb-4 sm:px-5 sm:pb-5">
-                <label
-                  className={cn(
-                    "flex items-start gap-3 rounded-xl border px-3.5 py-3 transition-colors",
-                    item.isChecked ? "border-ihg/30 bg-ihg-soft/60" : "border-line bg-surface/50",
-                    finalized ? "cursor-not-allowed opacity-80" : "cursor-pointer hover:border-ihg/40",
-                  )}
-                >
-                  <input
-                    type="checkbox"
-                    checked={item.isChecked}
-                    disabled={finalized}
-                    onChange={(event) =>
-                      queueChange(item.moduleId, { isChecked: event.target.checked, notes: item.notes })
-                    }
-                    className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border-line text-ihg accent-[#00704A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ihg/40 disabled:cursor-not-allowed"
-                  />
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold text-ink">
-                      Saya telah mempelajari dan menerapkan modul ini
-                    </span>
-                    <span className="mt-0.5 block text-[11px] leading-relaxed text-muted">
-                      Centang setelah Anda memahami materi dan/atau mempraktikkannya di area kerja.
-                    </span>
-                  </span>
-                </label>
-
-                <div>
-                  <label htmlFor={`notes-${item.moduleId}`} className="label">
-                    Catatan belajar &amp; bukti penerapan <span className="font-normal normal-case tracking-normal">(opsional)</span>
-                  </label>
-                  <textarea
-                    id={`notes-${item.moduleId}`}
-                    value={item.notes}
-                    disabled={finalized}
-                    maxLength={2000}
-                    onChange={(event) =>
-                      queueChange(item.moduleId, { isChecked: item.isChecked, notes: event.target.value })
-                    }
-                    placeholder="Tuliskan pemahaman, observasi lapangan, atau praktik yang sudah Anda lakukan…"
-                    className="textarea"
-                    rows={3}
-                  />
-                  <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] text-muted">
-                      {wasReviewed && !finalized ? (
-                        <span className="inline-flex items-center gap-1 font-medium text-amber-700">
-                          <CircleAlert className="h-3.5 w-3.5" strokeWidth={1.9} />
-                          Mengubah item yang sudah ditinjau akan mereset status persetujuannya.
+              return (
+                <section key={group.key} className="card overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setOpenDivision((current) => (current === group.key ? null : group.key))}
+                    className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface/60 sm:px-5"
+                    aria-expanded={isOpen}
+                  >
+                    <span className="flex min-w-0 items-center gap-3">
+                      <ChevronDown
+                        className={cn(
+                          "h-4 w-4 shrink-0 text-muted transition-transform duration-200",
+                          !isOpen && "-rotate-90",
+                        )}
+                        strokeWidth={2}
+                      />
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-bold leading-snug text-navy">
+                          {group.label}
                         </span>
-                      ) : (
-                        `${item.notes.length}/2000 karakter`
-                      )}
+                        <span className="mt-0.5 block text-[11px] text-muted">{groupTotal} modul</span>
+                      </span>
                     </span>
-                    <SaveIndicator state={item.saveState} />
-                  </div>
-                  {item.saveState === "error" ? (
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] leading-relaxed text-red-700">
-                      <span>{item.saveError ?? "Gagal menyimpan perubahan."}</span>
-                      <button type="button" onClick={retryFailed} className="btn-secondary btn-sm">
-                        <RefreshCw className="h-3 w-3" strokeWidth={1.9} />
-                        Coba lagi
-                      </button>
+                    <span className="hidden shrink-0 items-center gap-3 text-[11px] text-muted sm:flex">
+                      <span>
+                        Terisi:{" "}
+                        <span className="font-semibold text-ink">
+                          {groupFilled}/{groupTotal}
+                        </span>
+                      </span>
+                      <span>
+                        Approved:{" "}
+                        <span className="font-semibold text-ink">
+                          {groupApproved}/{groupTotal}
+                        </span>
+                      </span>
+                      {groupRevision > 0 ? (
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">
+                          {groupRevision} revisi
+                        </span>
+                      ) : null}
+                      {groupIncomplete > 0 ? (
+                        <span className="rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-700">
+                          {groupIncomplete} belum lengkap
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="shrink-0 text-[11px] font-semibold text-ink sm:hidden">
+                      {groupFilled}/{groupTotal}
+                    </span>
+                  </button>
+
+                  {isOpen ? (
+                    <div className="border-t border-line bg-surface/30 p-3.5 sm:p-4">
+                      <p className="mb-3 text-[11px] text-muted sm:hidden">
+                        Terisi {groupFilled}/{groupTotal} · Approved {groupApproved}/{groupTotal}
+                        {groupRevision > 0 ? ` · ${groupRevision} revisi` : ""}
+                        {groupIncomplete > 0 ? ` · ${groupIncomplete} belum lengkap` : ""}
+                      </p>
+                      <ol className="space-y-4">
+                        {group.items.map((item) => (
+                          <ChecklistItemCard
+                            key={item.moduleId}
+                            item={item}
+                            index={indexByModuleId.get(item.moduleId) ?? 0}
+                            finalized={finalized}
+                            onQueueChange={queueChange}
+                            onRetryFailed={retryFailed}
+                          />
+                        ))}
+                      </ol>
                     </div>
                   ) : null}
-                </div>
-
-                {reviewNote ? (
-                  <div
-                    className={cn(
-                      "rounded-xl border px-3.5 py-3 text-xs leading-relaxed",
-                      item.approvalStatus === "approved"
-                        ? "border-ihg/20 bg-ihg-soft/70 text-ihg"
-                        : item.approvalStatus === "revision"
-                          ? "border-amber-200 bg-amber-50 text-amber-800"
-                          : "border-red-200 bg-red-50 text-red-700",
-                    )}
-                  >
-                    <p className="flex items-center gap-1.5 font-semibold">
-                      {item.approvalStatus === "approved" ? (
-                        <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.9} />
-                      ) : item.approvalStatus === "revision" ? (
-                        <Clock3 className="h-3.5 w-3.5" strokeWidth={1.9} />
-                      ) : (
-                        <CircleAlert className="h-3.5 w-3.5" strokeWidth={1.9} />
-                      )}
-                      Catatan Duty Manager · {APPROVAL_LABELS[item.approvalStatus]}
-                    </p>
-                    <p className="mt-1">{reviewNote}</p>
-                    <p className="mt-1.5 text-[11px] opacity-80">
-                      {item.approvedByName ?? "Duty Manager"}
-                      {item.approvedAt ? ` · ${formatDateTime(item.approvedAt)}` : ""}
-                    </p>
-                  </div>
-                ) : null}
-              </div>
-            </li>
-          );
-        })}
-      </ol>
+                </section>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <ol className="space-y-4">
+          {items.map((item, index) => (
+            <ChecklistItemCard
+              key={item.moduleId}
+              item={item}
+              index={index}
+              finalized={finalized}
+              onQueueChange={queueChange}
+              onRetryFailed={retryFailed}
+            />
+          ))}
+        </ol>
+      )}
 
       {items.length === 0 ? (
         <div className="card flex items-start gap-3 p-5 text-sm text-muted">

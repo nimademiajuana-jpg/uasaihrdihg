@@ -2,7 +2,8 @@
 
 import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { groupModuleItemsByDivision } from "@/lib/divisions";
 import { cn } from "@/lib/format";
 import type { TraineeModuleItem } from "@/lib/types";
 
@@ -16,7 +17,7 @@ const STATUS_BADGE: Record<string, { label: string; className: string } | undefi
 function ModuleCheck({ checked }: { checked: boolean }) {
   return checked ? (
     <span
-      className="mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[4px] bg-forest text-white"
+      className="mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[4px] bg-[#8a8d95] text-white"
       aria-label="Sudah dicentang"
     >
       <Check className="h-3 w-3" strokeWidth={3.2} />
@@ -41,7 +42,9 @@ export function TraineeModules({
   counts: { total: number; filled: number; approved: number };
 }) {
   const [open, setOpen] = useState(true);
+  const [openDivision, setOpenDivision] = useState<string | null>(null);
   const checklistHref = departmentSlug ? `/checklist/${departmentSlug}` : "/dashboard";
+  const divisions = useMemo(() => groupModuleItemsByDivision(modules), [modules]);
 
   return (
     <section className="overflow-hidden rounded-2xl border border-[#e4e0d8] bg-white shadow-[0_1px_3px_rgba(30,41,59,0.04)]">
@@ -87,36 +90,108 @@ export function TraineeModules({
           {modules.length === 0 ? (
             <p className="text-sm text-[#8a8d95]">Belum ada modul departemen untuk akun ini.</p>
           ) : (
-            <ul className="grid gap-x-10 gap-y-4 md:grid-cols-2">
-              {modules.map((item) => {
-                const badge = STATUS_BADGE[item.approvalStatus];
-                return (
-                  <li key={item.moduleId} className="flex items-start gap-3">
-                    <ModuleCheck checked={item.isChecked} />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                        <Link
-                          href={checklistHref}
-                          className="text-[13.5px] font-medium leading-snug text-[#4b5563] transition-colors hover:text-forest"
-                        >
-                          {item.title}
-                        </Link>
-                        {badge ? (
-                          <span
+            <>
+              <p className="text-[11px] leading-relaxed text-[#8a8d95]">
+                Klik divisi untuk melihat daftar modul yang sudah dikerjakan dan dipahami.
+              </p>
+
+              <div className="mt-3 space-y-2.5">
+                {divisions.map((group) => {
+                  const total = group.items.length;
+                  const filled = group.items.filter((item) => item.isChecked).length;
+                  const approved = group.items.filter((item) => item.approvalStatus === "approved").length;
+                  const isOpen = openDivision === group.key;
+
+                  return (
+                    <section
+                      key={group.key}
+                      className="overflow-hidden rounded-xl border border-[#e9e5de] bg-[#fdfcfb]"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setOpenDivision((current) => (current === group.key ? null : group.key))}
+                        className="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors hover:bg-[#f7f4ee] sm:px-4"
+                        aria-expanded={isOpen}
+                      >
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <ChevronDown
                             className={cn(
-                              "inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-[3px] text-[10px] font-semibold leading-none",
-                              badge.className,
+                              "h-4 w-4 shrink-0 text-[#6b7078] transition-transform duration-200",
+                              !isOpen && "-rotate-90",
                             )}
-                          >
-                            {badge.label}
+                            strokeWidth={2}
+                          />
+                          <span className="min-w-0">
+                            <span className="block truncate text-[13.5px] font-semibold leading-snug text-slateink">
+                              {group.label}
+                            </span>
+                            <span className="mt-0.5 block text-[10.5px] text-[#8a8d95]">
+                              {total} modul
+                            </span>
                           </span>
-                        ) : null}
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+                        </span>
+                        <span className="hidden shrink-0 items-center gap-4 text-[11px] text-[#8a8d95] sm:flex">
+                          <span>
+                            Completed:{" "}
+                            <span className="font-semibold text-[#5b6264]">
+                              {filled} / {total}
+                            </span>
+                          </span>
+                          <span>
+                            Verified:{" "}
+                            <span className="font-semibold text-[#5b6264]">
+                              {approved} / {total}
+                            </span>
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-[11px] font-semibold text-[#5b6264] sm:hidden">
+                          {filled} / {total}
+                        </span>
+                      </button>
+
+                      {isOpen ? (
+                        <div className="border-t border-[#efebe4] bg-white px-3.5 pb-4 pt-3 sm:px-4">
+                          <p className="mb-3 text-[10.5px] text-[#8a8d95] sm:hidden">
+                            Completed: <span className="font-semibold text-[#5b6264]">{filled} / {total}</span> · Verified:{" "}
+                            <span className="font-semibold text-[#5b6264]">{approved} / {total}</span>
+                          </p>
+                          <ul className="grid gap-x-8 gap-y-3 md:grid-cols-2">
+                            {group.items.map((item) => {
+                              const badge = STATUS_BADGE[item.approvalStatus];
+                              return (
+                                <li key={item.moduleId} className="flex items-start gap-3">
+                                  <ModuleCheck checked={item.isChecked} />
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                                      <Link
+                                        href={checklistHref}
+                                        className="text-[13.5px] font-medium leading-snug text-[#4b5563] transition-colors hover:text-forest"
+                                      >
+                                        {item.title}
+                                      </Link>
+                                      {badge ? (
+                                        <span
+                                          className={cn(
+                                            "inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-[3px] text-[10px] font-semibold leading-none",
+                                            badge.className,
+                                          )}
+                                        >
+                                          {badge.label}
+                                        </span>
+                                      ) : null}
+                                    </div>
+                                  </div>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      ) : null}
+                    </section>
+                  );
+                })}
+              </div>
+            </>
           )}
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#f1ede7] pt-4">

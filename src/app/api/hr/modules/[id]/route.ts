@@ -3,6 +3,7 @@ import { logAudit } from "@/lib/audit";
 import { jsonError, requireApiOps } from "@/lib/auth";
 import { DEPARTMENTS } from "@/lib/types";
 import type { Department, ModuleRow } from "@/lib/types";
+import { MAX_DIVISION_LENGTH } from "@/lib/constants";
 import { get, run } from "@/lib/db";
 
 function parseModuleFields(body: Record<string, unknown> | null) {
@@ -19,11 +20,19 @@ function parseModuleFields(body: Record<string, unknown> | null) {
     }
     department = rawDept;
   }
+  const rawDivision = typeof body?.division === "string" ? body.division.trim().replace(/\s+/g, " ") : "";
+  let division: string | null = null;
+  if (scope === "department" && rawDivision) {
+    if (rawDivision.length > MAX_DIVISION_LENGTH) {
+      return { error: `Divisi maksimal ${MAX_DIVISION_LENGTH} karakter.` };
+    }
+    division = rawDivision;
+  }
   const orderNoRaw = Number(body?.orderNo ?? 1);
   if (!Number.isInteger(orderNoRaw) || orderNoRaw < 1 || orderNoRaw > 99) {
     return { error: "Urutan harus bilangan bulat 1-99." };
   }
-  return { error: null, scope, title, description, department, orderNo: orderNoRaw };
+  return { error: null, scope, title, description, department, division, orderNo: orderNoRaw };
 }
 
 export async function PATCH(
@@ -53,10 +62,11 @@ export async function PATCH(
     if (parsed.error || !parsed.scope || !parsed.title) return jsonError(parsed.error ?? "Data modul tidak valid.", 400);
     await run(
       `UPDATE modules
-       SET scope = ?, department = ?, title = ?, description = ?, order_no = ?
+       SET scope = ?, department = ?, division = ?, title = ?, description = ?, order_no = ?
        WHERE id = ?`,
       parsed.scope,
       parsed.department ?? null,
+      parsed.division ?? null,
       parsed.title,
       parsed.description ?? "",
       parsed.orderNo ?? 1,
@@ -68,7 +78,13 @@ export async function PATCH(
       action: "module.updated",
       targetType: "module",
       targetId: moduleRow.id,
-      metadata: { title: parsed.title, scope: parsed.scope, department: parsed.department, order_no: parsed.orderNo },
+      metadata: {
+        title: parsed.title,
+        scope: parsed.scope,
+        department: parsed.department,
+        division: parsed.division,
+        order_no: parsed.orderNo,
+      },
     });
     return NextResponse.json({ ok: true, message: "Modul berhasil diperbarui." });
   }

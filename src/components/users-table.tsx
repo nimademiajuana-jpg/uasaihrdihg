@@ -26,6 +26,7 @@ export interface ManagedUser {
   role: string;
   department: string | null;
   cohort: string | null;
+  photoUrl: string | null;
   isAnchorHrd: boolean;
   isActive: boolean;
   mustChangePin: boolean;
@@ -177,7 +178,7 @@ export function UsersTable({ users }: { users: ManagedUser[] }) {
                   <tr className={cn(!user.isActive && "bg-surface/60", isResetting && "bg-ihg-soft/30")}>
                     <td>
                       <div className="flex items-start gap-3">
-                        <InitialsAvatar name={user.fullName} size="sm" />
+                        <InitialsAvatar name={user.fullName} photoUrl={user.photoUrl} size="sm" />
                         <div className="min-w-0">
                           <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-navy">
                             {user.fullName}

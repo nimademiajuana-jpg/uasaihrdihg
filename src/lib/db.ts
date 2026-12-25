@@ -50,10 +50,11 @@ function buildPool(): Pool {
   const pool = new Pool({
     connectionString: url.toString(),
     ssl: useSsl ? { rejectUnauthorized: false } : undefined,
-    max: Number(process.env.DATABASE_POOL_MAX ?? 5),
-    idleTimeoutMillis: 10_000,
+    max: Number(process.env.DATABASE_POOL_MAX ?? 8),
+    idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 15_000,
     allowExitOnIdle: true,
+    keepAlive: true,
   });
   pool.on("error", (error) => {
     console.error("[db] koneksi idle bermasalah:", error.message);

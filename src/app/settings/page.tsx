@@ -64,7 +64,7 @@ export default async function SettingsPage() {
         <div className="grid gap-5 lg:grid-cols-[0.85fr_1.15fr]">
           <aside className="card h-fit p-6">
             <div className="flex items-center gap-4">
-              <InitialsAvatar name={user.fullName} size="lg" />
+              <InitialsAvatar name={user.fullName} photoUrl={user.photoUrl} size="lg" />
               <div className="min-w-0">
                 <p className="truncate text-base font-bold text-navy">{user.fullName}</p>
                 <p className="mt-0.5 text-xs text-muted">{ROLE_LABELS[user.role]}</p>

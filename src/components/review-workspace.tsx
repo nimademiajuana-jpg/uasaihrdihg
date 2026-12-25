@@ -21,7 +21,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useExitGuard } from "@/components/exit-guard";
-import { ApprovalBadge, MiniProgress, StatusPill } from "@/components/ui";
+import { ApprovalBadge, InitialsAvatar, MiniProgress, StatusPill } from "@/components/ui";
 import { cn, formatDateTime } from "@/lib/format";
 import type {
   ApprovalStatus,
@@ -132,7 +132,7 @@ export function ReviewWorkspace({
   canReview,
   roleLabel,
 }: {
-  trainee: { id: number; fullName: string; username: string; department: string; cohort: string | null };
+  trainee: { id: number; fullName: string; username: string; department: string; cohort: string | null; photoUrl: string | null };
   initialItems: TraineeModuleItem[];
   confirmation: JourneyConfirmation | null;
   hrdVerifiedAt: string | null;
@@ -439,7 +439,10 @@ export function ReviewWorkspace({
             <p className="section-label mb-1.5">
               {roleLabel} · Ruang Tinjauan {canReview ? "" : "(hanya baca)"}
             </p>
-            <h2 className="text-xl font-bold tracking-tight text-navy sm:text-2xl">{trainee.fullName}</h2>
+            <div className="flex items-center gap-3">
+              <InitialsAvatar name={trainee.fullName} photoUrl={trainee.photoUrl} />
+              <h2 className="text-xl font-bold tracking-tight text-navy sm:text-2xl">{trainee.fullName}</h2>
+            </div>
             <p className="mt-1 text-xs text-muted">
               <span className="font-mono">{trainee.username}</span> · Departemen {trainee.department} · Cohort{" "}
               {trainee.cohort ?? "—"}

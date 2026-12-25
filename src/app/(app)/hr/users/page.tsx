@@ -27,6 +27,7 @@ export default async function HrUsersPage() {
       role: row.role,
       department: row.department,
       cohort: row.cohort,
+      photoUrl: row.photo_url,
       isAnchorHrd: isAnchor,
       isActive: row.is_active === 1,
       mustChangePin: row.must_change_pin === 1,

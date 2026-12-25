@@ -1,8 +1,8 @@
 import {
   AlertTriangle,
   ArrowRight,
-  Check,
   Download,
+  LogOut,
   RefreshCw,
 } from "lucide-react";
 import Link from "next/link";
@@ -11,22 +11,6 @@ import { DEPARTMENT_LABELS, SLUG_BY_DEPARTMENT } from "@/lib/constants";
 import { cn, formatDateTime, percent } from "@/lib/format";
 import { getTraineeOverview } from "@/lib/queries";
 import type { OpsSessionUser, TraineeModuleItem } from "@/lib/types";
-
-function ModuleCheck({ checked }: { checked: boolean }) {
-  return checked ? (
-    <span
-      className="mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[4px] bg-forest text-white"
-      aria-label="Sudah dicentang"
-    >
-      <Check className="h-3 w-3" strokeWidth={3.2} />
-    </span>
-  ) : (
-    <span
-      className="mt-0.5 block h-[18px] w-[18px] shrink-0 rounded-[4px] border-[1.5px] border-[#8a8d95]"
-      aria-label="Belum dicentang"
-    />
-  );
-}
 
 function CountSummary({
   filled,
@@ -64,7 +48,6 @@ export async function TraineeDashboard({ user }: { user: OpsSessionUser }) {
   const deptSlug = user.department ? SLUG_BY_DEPARTMENT[user.department] : null;
   const deptLabel = DEPARTMENT_LABELS[user.department ?? ""] ?? user.department ?? "Departemen";
   const checklistHref = deptSlug ? `/checklist/${deptSlug}` : "/dashboard";
-  const onboardingItems = overview.items.filter((item) => item.scope === "onboarding");
   const departmentItems: TraineeModuleItem[] = overview.items.filter((item) => item.scope === "department");
   const progress = percent(counts.filled, counts.total);
   const revisionCount = counts.revision + counts.incomplete;
@@ -158,46 +141,25 @@ export async function TraineeDashboard({ user }: { user: OpsSessionUser }) {
 
       </div>
 
-      {/* General Onboarding */}
-      <section className="mt-7 rounded-2xl border border-[#e4e0d8] bg-white px-5 py-6 shadow-[0_1px_3px_rgba(30,41,59,0.04)] sm:px-7 sm:py-7">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+      {/* General Onboarding: daftar checklist hanya tampil di halaman onboarding */}
+      <section className="mt-7 rounded-2xl border border-[#e4e0d8] bg-white px-5 py-5 shadow-[0_1px_3px_rgba(30,41,59,0.04)] sm:px-7 sm:py-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#828690]">General Onboarding</p>
             <h2 className="mt-1.5 text-[16px] font-semibold leading-snug text-slateink sm:text-[17px]">
               General Onboarding &amp; IHG Brand Standards
             </h2>
-          </div>
-          <CountSummary
-            filled={counts.onboarding.filled}
-            approved={counts.onboarding.approved}
-            total={counts.onboarding.total}
-            className="shrink-0 sm:pt-5 sm:text-right"
-          />
-        </div>
-
-        <div className="mt-5 border-t border-[#efebe4] pt-5">
-          {onboardingItems.length === 0 ? (
-            <p className="text-sm text-[#8a8d95]">Belum ada modul onboarding untuk properti ini.</p>
-          ) : (
-            <ul className="grid gap-x-10 gap-y-4 md:grid-cols-2">
-              {onboardingItems.map((item) => (
-                <li key={item.moduleId} className="flex items-start gap-3">
-                  <ModuleCheck checked={item.isChecked} />
-                  <Link
-                    href="/onboarding"
-                    className="text-[13.5px] font-medium leading-snug text-[#4b5563] transition-colors hover:text-forest"
-                  >
-                    {item.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#f1ede7] pt-4">
-            <p className="text-[11px] leading-relaxed text-[#8a8d95]">
+            <p className="mt-2 max-w-2xl text-[11px] leading-relaxed text-[#8a8d95]">
               Modul pengenalan budaya, kebijakan, dan standar layanan IHG untuk seluruh trainee.
             </p>
+          </div>
+          <div className="flex shrink-0 flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5 lg:flex-col lg:items-end lg:gap-2.5">
+            <CountSummary
+              filled={counts.onboarding.filled}
+              approved={counts.onboarding.approved}
+              total={counts.onboarding.total}
+              className="shrink-0 sm:text-right"
+            />
             <Link
               href="/onboarding"
               className="inline-flex items-center gap-1.5 rounded-full bg-forest-soft px-3.5 py-1.5 text-xs font-semibold text-forest transition-colors hover:bg-[#d3eadc]"
@@ -229,6 +191,18 @@ export async function TraineeDashboard({ user }: { user: OpsSessionUser }) {
           {latestConfirmation.note ? ` · “${latestConfirmation.note}”` : ""}
         </p>
       ) : null}
+
+      {/* Navigasi keluar kecil di pojok kiri bawah */}
+      <div className="mt-8 border-t border-[#e4e0d8] pt-4">
+        <a
+          href="/api/auth/logout"
+          aria-label="Keluar dari portal"
+          className="inline-flex items-center gap-1.5 rounded-full px-1.5 py-1 text-xs font-semibold text-brand transition-colors hover:text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
+        >
+          <LogOut className="h-3.5 w-3.5" strokeWidth={2} />
+          Keluar
+        </a>
+      </div>
     </div>
   );
 }

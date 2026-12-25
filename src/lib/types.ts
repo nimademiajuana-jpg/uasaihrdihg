@@ -79,6 +79,7 @@ export interface SafeUser {
   fullName: string;
   department: string | null;
   cohort: string | null;
+  photoUrl: string | null;
   isAnchorHrd: boolean;
   mustChangePin: boolean;
 }
@@ -92,6 +93,7 @@ export interface ModuleRow {
   property_id: number;
   scope: ModuleScope;
   department: string | null;
+  division: string | null;
   title: string;
   description: string;
   order_no: number;
@@ -200,6 +202,7 @@ export interface TraineeModuleItem {
   moduleId: number;
   scope: ModuleScope;
   department: string | null;
+  division: string | null;
   title: string;
   description: string;
   orderNo: number;
@@ -221,6 +224,7 @@ export interface TraineeOverview {
     fullName: string;
     department: string;
     cohort: string | null;
+    photoUrl: string | null;
     isActive: boolean;
   };
   property: Property;
@@ -259,6 +263,7 @@ export interface TraineeProfile {
   trainingEndDate: string | null;
   photoUrl: string | null;
   hotelName: string;
+  hasCertificate: boolean;
 }
 
 export interface TraineeSummary {
@@ -267,6 +272,7 @@ export interface TraineeSummary {
   username: string;
   department: string;
   cohort: string | null;
+  photoUrl: string | null;
   total: number;
   filled: number;
   approved: number;

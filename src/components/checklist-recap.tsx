@@ -28,7 +28,7 @@ function RecapItem({ item, index }: { item: TraineeModuleItem; index: number }) 
               <p className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold text-ink">
                 {item.isChecked ? (
                   <>
-                    <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-ihg text-white">
+                    <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#8a8d95] text-white">
                       <Check className="h-2.5 w-2.5" strokeWidth={3} />
                     </span>
                     Sudah dicentang

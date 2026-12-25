@@ -18,13 +18,19 @@ import {
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 import { StatusPill } from "@/components/ui";
-import { DEPARTMENT_LABELS } from "@/lib/constants";
+import {
+  DEPARTMENT_LABELS,
+  MAX_DIVISION_LENGTH,
+  departmentDivisionSuggestions,
+} from "@/lib/constants";
+import { divisionLabel } from "@/lib/divisions";
 import { cn } from "@/lib/format";
 import { DEPARTMENTS, type ModuleRow } from "@/lib/types";
 
 interface ModuleFormState {
   scope: "onboarding" | "department";
   department: string;
+  division: string;
   title: string;
   description: string;
   orderNo: string;
@@ -33,6 +39,7 @@ interface ModuleFormState {
 const EMPTY_FORM: ModuleFormState = {
   scope: "department",
   department: "FO",
+  division: "",
   title: "",
   description: "",
   orderNo: "5",
@@ -52,6 +59,7 @@ function buildPayload(form: ModuleFormState) {
   return {
     scope: form.scope,
     department: form.scope === "department" ? form.department : undefined,
+    division: form.scope === "department" ? form.division.trim() : "",
     title: form.title.trim(),
     description: form.description.trim(),
     orderNo: Number(form.orderNo),
@@ -105,6 +113,12 @@ export function ModulesManager({ modules, canEdit }: { modules: ModuleRow[]; can
     if (form.scope === "department" && !DEPARTMENTS.includes(form.department as (typeof DEPARTMENTS)[number])) {
       return "Departemen wajib dipilih untuk modul departemen.";
     }
+    if (form.scope === "department") {
+      const division = form.division.trim().replace(/\s+/g, " ");
+      if (division.length > MAX_DIVISION_LENGTH) {
+        return `Divisi maksimal ${MAX_DIVISION_LENGTH} karakter.`;
+      }
+    }
     const order = Number(form.orderNo);
     if (!Number.isInteger(order) || order < 1 || order > 99) {
       return "Urutan harus bilangan bulat 1-99.";
@@ -151,6 +165,7 @@ export function ModulesManager({ modules, canEdit }: { modules: ModuleRow[]; can
     setEditForm({
       scope: mod.scope,
       department: mod.department ?? "FO",
+      division: mod.division ?? "",
       title: mod.title,
       description: mod.description,
       orderNo: String(mod.order_no),
@@ -257,7 +272,7 @@ export function ModulesManager({ modules, canEdit }: { modules: ModuleRow[]; can
   ) {
     return (
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
-        <div className="lg:col-span-3">
+        <div className="lg:col-span-2">
           <label htmlFor={`${idPrefix}-scope`} className="label">
             Bagian
           </label>
@@ -281,7 +296,7 @@ export function ModulesManager({ modules, canEdit }: { modules: ModuleRow[]; can
           <select
             id={`${idPrefix}-dept`}
             value={form.scope === "department" ? form.department : ""}
-            onChange={(event) => update({ department: event.target.value })}
+            onChange={(event) => update({ department: event.target.value, division: "" })}
             disabled={disabled || form.scope !== "department"}
             className="input"
           >
@@ -293,7 +308,36 @@ export function ModulesManager({ modules, canEdit }: { modules: ModuleRow[]; can
             ))}
           </select>
         </div>
-        <div className="lg:col-span-2">
+        <div className="sm:col-span-2 lg:col-span-5">
+          <label htmlFor={`${idPrefix}-division`} className="label">
+            Divisi / Bagian{" "}
+            <span className="font-normal normal-case tracking-normal">(opsional)</span>
+          </label>
+          <input
+            id={`${idPrefix}-division`}
+            list={`${idPrefix}-division-options`}
+            value={form.scope === "department" ? form.division : ""}
+            onChange={(event) => update({ division: event.target.value })}
+            maxLength={MAX_DIVISION_LENGTH}
+            disabled={disabled || form.scope !== "department"}
+            placeholder={
+              form.scope === "department"
+                ? "Pilih atau ketik, mis. GSE, TO, Bellmaid/Bellman"
+                : "Hanya untuk modul departemen"
+            }
+            className="input"
+            autoComplete="off"
+          />
+          <datalist id={`${idPrefix}-division-options`}>
+            {departmentDivisionSuggestions(form.department).map((division) => (
+              <option key={division} value={division} />
+            ))}
+          </datalist>
+          <p className="mt-1 text-[10.5px] leading-relaxed text-muted">
+            Kelompokkan modul sejenis agar tampil ringkas sebagai dropdown divisi di dashboard trainee.
+          </p>
+        </div>
+        <div className="sm:col-span-2 lg:col-span-2">
           <label htmlFor={`${idPrefix}-order`} className="label">
             Urutan
           </label>
@@ -430,7 +474,8 @@ export function ModulesManager({ modules, canEdit }: { modules: ModuleRow[]; can
               <h3 className="text-sm font-bold text-navy">Tambah Modul Baru</h3>
               <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
                 Modul baru langsung aktif untuk seluruh trainee dengan bagian yang sesuai. Modul onboarding umum berlaku
-                untuk semua departemen.
+                untuk semua departemen. Isi divisi/bagian untuk modul departemen agar tampil sebagai dropdown ringkas
+                di dashboard trainee.
               </p>
             </div>
             {renderFormFields(
@@ -504,6 +549,11 @@ export function ModulesManager({ modules, canEdit }: { modules: ModuleRow[]; can
                             ) : (
                               <StatusPill tone="neutral">Nonaktif</StatusPill>
                             )}
+                            {mod.scope === "department" ? (
+                              <span className="rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold text-muted ring-1 ring-inset ring-line">
+                                Divisi: {divisionLabel(mod.division)}
+                              </span>
+                            ) : null}
                           </div>
                           {mod.description ? (
                             <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted">{mod.description}</p>

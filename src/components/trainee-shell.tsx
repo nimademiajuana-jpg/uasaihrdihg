@@ -33,9 +33,20 @@ export function TraineeShell({ user, children }: { user: OpsSessionUser; childre
               className="group flex items-center gap-2.5 rounded-full py-1 pl-1 pr-1 transition-colors sm:gap-3 sm:pr-2"
               aria-label="Buka profil saya"
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand text-white transition-colors group-hover:bg-brand-dark sm:h-[42px] sm:w-[42px]">
-                <UserRound className="h-[22px] w-[22px]" strokeWidth={2.1} />
-              </span>
+              {user.photoUrl ? (
+                <span className="flex h-10 w-10 shrink-0 overflow-hidden rounded-full border-2 border-brand bg-cream transition-colors group-hover:border-brand-dark sm:h-[42px] sm:w-[42px]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={user.photoUrl}
+                    alt={`Foto profil ${user.fullName}`}
+                    className="h-full w-full object-cover"
+                  />
+                </span>
+              ) : (
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-white transition-colors group-hover:bg-brand-dark sm:h-[42px] sm:w-[42px]">
+                  <UserRound className="h-[22px] w-[22px]" strokeWidth={2.1} />
+                </span>
+              )}
               <span className="hidden text-left leading-tight sm:block">
                 <span className="block max-w-[180px] truncate text-sm font-semibold text-slateink">{user.fullName}</span>
                 <span className="block text-[11px] text-[#7b7f85]">{roleLabel}</span>

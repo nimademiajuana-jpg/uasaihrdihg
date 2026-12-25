@@ -20,7 +20,7 @@ export default async function HrModulesPage() {
       <PageHeader
         eyebrow="Konten Learning Journey"
         title={canEdit ? "Master Modul" : "Master Modul (Hanya Baca)"}
-        description={`Kelola struktur checklist Learning Journey di ${user.property.hotel_name}: modul onboarding umum untuk seluruh trainee dan modul kompetensi untuk 8 departemen.`}
+        description={`Kelola struktur checklist Learning Journey di ${user.property.hotel_name}: modul onboarding umum untuk seluruh trainee dan modul kompetensi untuk 8 departemen, lengkap dengan pengelompokan divisi/bagian.`}
         actions={
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
             <span className="rounded-full bg-white px-3 py-1.5 text-navy ring-1 ring-inset ring-line">

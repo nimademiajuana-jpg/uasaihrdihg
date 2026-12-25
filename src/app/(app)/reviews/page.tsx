@@ -117,7 +117,7 @@ export default async function ReviewsPage({
                     )}
                   >
                     <div className="flex items-start gap-2.5">
-                      <InitialsAvatar name={trainee.fullName} size="sm" />
+                      <InitialsAvatar name={trainee.fullName} photoUrl={trainee.photoUrl} size="sm" />
                       <div className="min-w-0 flex-1">
                         <p className={cn("truncate text-sm font-bold", active ? "text-ihg" : "text-navy")}>
                           {trainee.fullName}
@@ -175,6 +175,7 @@ export default async function ReviewsPage({
                 username: overview.trainee.username,
                 department: overview.trainee.department,
                 cohort: overview.trainee.cohort,
+                photoUrl: overview.trainee.photoUrl,
               }}
               initialItems={overview.items}
               confirmation={overview.latestConfirmation}

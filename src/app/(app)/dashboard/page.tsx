@@ -108,7 +108,7 @@ async function DutyManagerDashboard({ user }: { user: OpsSessionUser }) {
             {trainees.map((trainee) => (
               <li key={trainee.id} className="flex flex-col gap-4 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex min-w-0 items-start gap-3.5">
-                  <InitialsAvatar name={trainee.fullName} />
+                  <InitialsAvatar name={trainee.fullName} photoUrl={trainee.photoUrl} />
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-sm font-bold text-navy">{trainee.fullName}</p>
@@ -313,7 +313,7 @@ async function LeadershipDashboard({ user }: { user: OpsSessionUser }) {
             {highPriority.map((trainee) => (
               <li key={trainee.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-3.5">
-                  <InitialsAvatar name={trainee.fullName} />
+                  <InitialsAvatar name={trainee.fullName} photoUrl={trainee.photoUrl} />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold text-navy">{trainee.fullName}</p>
                     <p className="mt-0.5 text-[11px] text-muted">
@@ -379,7 +379,7 @@ async function LeadershipDashboard({ user }: { user: OpsSessionUser }) {
                   <tr key={trainee.id}>
                     <td>
                       <div className="flex items-center gap-3">
-                        <InitialsAvatar name={trainee.fullName} size="sm" />
+                        <InitialsAvatar name={trainee.fullName} photoUrl={trainee.photoUrl} size="sm" />
                         <div className="min-w-0">
                           <p className="whitespace-nowrap text-sm font-semibold text-navy">{trainee.fullName}</p>
                           <p className="font-mono text-[11px] text-muted">{trainee.username}</p>

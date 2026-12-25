@@ -46,12 +46,16 @@ CREATE TABLE IF NOT EXISTS modules (
   property_id INTEGER NOT NULL REFERENCES properties(id) ON DELETE CASCADE,
   scope TEXT NOT NULL CHECK (scope IN ('onboarding','department')),
   department TEXT,
+  division TEXT,
   title TEXT NOT NULL,
   description TEXT NOT NULL DEFAULT '',
   order_no INTEGER NOT NULL DEFAULT 0,
   is_active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL
 );
+
+-- Migrasi idempoten untuk database yang sudah berjalan (divisi modul departemen).
+ALTER TABLE modules ADD COLUMN IF NOT EXISTS division TEXT;
 
 CREATE TABLE IF NOT EXISTS submissions (
   id SERIAL PRIMARY KEY,

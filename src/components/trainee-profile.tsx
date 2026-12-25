@@ -1,7 +1,9 @@
 "use client";
 
 import { Camera, Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useRef, useState, type ChangeEvent } from "react";
+import { cn } from "@/lib/format";
 import type { TraineeProfile as TraineeProfileData } from "@/lib/types";
 
 const DATE_LONG = new Intl.DateTimeFormat("id-ID", {
@@ -72,6 +74,7 @@ export function TraineeProfile({
   roleLabel: string;
   departmentLabel: string;
 }) {
+  const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [photo, setPhoto] = useState<string | null>(profile.photoUrl);
@@ -101,6 +104,7 @@ export function TraineeProfile({
         return;
       }
       setPhoto(data.photoUrl ?? dataUrl);
+      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Tidak dapat memproses foto. Coba gambar lain.");
     } finally {
@@ -108,7 +112,16 @@ export function TraineeProfile({
     }
   }
 
-  const rows = [
+  const rows: Array<{ label: string; value: string; highlight?: boolean }> = [
+    ...(profile.hasCertificate
+      ? [
+          {
+            label: "Status",
+            value: "Telah menyelesaikan Learning Journey",
+            highlight: true,
+          },
+        ]
+      : []),
     { label: "Gender", value: profile.gender ?? "—" },
     { label: "Address", value: profile.address ?? "—" },
     { label: "Date of Birth", value: formatLongDate(profile.birthDate) },
@@ -192,7 +205,14 @@ export function TraineeProfile({
                   className="border-b border-dotted border-[#9a9c9e] py-2.5 text-left text-[14px] leading-relaxed text-[#4b5563] sm:text-[15px]"
                 >
                   <dt className="inline">{row.label}: </dt>
-                  <dd className="inline font-medium text-[#3f4650] [overflow-wrap:anywhere]">{row.value}</dd>
+                  <dd
+                    className={cn(
+                      "inline font-medium [overflow-wrap:anywhere]",
+                      row.highlight ? "font-semibold text-forest" : "text-[#3f4650]",
+                    )}
+                  >
+                    {row.value}
+                  </dd>
                 </div>
               ))}
             </dl>

@@ -225,10 +225,12 @@ export function EmptyState({
 
 export function InitialsAvatar({
   name,
+  photoUrl,
   size = "md",
   className,
 }: {
   name: string;
+  photoUrl?: string | null;
   size?: "sm" | "md" | "lg";
   className?: string;
 }) {
@@ -237,6 +239,20 @@ export function InitialsAvatar({
     md: "h-10 w-10 text-xs",
     lg: "h-12 w-12 text-sm",
   }[size];
+  if (photoUrl) {
+    return (
+      <span
+        className={cn(
+          "inline-flex shrink-0 overflow-hidden rounded-full bg-ihg-soft ring-1 ring-inset ring-ihg/10",
+          sizeClass,
+          className,
+        )}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={photoUrl} alt={`Foto ${name}`} className="h-full w-full object-cover" />
+      </span>
+    );
+  }
   return (
     <span
       className={cn(
