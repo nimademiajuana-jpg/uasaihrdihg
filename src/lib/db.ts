@@ -54,7 +54,6 @@ function buildPool(): Pool {
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 15_000,
     allowExitOnIdle: true,
-    keepAlive: true,
   });
   pool.on("error", (error) => {
     console.error("[db] koneksi idle bermasalah:", error.message);
@@ -144,10 +143,28 @@ async function initializeDatabase(): Promise<void> {
   }
 }
 
+// Cek cepat (1 round-trip) apakah skema sudah ada & termigrasi. Jika ya, DDL tidak perlu
+// dijalankan ulang — ini menghemat waktu cold start serverless (sebelumnya SCHEMA_SQL +
+// advisory lock dijalankan di setiap instance baru).
+async function isSchemaReady(): Promise<boolean> {
+  try {
+    await getPool().query("SELECT photo_url FROM users LIMIT 0");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function ensureDatabaseReady(): Promise<void> {
   if (globalForDb.__ihgReady || globalForDb.__ihgInitInProgress) return;
   if (!globalForDb.__ihgReadyPromise) {
-    globalForDb.__ihgReadyPromise = initializeDatabase().catch((error) => {
+    globalForDb.__ihgReadyPromise = (async () => {
+      if (await isSchemaReady()) {
+        globalForDb.__ihgReady = true;
+        return;
+      }
+      await initializeDatabase();
+    })().catch((error) => {
       globalForDb.__ihgReadyPromise = undefined;
       throw error;
     });

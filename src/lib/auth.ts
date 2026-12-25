@@ -2,7 +2,6 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { NextRequest, NextResponse } from "next/server";
-import { cache } from "react";
 import { SESSION_COOKIE, SESSION_TTL_SECONDS } from "./constants";
 import { get } from "./db";
 import {
@@ -53,28 +52,14 @@ export async function getPropertyById(id: number | null | undefined): Promise<Pr
   return (await get<Property>("SELECT * FROM properties WHERE id = ?", id)) ?? null;
 }
 
-// React `cache` men-dedupe pemanggilan per request: layout dan page memakai
-// sesi yang sama tanpa query ulang ke database.
-export const getOpsSession = cache(async (): Promise<OpsSessionUser | null> => {
+export async function getOpsSession(): Promise<OpsSessionUser | null> {
   const store = await cookies();
   const claims = await verifySessionToken(store.get(SESSION_COOKIE)?.value, "ops");
   if (!claims) return null;
   return resolveOpsUser(claims);
-});
+}
 
-interface OpsUserJoinRow {
-  id: number;
-  property_id: number | null;
-  role: string;
-  email: string | null;
-  username: string | null;
-  full_name: string;
-  department: string | null;
-  cohort: string | null;
-  photo_url: string | null;
-  is_anchor_hrd: number;
-  must_change_pin: number;
-  p_id: number;
+interface OpsUserJoinRow extends UserRow {
   p_brand: string;
   p_hotel_name: string;
   p_code: string;
@@ -84,38 +69,34 @@ interface OpsUserJoinRow {
 
 async function resolveOpsUser(claims: SessionClaims): Promise<OpsSessionUser | null> {
   if (!OPS_ROLES.includes(claims.role as Role)) return null;
-  // Satu query JOIN untuk user + properti (sebelumnya dua query berurutan).
-  const row = await get<OpsUserJoinRow>(
-    `SELECT u.id, u.property_id, u.role, u.email, u.username, u.full_name, u.department, u.cohort,
-            u.photo_url, u.is_anchor_hrd, u.must_change_pin,
-            p.id AS p_id, p.brand AS p_brand, p.hotel_name AS p_hotel_name, p.code AS p_code,
+  // Satu query (JOIN users + properties) agar tidak ada dua round-trip berurutan ke database.
+  const user = await get<OpsUserJoinRow>(
+    `SELECT u.*, p.brand AS p_brand, p.hotel_name AS p_hotel_name, p.code AS p_code,
             p.is_active AS p_is_active, p.created_at AS p_created_at
      FROM users u
      JOIN properties p ON p.id = u.property_id
-     WHERE u.id = ? AND u.is_active = 1
-       AND u.role IN ('hrd','gm','duty_manager','trainee')`,
+     WHERE u.id = ? AND u.is_active = 1 AND u.role IN ('hrd','gm','duty_manager','trainee')`,
     claims.uid,
   );
-  if (!row || !row.username || !row.property_id) return null;
+  if (!user || !user.username || !user.property_id) return null;
   return {
-    id: row.id,
-    propertyId: row.property_id,
-    role: row.role as OpsRole,
-    email: row.email,
-    username: row.username,
-    fullName: row.full_name,
-    department: row.department,
-    cohort: row.cohort,
-    photoUrl: row.photo_url,
-    isAnchorHrd: row.is_anchor_hrd === 1,
-    mustChangePin: row.must_change_pin === 1,
+    id: user.id,
+    propertyId: user.property_id,
+    role: user.role as OpsRole,
+    email: user.email,
+    username: user.username,
+    fullName: user.full_name,
+    department: user.department,
+    cohort: user.cohort,
+    isAnchorHrd: user.is_anchor_hrd === 1,
+    mustChangePin: user.must_change_pin === 1,
     property: {
-      id: row.p_id,
-      brand: row.p_brand,
-      hotel_name: row.p_hotel_name,
-      code: row.p_code,
-      is_active: row.p_is_active,
-      created_at: row.p_created_at,
+      id: user.property_id,
+      brand: user.p_brand,
+      hotel_name: user.p_hotel_name,
+      code: user.p_code,
+      is_active: user.p_is_active,
+      created_at: user.p_created_at,
     },
   };
 }

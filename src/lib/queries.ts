@@ -19,16 +19,14 @@ import type {
   UserRow,
 } from "./types";
 
-interface OverviewTraineeJoinRow {
+interface OverviewTraineeRow {
   id: number;
   property_id: number;
-  username: string | null;
+  username: string;
   full_name: string;
-  department: string | null;
+  department: string;
   cohort: string | null;
-  photo_url: string | null;
   is_active: number;
-  p_id: number;
   p_brand: string;
   p_hotel_name: string;
   p_code: string;
@@ -40,7 +38,6 @@ interface ItemRow {
   module_id: number;
   scope: "onboarding" | "department";
   department: string | null;
-  division: string | null;
   title: string;
   description: string;
   order_no: number;
@@ -97,43 +94,22 @@ export async function getUnconfirmedCount(
   return Number(row?.c ?? 0);
 }
 
-function countUnconfirmed(
-  items: Pick<TraineeModuleItem, "approvalStatus" | "approvedAt" | "autosavedAt">[],
-  confirmedAt: string | null,
-): number {
-  if (!confirmedAt) {
-    return items.filter(
-      (item) =>
-        (item.approvalStatus === "approved" ||
-          item.approvalStatus === "revision" ||
-          item.approvalStatus === "incomplete") &&
-        item.approvedAt !== null,
-    ).length;
-  }
-  return items.filter(
-    (item) =>
-      (item.approvedAt !== null && item.approvedAt > confirmedAt) ||
-      (item.approvalStatus === "submitted" &&
-        item.autosavedAt !== null &&
-        item.autosavedAt > confirmedAt),
-  ).length;
-}
-
 export async function getTraineeOverview(traineeId: number): Promise<TraineeOverview | null> {
-  const trainee = await get<OverviewTraineeJoinRow>(
-    `SELECT u.id, u.property_id, u.username, u.full_name, u.department, u.cohort, u.photo_url, u.is_active,
-            p.id AS p_id, p.brand AS p_brand, p.hotel_name AS p_hotel_name, p.code AS p_code,
+  // Satu query JOIN untuk trainee + properti (mengurangi round-trip ke database).
+  const trainee = await get<OverviewTraineeRow>(
+    `SELECT t.id, t.property_id, t.username, t.full_name, t.department, t.cohort, t.is_active,
+            p.brand AS p_brand, p.hotel_name AS p_hotel_name, p.code AS p_code,
             p.is_active AS p_is_active, p.created_at AS p_created_at
-     FROM users u
-     JOIN properties p ON p.id = u.property_id
-     WHERE u.id = ? AND u.role = 'trainee'`,
+     FROM users t
+     JOIN properties p ON p.id = t.property_id
+     WHERE t.id = ? AND t.role = 'trainee'`,
     traineeId,
   );
   if (!trainee || !trainee.property_id || !trainee.department || !trainee.username) {
     return null;
   }
   const property: Property = {
-    id: trainee.p_id,
+    id: trainee.property_id,
     brand: trainee.p_brand,
     hotel_name: trainee.p_hotel_name,
     code: trainee.p_code,
@@ -141,75 +117,67 @@ export async function getTraineeOverview(traineeId: number): Promise<TraineeOver
     created_at: trainee.p_created_at,
   };
 
-  // Semua query turunan independen — jalankan paralel agar tidak menunggu
-  // round-trip database satu per satu.
-  const [itemRows, latestConfirmationRow, aiSummaryRow, finalDecisionRow, certificateRow] =
-    await Promise.all([
-      all<ItemRow>(
-        `SELECT m.id AS module_id, m.scope, m.department, m.division, m.title, m.description, m.order_no,
-                s.is_checked, s.notes, s.approval_status, s.approval_note,
-                s.approved_by, approver.full_name AS approved_by_name,
-                s.approved_at, s.autosaved_at
-         FROM modules m
-         LEFT JOIN submissions s ON s.module_id = m.id AND s.user_id = ?
-         LEFT JOIN users approver ON approver.id = s.approved_by
-         WHERE m.property_id = ? AND m.is_active = 1
-           AND (m.scope = 'onboarding' OR (m.scope = 'department' AND m.department = ?))
-         ORDER BY CASE m.scope WHEN 'onboarding' THEN 0 ELSE 1 END, m.order_no, m.id`,
-        traineeId,
-        trainee.property_id,
-        trainee.department,
-      ),
-      get<JourneyConfirmation & { confirmer_name: string | null }>(
-        `SELECT jc.*, u.full_name AS confirmer_name
-         FROM journey_confirmations jc
-         LEFT JOIN users u ON u.id = jc.confirmed_by
-         WHERE jc.trainee_id = ?
-         ORDER BY jc.confirmed_at DESC, jc.id DESC
-         LIMIT 1`,
-        traineeId,
-      ),
-      get<AiSummaryRow>(
-        `SELECT ai.*, u.full_name AS override_by_name
-         FROM ai_summaries ai
-         LEFT JOIN users u ON u.id = ai.override_by
-         WHERE ai.trainee_id = ?`,
-        traineeId,
-      ),
-      get<FinalDecision>(
-        `SELECT fd.*, hrd.full_name AS hrd_name, gm.full_name AS gm_name
-         FROM final_decisions fd
-         LEFT JOIN users hrd ON hrd.id = fd.hrd_approved_by
-         LEFT JOIN users gm ON gm.id = fd.gm_approved_by
-         WHERE fd.trainee_id = ?`,
-        traineeId,
-      ),
-      get<CertificateRecord>(
-        `SELECT c.id, c.property_id, c.trainee_id, c.template_id, c.certificate_number, c.issued_at,
-                t.full_name AS trainee_name, t.department AS trainee_department, t.cohort AS trainee_cohort,
-                ct.hotel_name, ct.accent_color, ct.logo_url, ct.signatory_hr_name, ct.signatory_gm_name,
-                ct.certificate_prefix, p.brand, p.code AS property_code
-         FROM certificates c
-         JOIN users t ON t.id = c.trainee_id
-         JOIN certificate_templates ct ON ct.id = c.template_id
-         JOIN properties p ON p.id = c.property_id
-         WHERE c.trainee_id = ?
-         ORDER BY c.issued_at DESC, c.id DESC
-         LIMIT 1`,
-        traineeId,
-      ),
-    ]);
-
-  const latestConfirmation = latestConfirmationRow ?? null;
-  const aiSummary = aiSummaryRow ?? null;
-  const finalDecision = finalDecisionRow ?? null;
-  const certificate = certificateRow ?? null;
+  // Query yang saling independen dijalankan paralel (bukan berurutan) agar halaman cepat tampil.
+  const [itemRows, latestConfirmationRow, aiSummaryRow, finalDecisionRow, certificateRow] = await Promise.all([
+    all<ItemRow>(
+      `SELECT m.id AS module_id, m.scope, m.department, m.title, m.description, m.order_no,
+              s.is_checked, s.notes, s.approval_status, s.approval_note,
+              s.approved_by, approver.full_name AS approved_by_name,
+              s.approved_at, s.autosaved_at
+       FROM modules m
+       LEFT JOIN submissions s ON s.module_id = m.id AND s.user_id = ?
+       LEFT JOIN users approver ON approver.id = s.approved_by
+       WHERE m.property_id = ? AND m.is_active = 1
+         AND (m.scope = 'onboarding' OR (m.scope = 'department' AND m.department = ?))
+       ORDER BY CASE m.scope WHEN 'onboarding' THEN 0 ELSE 1 END, m.order_no, m.id`,
+      traineeId,
+      trainee.property_id,
+      trainee.department,
+    ),
+    get<JourneyConfirmation & { confirmer_name: string | null }>(
+      `SELECT jc.*, u.full_name AS confirmer_name
+       FROM journey_confirmations jc
+       LEFT JOIN users u ON u.id = jc.confirmed_by
+       WHERE jc.trainee_id = ?
+       ORDER BY jc.confirmed_at DESC, jc.id DESC
+       LIMIT 1`,
+      traineeId,
+    ),
+    get<AiSummaryRow>(
+      `SELECT ai.*, u.full_name AS override_by_name
+       FROM ai_summaries ai
+       LEFT JOIN users u ON u.id = ai.override_by
+       WHERE ai.trainee_id = ?`,
+      traineeId,
+    ),
+    get<FinalDecision>(
+      `SELECT fd.*, hrd.full_name AS hrd_name, gm.full_name AS gm_name
+       FROM final_decisions fd
+       LEFT JOIN users hrd ON hrd.id = fd.hrd_approved_by
+       LEFT JOIN users gm ON gm.id = fd.gm_approved_by
+       WHERE fd.trainee_id = ?`,
+      traineeId,
+    ),
+    get<CertificateRecord>(
+      `SELECT c.id, c.property_id, c.trainee_id, c.template_id, c.certificate_number, c.issued_at,
+              t.full_name AS trainee_name, t.department AS trainee_department, t.cohort AS trainee_cohort,
+              ct.hotel_name, ct.accent_color, ct.logo_url, ct.signatory_hr_name, ct.signatory_gm_name,
+              ct.certificate_prefix, p.brand, p.code AS property_code
+       FROM certificates c
+       JOIN users t ON t.id = c.trainee_id
+       JOIN certificate_templates ct ON ct.id = c.template_id
+       JOIN properties p ON p.id = c.property_id
+       WHERE c.trainee_id = ?
+       ORDER BY c.issued_at DESC, c.id DESC
+       LIMIT 1`,
+      traineeId,
+    ),
+  ]);
 
   const items: TraineeModuleItem[] = itemRows.map((row) => ({
     moduleId: row.module_id,
     scope: row.scope,
     department: row.department,
-    division: row.division,
     title: row.title,
     description: row.description,
     orderNo: row.order_no,
@@ -249,8 +217,26 @@ export async function getTraineeOverview(traineeId: number): Promise<TraineeOver
     },
   };
 
+  const latestConfirmation = latestConfirmationRow ?? null;
+  const aiSummary = aiSummaryRow ?? null;
+  const finalDecision = finalDecisionRow ?? null;
+  const certificate = certificateRow ?? null;
+
+  // Hitung jumlah perubahan belum dikonfirmasi langsung dari daftar item (tanpa query tambahan).
   const confirmedAt = latestConfirmation?.confirmed_at ?? null;
-  const unconfirmedCount = countUnconfirmed(items, confirmedAt);
+  const unconfirmedCount = confirmedAt
+    ? items.filter(
+        (item) =>
+          (item.approvedAt !== null && item.approvedAt > confirmedAt) ||
+          (item.approvalStatus === "submitted" && item.autosavedAt !== null && item.autosavedAt > confirmedAt),
+      ).length
+    : items.filter(
+        (item) =>
+          (item.approvalStatus === "approved" ||
+            item.approvalStatus === "revision" ||
+            item.approvalStatus === "incomplete") &&
+          item.approvedAt !== null,
+      ).length;
 
   let aiStale = false;
   if (aiSummary) {
@@ -277,7 +263,6 @@ export async function getTraineeOverview(traineeId: number): Promise<TraineeOver
       fullName: trainee.full_name,
       department: trainee.department,
       cohort: trainee.cohort,
-      photoUrl: trainee.photo_url,
       isActive: trainee.is_active === 1,
     },
     property,
@@ -307,15 +292,13 @@ interface TraineeProfileRow {
   training_end_date: string | null;
   photo_url: string | null;
   hotel_name: string;
-  has_certificate: number;
 }
 
 export async function getTraineeProfile(traineeId: number): Promise<TraineeProfile | null> {
   const row = await get<TraineeProfileRow>(
     `SELECT u.full_name, u.username, u.email, u.department, u.cohort,
             u.gender, u.address, u.birth_date, u.training_start_date, u.training_end_date, u.photo_url,
-            p.hotel_name,
-            CASE WHEN EXISTS (SELECT 1 FROM certificates c WHERE c.trainee_id = u.id) THEN 1 ELSE 0 END AS has_certificate
+            p.hotel_name
      FROM users u
      JOIN properties p ON p.id = u.property_id
      WHERE u.id = ? AND u.role = 'trainee' AND u.is_active = 1`,
@@ -335,7 +318,6 @@ export async function getTraineeProfile(traineeId: number): Promise<TraineeProfi
     trainingEndDate: row.training_end_date,
     photoUrl: row.photo_url,
     hotelName: row.hotel_name,
-    hasCertificate: row.has_certificate === 1,
   };
 }
 
@@ -346,7 +328,6 @@ export function toTraineeSummary(overview: TraineeOverview): TraineeSummary {
     username: overview.trainee.username,
     department: overview.trainee.department,
     cohort: overview.trainee.cohort,
-    photoUrl: overview.trainee.photoUrl,
     total: overview.counts.total,
     filled: overview.counts.filled,
     approved: overview.counts.approved,
@@ -367,205 +348,26 @@ export function toTraineeSummary(overview: TraineeOverview): TraineeSummary {
   };
 }
 
-interface BulkTraineeRow {
-  id: number;
-  property_id: number;
-  username: string | null;
-  full_name: string;
-  department: string | null;
-  cohort: string | null;
-  photo_url: string | null;
-  is_active: number;
-}
-
-interface BulkModuleRow {
-  id: number;
-  scope: "onboarding" | "department";
-  department: string | null;
-}
-
-interface BulkSubmissionRow {
-  user_id: number;
-  module_id: number;
-  is_checked: number;
-  approval_status: ApprovalStatus;
-  approved_at: string | null;
-  autosaved_at: string | null;
-}
-
 export async function getTraineesByProperty(
   propertyId: number,
   department?: string | null,
 ): Promise<TraineeSummary[]> {
-  // Hindari N+1: ambil semua data properti sekali, lalu rakit ringkasan di memori.
-  const trainees = department
-    ? await all<BulkTraineeRow>(
-        `SELECT id, property_id, username, full_name, department, cohort, photo_url, is_active
-         FROM users
-         WHERE property_id = ? AND role = 'trainee' AND is_active = 1 AND department = ?
-         ORDER BY full_name`,
+  const rows = department
+    ? await all<{ id: number }>(
+        "SELECT id FROM users WHERE property_id = ? AND role = 'trainee' AND is_active = 1 AND department = ? ORDER BY full_name",
         propertyId,
         department,
       )
-    : await all<BulkTraineeRow>(
-        `SELECT id, property_id, username, full_name, department, cohort, photo_url, is_active
-         FROM users
-         WHERE property_id = ? AND role = 'trainee' AND is_active = 1
-         ORDER BY full_name`,
+    : await all<{ id: number }>(
+        "SELECT id FROM users WHERE property_id = ? AND role = 'trainee' AND is_active = 1 ORDER BY full_name",
         propertyId,
       );
 
-  if (trainees.length === 0) return [];
-
-  const [modules, submissions, confirmations, aiSummaries, decisions, certificates] =
-    await Promise.all([
-      all<BulkModuleRow>(
-        "SELECT id, scope, department FROM modules WHERE property_id = ? AND is_active = 1",
-        propertyId,
-      ),
-      all<BulkSubmissionRow>(
-        `SELECT s.user_id, s.module_id, s.is_checked, s.approval_status, s.approved_at, s.autosaved_at
-         FROM submissions s
-         JOIN users u ON u.id = s.user_id
-         JOIN modules m ON m.id = s.module_id
-         WHERE u.property_id = ? AND u.role = 'trainee' AND u.is_active = 1
-           AND m.property_id = ? AND m.is_active = 1`,
-        propertyId,
-        propertyId,
-      ),
-      all<JourneyConfirmation & { confirmer_name: string | null }>(
-        `SELECT jc.*, u.full_name AS confirmer_name
-         FROM journey_confirmations jc
-         LEFT JOIN users u ON u.id = jc.confirmed_by
-         WHERE jc.property_id = ?
-         ORDER BY jc.confirmed_at DESC, jc.id DESC`,
-        propertyId,
-      ),
-      all<AiSummaryRow>(
-        "SELECT * FROM ai_summaries WHERE property_id = ?",
-        propertyId,
-      ),
-      all<FinalDecision>(
-        "SELECT * FROM final_decisions WHERE property_id = ?",
-        propertyId,
-      ),
-      all<Pick<CertificateRecord, "id" | "trainee_id" | "issued_at">>(
-        `SELECT id, trainee_id, issued_at FROM certificates
-         WHERE property_id = ?
-         ORDER BY issued_at DESC, id DESC`,
-        propertyId,
-      ),
-    ]);
-
-  const traineeIds = new Set(trainees.map((t) => t.id));
-  const moduleById = new Map(modules.map((m) => [m.id, m]));
-
-  const submissionsByUser = new Map<number, BulkSubmissionRow[]>();
-  for (const row of submissions) {
-    if (!traineeIds.has(row.user_id)) continue;
-    const list = submissionsByUser.get(row.user_id);
-    if (list) list.push(row);
-    else submissionsByUser.set(row.user_id, [row]);
-  }
-
-  const latestConfirmationByTrainee = new Map<number, JourneyConfirmation>();
-  for (const confirmation of confirmations) {
-    if (!latestConfirmationByTrainee.has(confirmation.trainee_id)) {
-      latestConfirmationByTrainee.set(confirmation.trainee_id, confirmation);
-    }
-  }
-
-  const aiByTrainee = new Map(aiSummaries.map((ai) => [ai.trainee_id, ai]));
-  const decisionByTrainee = new Map(decisions.map((decision) => [decision.trainee_id, decision]));
-
-  const certificateByTrainee = new Map<number, Pick<CertificateRecord, "id" | "trainee_id" | "issued_at">>();
-  for (const certificate of certificates) {
-    if (!certificateByTrainee.has(certificate.trainee_id)) {
-      certificateByTrainee.set(certificate.trainee_id, certificate);
-    }
-  }
-
-  const applicableModulesByDepartment = new Map<string, BulkModuleRow[]>();
-  const modulesForDepartment = (dept: string): BulkModuleRow[] => {
-    const cached = applicableModulesByDepartment.get(dept);
-    if (cached) return cached;
-    const list = modules.filter(
-      (m) => m.scope === "onboarding" || (m.scope === "department" && m.department === dept),
-    );
-    applicableModulesByDepartment.set(dept, list);
-    return list;
-  };
-
+  // Ambil overview semua trainee secara paralel (sebelumnya berurutan / N+1).
+  const overviews = await Promise.all(rows.map((row) => getTraineeOverview(row.id)));
   const summaries: TraineeSummary[] = [];
-  for (const trainee of trainees) {
-    if (!trainee.username || !trainee.department) continue;
-    const applicableModules = modulesForDepartment(trainee.department);
-    const applicableIds = new Set(applicableModules.map((m) => m.id));
-    const rows = (submissionsByUser.get(trainee.id) ?? []).filter(
-      (row) => applicableIds.has(row.module_id) && moduleById.has(row.module_id),
-    );
-
-    let filled = 0;
-    let approved = 0;
-    let revision = 0;
-    let incomplete = 0;
-    let pending = 0;
-    for (const row of rows) {
-      if (row.is_checked === 1) filled += 1;
-      if (row.approval_status === "approved") approved += 1;
-      else if (row.approval_status === "revision") revision += 1;
-      else if (row.approval_status === "incomplete") incomplete += 1;
-      else if (row.approval_status === "submitted") pending += 1;
-    }
-
-    const confirmation = latestConfirmationByTrainee.get(trainee.id) ?? null;
-    const confirmedAt = confirmation?.confirmed_at ?? null;
-    let unconfirmedCount = 0;
-    if (!confirmedAt) {
-      unconfirmedCount = rows.filter(
-        (row) =>
-          (row.approval_status === "approved" ||
-            row.approval_status === "revision" ||
-            row.approval_status === "incomplete") &&
-          row.approved_at !== null,
-      ).length;
-    } else {
-      unconfirmedCount = rows.filter(
-        (row) =>
-          (row.approved_at !== null && row.approved_at > confirmedAt) ||
-          (row.approval_status === "submitted" &&
-            row.autosaved_at !== null &&
-            row.autosaved_at > confirmedAt),
-      ).length;
-    }
-
-    const ai = aiByTrainee.get(trainee.id);
-    const decision = decisionByTrainee.get(trainee.id);
-    const certificate = certificateByTrainee.get(trainee.id);
-
-    summaries.push({
-      id: trainee.id,
-      fullName: trainee.full_name,
-      username: trainee.username,
-      department: trainee.department,
-      cohort: trainee.cohort,
-      photoUrl: trainee.photo_url,
-      total: applicableModules.length,
-      filled,
-      approved,
-      revision,
-      incomplete,
-      pending,
-      confirmationAt: confirmedAt,
-      confirmationIsPartial: confirmation ? confirmation.is_partial === 1 : null,
-      hrdVerifiedAt: decision?.hrd_approved_at ?? null,
-      gmApprovedAt: decision?.gm_approved_at ?? null,
-      decision: decision?.decision ?? null,
-      certificateId: certificate?.id ?? null,
-      aiScore: ai?.readiness_score ?? null,
-      aiAction: (ai?.recommended_action as RecommendedAction | undefined) ?? null,
-      unconfirmedCount,
-    });
+  for (const overview of overviews) {
+    if (overview) summaries.push(toTraineeSummary(overview));
   }
   return summaries;
 }
