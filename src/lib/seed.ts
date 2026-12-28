@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import { logAudit } from "./audit";
 import { DEMO_PIN, DEPARTMENT_SLUGS } from "./constants";
 import { get, resetDatabase, run, transaction } from "./db";
-import type { EvidenceRef, RecommendedAction } from "./types";
+import type { EvidenceRef } from "./types";
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -359,10 +359,9 @@ function evidenceFromLog(
 interface SeedAiInput {
   propertyId: number;
   traineeId: number;
-  score: number;
+  masteryPercent: number;
   strengths: string[];
   gaps: string[];
-  action: RecommendedAction;
   summaryText: string;
   evidence: EvidenceRef[];
   model: string;
@@ -372,10 +371,9 @@ interface SeedAiInput {
 
 async function insertAiSummary(input: SeedAiInput): Promise<void> {
   const core = {
-    readiness_score: input.score,
+    readiness_score: input.masteryPercent,
     strengths: input.strengths,
     gaps: input.gaps,
-    recommended_action: input.action,
     summary_text: input.summaryText,
     evidence_refs: input.evidence,
   };
@@ -384,13 +382,12 @@ async function insertAiSummary(input: SeedAiInput): Promise<void> {
        (property_id, trainee_id, readiness_score, strengths_json, gaps_json, recommended_action,
         evidence_refs_json, summary_text, original_json, override_notes, override_by, is_overridden,
         model, generated_by, updated_by, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', NULL, 0, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, '', NULL, 0, ?, ?, ?, ?)`,
     input.propertyId,
     input.traineeId,
-    input.score,
+    input.masteryPercent,
     JSON.stringify(input.strengths),
     JSON.stringify(input.gaps),
-    input.action,
     JSON.stringify(input.evidence),
     input.summaryText,
     JSON.stringify(core),
@@ -585,37 +582,37 @@ async function seed(): Promise<void> {
     );
     const aiAt = at(10, 20);
     const strengths = [
-      `Kelengkapan pengisian checklist mencapai 100% (${totalItems}/${totalItems} item terisi).`,
-      `Seluruh ${totalItems} item telah disetujui HRD.`,
-      "Tidak ada catatan revisi dalam riwayat tinjauan.",
-      "Trainee mengisi catatan reflektif pada seluruh item checklist.",
+      "Onboarding Umum: Orientasi Budaya & Values IHG; Kebijakan HR, Kode Etik & Tata Tertib; Keselamatan, Kesehatan Kerja & Keamanan; Standar Layanan Tamu & Kebersihan; Penggunaan Sistem Internal & Perlindungan Data Tamu; Tur Properti & Pengenalan Fasilitas",
+      "GSE: Standar Check-in & Check-out; Standar Check-out & Late Check-out; Prosedur Check-in Grup & Korporat; Opera PMS: Alur Dasar",
+      "TO: Operator Telepon & Etika Komunikasi; Penanganan Permintaan Tamu via Telepon; Sistem PABX & Pengalihan Panggilan",
+      "Bellmaid/Bellman: Layanan Bagasi & Penyimpanan Barang Tamu; Pengantaran Tamu & Fasilitas Kamar; Standar Grooming & Etika Bellman",
+      "GSO: Penanganan Keluhan Tamu; Koordinasi VIP & Tamu Khusus; Komunikasi Antar-departemen & Log Harian",
+      "LA: Standar Layanan Lobby & Concierge; Informasi Fasilitas Hotel & Area Sekitar",
+      "Reservasi: Manajemen Reservasi & Kamar; Prosedur Pembatalan & Perubahan Reservasi",
     ];
-    const gaps = [
-      "Tidak ditemukan gap administratif signifikan; kualitas catatan belajar dan observasi lapangan tetap perlu diverifikasi.",
-    ];
+    const gaps: string[] = [];
     const summaryText =
-      `Trainee mengisi ${totalItems} dari ${totalItems} item (100%), dengan ${totalItems} item disetujui HRD (100%). Paket telah dikonfirmasi lengkap oleh HRD tanpa catatan revisi. Readiness score berbasis aturan adalah 96/100 dengan rekomendasi Lanjut Kontrak. Rekomendasi ini bersifat pendamping; keputusan akhir tetap berada pada HRD dan GM.`;
+      `Berdasarkan ${totalItems} item checklist, ${totalItems} item (100%) telah dicentang dan disetujui HRD. Penguasaan mencakup Onboarding Umum, GSE, TO, Bellmaid/Bellman, GSO, LA, dan Reservasi. Catatan training pada item yang dikuasai antara lain “Memahami alur dan contoh penerapan di area kerja.”; “Materi dipelajari dan diskusi dengan supervisor selesai.”. Tidak ada item yang belum dikuasai.`;
     const foSeed = DEPARTMENT_MODULES.FO;
     const lastFoModule = foSeed[foSeed.length - 1];
     const prevFoModule = foSeed[foSeed.length - 2];
     await insertAiSummary({
       propertyId: propNusaDua,
       traineeId: alya,
-      score: 96,
+      masteryPercent: 100,
       strengths,
       gaps,
-      action: "Lanjut Kontrak",
       summaryText,
       evidence: [
         evidenceFromLog(confirmLog, "journey.confirmed", `Konfirmasi paket ${totalItems}/${totalItems} item (lengkap)`, confirmAt),
         evidenceFromLog(lastReviewLogId, "submission.reviewed", `Tinjauan "${lastFoModule.title}" (approved)`, lastReviewedAt),
         evidenceFromLog(prevReviewLogId, "submission.reviewed", `Tinjauan "${prevFoModule.title}" (approved)`, prevReviewedAt),
       ],
-      model: "rule-based-v1",
+      model: "rule-based-v2",
       generatedBy: hrdNusaDua,
       updatedAt: aiAt,
     });
-    await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "ai.generated", targetType: "ai_summary", targetId: alya, metadata: { readiness_score: 96, recommended_action: "Lanjut Kontrak", model: "rule-based-v1", evidence_count: 3 }, createdAt: aiAt });
+    await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "ai.generated", targetType: "ai_summary", targetId: alya, metadata: { mastery_percent: 100, mastered_count: totalItems, unmastered_count: 0, model: "rule-based-v2", evidence_count: 3 }, createdAt: aiAt });
     const hrdAt = at(9, 0);
     await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "evaluation.hrd_verified", targetType: "final_decision", targetId: alya, metadata: { trainee_id: alya }, createdAt: hrdAt });
     const gmAt = at(7, 0);
@@ -723,36 +720,33 @@ async function seed(): Promise<void> {
     const confirmLog = await confirmPackage({ propertyId: propNusaDua, traineeId: citra, department: "F&B Service", dmId: hrdNusaDua, filled: 7, approved: 7, total: 10, partial: true, note: confirmNote, confirmedAt: confirmAt });
     const aiAt = at(2, 12);
     const strengths = [
-      "Kelengkapan pengisian checklist mencapai 70% (7/10 item terisi).",
-      "Sebanyak 7 dari 10 item telah disetujui HRD (70%).",
-      "Trainee mengisi catatan reflektif pada 10 item checklist.",
+      "Onboarding Umum: Orientasi Budaya & Values IHG; Kebijakan HR, Kode Etik & Tata Tertib; Keselamatan, Kesehatan Kerja & Keamanan; Standar Layanan Tamu & Kebersihan; Penggunaan Sistem Internal & Perlindungan Data Tamu",
+      "Restaurant: Standar Penyambutan & Table Setting; Pengetahuan Menu & Upselling",
     ];
     const gaps = [
-      "Paket dikirim secara parsial: 7/10 item disetujui dan 3 item belum terisi.",
-      "2 item ditandai Belum Lengkap: Tur Properti dan Alur Billing & Kasir.",
-      "1 item masih berstatus Perlu Revisi: Penanganan Keluhan di Restoran.",
-      "Kesiapan keseluruhan berada di bawah ambang 60 sehingga perlu rencana perbaikan terarah.",
+      "Tur Properti & Pengenalan Fasilitas (Onboarding Umum) — Belum lengkap — Catatan training: Belum sempat mengikuti tur properti lengkap karena jadwal shift. · Catatan HRD: Belum menyelesaikan modul Tur Properti & Pengenalan Fasilitas.",
+      "Penanganan Keluhan di Restoran (Restaurant) — Perlu revisi — Catatan training: Sudah mendampingi supervisor menangani satu keluhan rasa hidangan. · Catatan HRD: Perlu memperdalam pengetahuan menu dan prosedur kompensasi sebelum disetujui.",
+      "Alur Billing & Kasir (Cashier) — Belum lengkap — Catatan training: Belum mendapatkan akses praktik kasir di akhir masa probation. · Catatan HRD: Belum menyelesaikan modul Alur Billing & Kasir.",
     ];
     await insertAiSummary({
       propertyId: propNusaDua,
       traineeId: citra,
-      score: 56,
+      masteryPercent: 70,
       strengths,
       gaps,
-      action: "Perpanjang Probation",
       summaryText:
-        "Trainee mengisi 7 dari 10 item (70%), dengan 7 item disetujui HRD (70%). Paket dikonfirmasi secara parsial dengan 1 item revisi dan 2 item belum lengkap. Readiness score berbasis aturan adalah 56/100 dengan rekomendasi Perpanjang Probation. Rekomendasi ini bersifat pendamping; keputusan akhir tetap berada pada HRD dan GM.",
+        "Berdasarkan 10 item checklist, 7 item (70%) telah dicentang dan disetujui HRD. Penguasaan mencakup Onboarding Umum dan Restaurant. Catatan training pada item yang dikuasai antara lain “Memahami alur dan contoh penerapan di area kerja.”; “Materi dipelajari dan diskusi dengan supervisor selesai.”. 3 item belum dikuasai (2 belum lengkap, 1 perlu revisi).",
       evidence: [
         evidenceFromLog(confirmLog, "journey.confirmed", "Konfirmasi paket 7/10 item (parsial)", confirmAt),
         evidenceFromLog(confirmLog - 1, "submission.reviewed", "Tinjauan \"Alur Billing & Kasir\" (incomplete) — Belum menyelesaikan modul Alur Billing & Kasir.", inc2At),
         evidenceFromLog(confirmLog - 2, "submission.reviewed", "Tinjauan \"Penanganan Keluhan di Restoran\" (revision) — Perlu memperdalam pengetahuan menu dan prosedur kompensasi sebelum disetujui.", revAt),
         evidenceFromLog(confirmLog - 3, "submission.reviewed", "Tinjauan \"Pengetahuan Menu & Upselling\" (approved)", addMs(at(4, 0), 6 * 5 * MINUTE)),
       ],
-      model: "rule-based-v1",
+      model: "rule-based-v2",
       generatedBy: hrdNusaDua,
       updatedAt: aiAt,
     });
-    await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "ai.generated", targetType: "ai_summary", targetId: citra, metadata: { readiness_score: 56, recommended_action: "Perpanjang Probation", model: "rule-based-v1", evidence_count: 4 }, createdAt: aiAt });
+    await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "ai.generated", targetType: "ai_summary", targetId: citra, metadata: { mastery_percent: 70, mastered_count: 7, unmastered_count: 3, model: "rule-based-v2", evidence_count: 4 }, createdAt: aiAt });
   }
 
   // ============================================================
@@ -845,35 +839,37 @@ async function seed(): Promise<void> {
     const confirmLog = await confirmPackage({ propertyId: propNusaDua, traineeId: komang, department: "FO", dmId: hrdNusaDua, filled: filledCount, approved: approvedCount, total: totalItems, partial: true, note: confirmNote, confirmedAt: confirmAt });
     const aiAt = at(3, 0);
     const strengths = [
-      `Kelengkapan pengisian checklist mencapai 91% (${filledCount}/${totalItems} item terisi).`,
-      `Sebanyak ${approvedCount} dari ${totalItems} item telah disetujui HRD (87%).`,
-      `Trainee mengisi catatan reflektif pada ${filledCount} item checklist.`,
+      "Onboarding Umum: Orientasi Budaya & Values IHG; Kebijakan HR, Kode Etik & Tata Tertib; Keselamatan, Kesehatan Kerja & Keamanan; Standar Layanan Tamu & Kebersihan; Penggunaan Sistem Internal & Perlindungan Data Tamu",
+      "GSE: Standar Check-in & Check-out; Standar Check-out & Late Check-out; Prosedur Check-in Grup & Korporat",
+      "TO: Operator Telepon & Etika Komunikasi; Penanganan Permintaan Tamu via Telepon; Sistem PABX & Pengalihan Panggilan",
+      "Bellmaid/Bellman: Layanan Bagasi & Penyimpanan Barang Tamu; Pengantaran Tamu & Fasilitas Kamar; Standar Grooming & Etika Bellman",
+      "GSO: Penanganan Keluhan Tamu; Koordinasi VIP & Tamu Khusus; Komunikasi Antar-departemen & Log Harian",
+      "LA: Standar Layanan Lobby & Concierge; Informasi Fasilitas Hotel & Area Sekitar",
+      "Reservasi: Manajemen Reservasi & Kamar",
     ];
     const gaps = [
-      `Paket dikirim secara parsial: ${approvedCount}/${totalItems} item disetujui dan ${totalItems - filledCount} item belum terisi.`,
-      "1 item ditandai Belum Lengkap: Tur Properti & Pengenalan Fasilitas.",
-      "1 item masih berstatus Perlu Revisi: Opera PMS: Alur Dasar.",
-      "1 modul divisi Reservasi belum diisi: Prosedur Pembatalan & Perubahan Reservasi.",
+      "Tur Properti & Pengenalan Fasilitas (Onboarding Umum) — Belum lengkap — Catatan training: Tur properti terlewati karena sakit; belum dijadwalkan ulang. · Catatan HRD: Belum menyelesaikan Tur Properti & Pengenalan Fasilitas.",
+      "Opera PMS: Alur Dasar (GSE) — Perlu revisi — Catatan training: Sudah mencoba membuat reservasi dan mengubah status kamar. · Catatan HRD: Perlu latihan tambahan pada alur check-in grup dan kode reservasi korporat.",
+      "Prosedur Pembatalan & Perubahan Reservasi (Reservasi) — Belum diisi",
     ];
     await insertAiSummary({
       propertyId: propNusaDua,
       traineeId: komang,
-      score: 73,
+      masteryPercent: 87,
       strengths,
       gaps,
-      action: "Perpanjang Probation",
       summaryText:
-        `Trainee mengisi ${filledCount} dari ${totalItems} item (91%), dengan ${approvedCount} item disetujui HRD (87%). Paket dikonfirmasi secara parsial dengan 1 item revisi dan 1 item belum lengkap. Readiness score berbasis aturan adalah 73/100 dengan rekomendasi Perpanjang Probation. Rekomendasi ini bersifat pendamping; keputusan akhir tetap berada pada HRD dan GM.`,
+        `Berdasarkan ${totalItems} item checklist, ${approvedCount} item (87%) telah dicentang dan disetujui HRD. Penguasaan mencakup Onboarding Umum, GSE, TO, Bellmaid/Bellman, GSO, LA, dan Reservasi. Catatan training pada item yang dikuasai antara lain “Materi dipelajari dan diskusi dengan supervisor selesai.”; “Paham standar dan dokumen pendukung yang perlu disiapkan.”. 3 item belum dikuasai (1 belum lengkap, 1 perlu revisi, 1 belum diisi).`,
       evidence: [
         evidenceFromLog(confirmLog, "journey.confirmed", `Konfirmasi paket ${approvedCount}/${totalItems} item (parsial)`, confirmAt),
         evidenceFromLog(revLogId, "submission.reviewed", "Tinjauan \"Opera PMS: Alur Dasar\" (revision) — Perlu latihan tambahan pada alur check-in grup dan kode reservasi korporat.", revAt),
         evidenceFromLog(prescreenLogId, "submission.reviewed", "Tinjauan \"Prosedur Check-in Grup & Korporat\" (approved)", prescreenAt),
       ],
-      model: "rule-based-v1",
+      model: "rule-based-v2",
       generatedBy: hrdNusaDua,
       updatedAt: aiAt,
     });
-    await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "ai.generated", targetType: "ai_summary", targetId: komang, metadata: { readiness_score: 73, recommended_action: "Perpanjang Probation", model: "rule-based-v1", evidence_count: 3 }, createdAt: aiAt });
+    await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "ai.generated", targetType: "ai_summary", targetId: komang, metadata: { mastery_percent: 87, mastered_count: approvedCount, unmastered_count: totalItems - approvedCount, model: "rule-based-v2", evidence_count: 3 }, createdAt: aiAt });
     const hrdAt = at(1, 0);
     await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "evaluation.hrd_verified", targetType: "final_decision", targetId: komang, metadata: { trainee_id: komang }, createdAt: hrdAt });
     await run(

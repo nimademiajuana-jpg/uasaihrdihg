@@ -15,16 +15,14 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { ProgressBar, StatusPill } from "@/components/ui";
-import { RECOMMENDED_ACTIONS } from "@/lib/constants";
+import { ProgressBar } from "@/components/ui";
 import { cn, formatDateTime } from "@/lib/format";
-import type { EvidenceRef, RecommendedAction } from "@/lib/types";
+import type { EvidenceRef } from "@/lib/types";
 
 export interface AiSummaryView {
-  readiness_score: number;
-  strengths: string[];
-  gaps: string[];
-  recommended_action: RecommendedAction;
+  mastery_percent: number;
+  mastered: string[];
+  unmastered: string[];
   summary_text: string;
   evidence_refs: EvidenceRef[];
   override_notes: string;
@@ -33,18 +31,6 @@ export interface AiSummaryView {
   model: string;
   updated_at: string;
 }
-
-const ACTION_TONE: Record<string, "success" | "warning" | "danger"> = {
-  "Lanjut Kontrak": "success",
-  "Perpanjang Probation": "warning",
-  "Tidak Dilanjutkan": "danger",
-};
-
-const ACTION_BAR_TONE: Record<string, "green" | "amber" | "red"> = {
-  "Lanjut Kontrak": "green",
-  "Perpanjang Probation": "amber",
-  "Tidak Dilanjutkan": "red",
-};
 
 export function AiSummaryPanel({
   traineeId,
@@ -65,10 +51,8 @@ export function AiSummaryPanel({
   const [generateNotice, setGenerateNotice] = useState<string | null>(null);
 
   const [editing, setEditing] = useState(false);
-  const [scoreInput, setScoreInput] = useState(summary ? String(summary.readiness_score) : "0");
-  const [actionInput, setActionInput] = useState<RecommendedAction>(summary?.recommended_action ?? "Perpanjang Probation");
-  const [strengthsInput, setStrengthsInput] = useState((summary?.strengths ?? []).join("\n"));
-  const [gapsInput, setGapsInput] = useState((summary?.gaps ?? []).join("\n"));
+  const [masteredInput, setMasteredInput] = useState((summary?.mastered ?? []).join("\n"));
+  const [unmasteredInput, setUnmasteredInput] = useState((summary?.unmastered ?? []).join("\n"));
   const [textInput, setTextInput] = useState(summary?.summary_text ?? "");
   const [notesInput, setNotesInput] = useState(summary?.override_notes ?? "");
   const [saving, setSaving] = useState(false);
@@ -76,10 +60,8 @@ export function AiSummaryPanel({
 
   function openOverride() {
     if (!summary) return;
-    setScoreInput(String(summary.readiness_score));
-    setActionInput(summary.recommended_action);
-    setStrengthsInput(summary.strengths.join("\n"));
-    setGapsInput(summary.gaps.join("\n"));
+    setMasteredInput(summary.mastered.join("\n"));
+    setUnmasteredInput(summary.unmastered.join("\n"));
     setTextInput(summary.summary_text);
     setNotesInput(summary.override_notes ?? "");
     setFormError(null);
@@ -108,7 +90,7 @@ export function AiSummaryPanel({
         setGenerateNotice(`Fallback rule-based digunakan. ${data.warning}`);
       } else if (data.usedFallback) {
         setGenerateNotice(
-          "Ringkasan dibuat dengan mesin rule-based lokal (AI_API_KEY belum dikonfigurasi). Hasil tetap tervalidasi dan aman digunakan sebagai bahan pertimbangan.",
+          "Ringkasan dibuat dengan mesin rule-based lokal (AI_API_KEY belum dikonfigurasi). Hasil tetap tervalidasi.",
         );
       } else {
         setGenerateNotice(`Ringkasan AI berhasil dibuat dengan model ${data.model ?? "AI"}.`);
@@ -126,25 +108,20 @@ export function AiSummaryPanel({
     event.preventDefault();
     setFormError(null);
 
-    const score = Number(scoreInput);
-    if (!Number.isInteger(score) || score < 0 || score > 100) {
-      setFormError("Readiness score harus bilangan bulat 0-100.");
-      return;
-    }
-    const strengths = strengthsInput
+    const mastered = masteredInput
       .split("\n")
       .map((line) => line.trim())
       .filter(Boolean);
-    const gaps = gapsInput
+    const unmastered = unmasteredInput
       .split("\n")
       .map((line) => line.trim())
       .filter(Boolean);
-    if (strengths.length === 0 || strengths.length > 8) {
-      setFormError("Strengths wajib berisi 1-8 poin (satu poin per baris).");
+    if (mastered.length > 12 || mastered.some((entry) => entry.length > 500)) {
+      setFormError("Sudah dikuasai maksimal 12 poin dan tiap poin maksimal 500 karakter.");
       return;
     }
-    if (gaps.length === 0 || gaps.length > 8) {
-      setFormError("Gaps wajib berisi 1-8 poin (satu poin per baris).");
+    if (unmastered.length > 12 || unmastered.some((entry) => entry.length > 500)) {
+      setFormError("Belum dikuasai maksimal 12 poin dan tiap poin maksimal 500 karakter.");
       return;
     }
     if (textInput.trim().length < 20 || textInput.trim().length > 2000) {
@@ -163,10 +140,8 @@ export function AiSummaryPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           traineeId,
-          readiness_score: score,
-          recommended_action: actionInput,
-          strengths,
-          gaps,
+          mastered,
+          unmastered,
           summary_text: textInput.trim(),
           override_notes: notesInput.trim(),
         }),
@@ -186,9 +161,6 @@ export function AiSummaryPanel({
     }
   }
 
-  const actionTone = summary ? ACTION_TONE[summary.recommended_action] ?? "neutral" : "neutral";
-  const barTone = summary ? ACTION_BAR_TONE[summary.recommended_action] ?? "ihg" : "ihg";
-
   return (
     <section className="card overflow-hidden">
       <div className="flex items-start gap-3 border-b border-line px-5 py-4">
@@ -205,7 +177,8 @@ export function AiSummaryPanel({
             ) : null}
           </div>
           <p className="mt-0.5 text-xs leading-relaxed text-muted">
-            Ringkasan analitis berbasis bukti audit. Bersifat pendamping — keputusan akhir tetap berada pada HRD &amp; GM.
+            Ringkasan penguasaan dari catatan training dan item yang dicentang serta disetujui HRD. Tidak memberi
+            rekomendasi keputusan.
           </p>
         </div>
       </div>
@@ -235,7 +208,7 @@ export function AiSummaryPanel({
             <p className="text-sm font-semibold text-ink">Belum ada ringkasan AI untuk trainee ini</p>
             <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted">
               {canGenerate
-                ? "Buat ringkasan untuk memperoleh readiness score, kekuatan, kesenjangan, rekomendasi aksi, dan referensi bukti audit."
+                ? "Buat ringkasan penguasaan berdasarkan catatan training dan item yang dicentang serta disetujui HRD."
                 : "Ringkasan AI dapat dibuat setelah paket dikonfirmasi HRD."}
             </p>
             {canEdit ? (
@@ -276,22 +249,20 @@ export function AiSummaryPanel({
               </div>
             ) : null}
 
-            <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
-              <div>
-                <div className="flex items-end justify-between gap-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Readiness Score</p>
-                  <p className="text-2xl font-bold leading-none tracking-tight text-navy">
-                    {summary.readiness_score}
-                    <span className="ml-1 text-xs font-semibold text-muted">/100</span>
-                  </p>
-                </div>
-                <div className="mt-2">
-                  <ProgressBar value={summary.readiness_score} tone={barTone} size="lg" />
-                </div>
+            <div>
+              <div className="flex items-end justify-between gap-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Penguasaan</p>
+                <p className="text-2xl font-bold leading-none tracking-tight text-navy">
+                  {summary.mastery_percent}
+                  <span className="ml-0.5 text-sm font-semibold text-muted">%</span>
+                </p>
               </div>
-              <div className="flex items-center gap-2 sm:flex-col sm:items-end">
-                <StatusPill tone={actionTone}>{summary.recommended_action}</StatusPill>
+              <div className="mt-2">
+                <ProgressBar value={summary.mastery_percent} tone="ihg" size="lg" />
               </div>
+              <p className="mt-1.5 text-[10px] text-muted">
+                Dihitung dari item yang dicentang dan disetujui HRD.
+              </p>
             </div>
 
             <div>
@@ -303,30 +274,42 @@ export function AiSummaryPanel({
               <div className="rounded-xl border border-ihg/15 bg-ihg-soft/50 p-3.5">
                 <p className="flex items-center gap-1.5 text-xs font-bold text-ihg">
                   <CheckCircle2 className="h-4 w-4" strokeWidth={1.9} />
-                  Kekuatan (Strengths)
+                  Sudah dikuasai
                 </p>
-                <ul className="mt-2 space-y-1.5">
-                  {summary.strengths.map((entry, index) => (
-                    <li key={index} className="flex gap-2 text-xs leading-relaxed text-ink">
-                      <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-ihg" />
-                      <span>{entry}</span>
-                    </li>
-                  ))}
-                </ul>
+                {summary.mastered.length === 0 ? (
+                  <p className="mt-2 text-xs leading-relaxed text-muted">
+                    Belum ada item yang dicentang dan disetujui HRD.
+                  </p>
+                ) : (
+                  <ul className="mt-2 space-y-1.5">
+                    {summary.mastered.map((entry, index) => (
+                      <li key={index} className="flex gap-2 text-xs leading-relaxed text-ink">
+                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-ihg" />
+                        <span>{entry}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
               <div className="rounded-xl border border-amber-200/70 bg-amber-50/60 p-3.5">
                 <p className="flex items-center gap-1.5 text-xs font-bold text-amber-800">
                   <CircleAlert className="h-4 w-4" strokeWidth={1.9} />
-                  Kesenjangan (Gaps)
+                  Belum dikuasai
                 </p>
-                <ul className="mt-2 space-y-1.5">
-                  {summary.gaps.map((entry, index) => (
-                    <li key={index} className="flex gap-2 text-xs leading-relaxed text-ink">
-                      <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-500" />
-                      <span>{entry}</span>
-                    </li>
-                  ))}
-                </ul>
+                {summary.unmastered.length === 0 ? (
+                  <p className="mt-2 text-xs leading-relaxed text-muted">
+                    Tidak ada item yang belum dikuasai.
+                  </p>
+                ) : (
+                  <ul className="mt-2 space-y-1.5">
+                    {summary.unmastered.map((entry, index) => (
+                      <li key={index} className="flex gap-2 text-xs leading-relaxed text-ink">
+                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-500" />
+                        <span>{entry}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             </div>
 
@@ -414,78 +397,38 @@ export function AiSummaryPanel({
                 <div>
                   <h3 className="text-sm font-bold text-navy">Override Ringkasan AI</h3>
                   <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
-                    Sesuaikan penilaian berdasarkan pertimbangan profesional HRD/GM. Nilai asli AI tetap tersimpan dan
+                    Sesuaikan ringkasan penguasaan berdasarkan bukti di lapangan. Nilai asli AI tetap tersimpan dan
                     seluruh override tercatat di audit log.
                   </p>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="override-score" className="label">
-                      Readiness Score (0-100)
+                    <label htmlFor="override-mastered" className="label">
+                      Sudah dikuasai (satu poin per baris, maks. 12)
                     </label>
-                    <input
-                      id="override-score"
-                      type="number"
-                      min={0}
-                      max={100}
-                      step={1}
-                      value={scoreInput}
-                      onChange={(event) => setScoreInput(event.target.value)}
+                    <textarea
+                      id="override-mastered"
+                      value={masteredInput}
+                      onChange={(event) => setMasteredInput(event.target.value)}
+                      rows={5}
                       disabled={saving}
-                      className="input"
-                      required
+                      className="textarea text-xs"
+                      placeholder="Onboarding Umum: Orientasi Budaya & Values IHG; …"
                     />
                   </div>
                   <div>
-                    <label htmlFor="override-action" className="label">
-                      Rekomendasi Aksi
-                    </label>
-                    <select
-                      id="override-action"
-                      value={actionInput}
-                      onChange={(event) => setActionInput(event.target.value as RecommendedAction)}
-                      disabled={saving}
-                      className="input"
-                    >
-                      {RECOMMENDED_ACTIONS.map((action) => (
-                        <option key={action} value={action}>
-                          {action}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="override-strengths" className="label">
-                      Strengths (satu poin per baris)
+                    <label htmlFor="override-unmastered" className="label">
+                      Belum dikuasai (satu poin per baris, maks. 12)
                     </label>
                     <textarea
-                      id="override-strengths"
-                      value={strengthsInput}
-                      onChange={(event) => setStrengthsInput(event.target.value)}
-                      rows={4}
+                      id="override-unmastered"
+                      value={unmasteredInput}
+                      onChange={(event) => setUnmasteredInput(event.target.value)}
+                      rows={5}
                       disabled={saving}
                       className="textarea text-xs"
-                      placeholder="Kelengkapan pengisian mencapai 90%…"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="override-gaps" className="label">
-                      Gaps (satu poin per baris)
-                    </label>
-                    <textarea
-                      id="override-gaps"
-                      value={gapsInput}
-                      onChange={(event) => setGapsInput(event.target.value)}
-                      rows={4}
-                      disabled={saving}
-                      className="textarea text-xs"
-                      placeholder="1 item masih perlu revisi…"
-                      required
+                      placeholder="Nama item (Area) — status — catatan training…"
                     />
                   </div>
                 </div>

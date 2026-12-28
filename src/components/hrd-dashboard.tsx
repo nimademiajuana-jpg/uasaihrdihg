@@ -23,7 +23,6 @@ import { getAuditLogs } from "@/lib/audit";
 import { ACTION_LABELS, DEPARTMENT_LABELS } from "@/lib/constants";
 import { cn, formatDate, percent } from "@/lib/format";
 import {
-  getAiSummaryByTrainee,
   getIssuedCertificates,
   getPropertyStats,
   getTraineeOverview,
@@ -204,13 +203,6 @@ function TahapBadge({ trainee }: { trainee: TraineeSummary }) {
   return <StatusPill tone="neutral">Belum dikonfirmasi</StatusPill>;
 }
 
-function recommendationTone(action: string | null): "success" | "warning" | "danger" | "neutral" {
-  if (action === "Lanjut Kontrak") return "success";
-  if (action === "Perpanjang Probation") return "warning";
-  if (action === "Tidak Dilanjutkan") return "danger";
-  return "neutral";
-}
-
 function activityTraineeName(
   log: { target_type: string | null; target_id: number | null; metadata_json: string },
   traineeById: Map<number, TraineeSummary>,
@@ -259,10 +251,9 @@ export async function HrdDashboard({ user }: { user: OpsSessionUser }) {
     .sort((a, b) => (b.aiScore ?? 0) - (a.aiScore ?? 0));
   const topAiTrainee = scoredTrainees[0] ?? null;
 
-  const [recentLogs, certificates, topAiSummary, topAiOverview] = await Promise.all([
+  const [recentLogs, certificates, topAiOverview] = await Promise.all([
     getAuditLogs({ propertyId: user.propertyId, limit: 6 }),
     getIssuedCertificates(user.propertyId),
-    topAiTrainee ? getAiSummaryByTrainee(topAiTrainee.id) : Promise.resolve(null),
     topAiTrainee ? getTraineeOverview(topAiTrainee.id) : Promise.resolve(null),
   ]);
 
@@ -336,13 +327,16 @@ export async function HrdDashboard({ user }: { user: OpsSessionUser }) {
   }).format(new Date());
 
   const topScore = topAiTrainee?.aiScore ?? null;
-  const topAction = topAiTrainee?.aiAction ?? topAiSummary?.recommended_action ?? null;
   const masteryItems = topAiOverview?.items ?? [];
   const masteryTotal = masteryItems.length;
-  const masteryApproved = masteryItems.filter((item) => item.approvalStatus === "approved").length;
+  const masteryApproved = masteryItems.filter(
+    (item) => item.isChecked && item.approvalStatus === "approved",
+  ).length;
   const masteryPercent = percent(masteryApproved, masteryTotal);
   const masteryRemaining = Math.max(0, masteryTotal - masteryApproved);
-  const remainingMasteryItems = masteryItems.filter((item) => item.approvalStatus !== "approved");
+  const remainingMasteryItems = masteryItems.filter(
+    (item) => !(item.isChecked && item.approvalStatus === "approved"),
+  );
   const masteryAreaMap = new Map<string, { label: string; total: number; approved: number }>();
   for (const item of masteryItems) {
     const label =
@@ -351,7 +345,7 @@ export async function HrdDashboard({ user }: { user: OpsSessionUser }) {
         : item.division ?? DEPARTMENT_LABELS[item.department ?? ""] ?? item.department ?? "Umum";
     const area = masteryAreaMap.get(label) ?? { label, total: 0, approved: 0 };
     area.total += 1;
-    if (item.approvalStatus === "approved") area.approved += 1;
+    if (item.isChecked && item.approvalStatus === "approved") area.approved += 1;
     masteryAreaMap.set(label, area);
   }
   const masteredAreas = Array.from(masteryAreaMap.values()).filter((area) => area.approved > 0);
@@ -566,14 +560,11 @@ export async function HrdDashboard({ user }: { user: OpsSessionUser }) {
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-slateink">{topAiTrainee.fullName}</p>
                   <p className="mt-0.5 text-[11px] text-[#7b7f85]">
-                    {DEPARTMENT_LABELS[topAiTrainee.department] ?? topAiTrainee.department} · Skor AI{" "}
-                    <span className="font-semibold text-[#5b6264]">{topScore}/100</span>
+                    {DEPARTMENT_LABELS[topAiTrainee.department] ?? topAiTrainee.department} ·{" "}
+                    <span className="font-semibold text-[#5b6264]">
+                      {masteryApproved}/{masteryTotal} item disetujui
+                    </span>
                   </p>
-                  {topAction ? (
-                    <StatusPill tone={recommendationTone(topAction)} className="mt-2">
-                      {topAction}
-                    </StatusPill>
-                  ) : null}
                 </div>
               </div>
 
@@ -672,15 +663,18 @@ export async function HrdDashboard({ user }: { user: OpsSessionUser }) {
                   ) : (
                     <p className="mt-1.5 flex items-start gap-1.5 text-[11px] leading-snug text-[#7b7f85]">
                       <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-forest" strokeWidth={2} />
-                      Semua item sudah disetujui HRD.
+                      Semua item sudah dicentang dan disetujui HRD.
                     </p>
                   )}
                 </div>
               </div>
 
               <p className="mt-auto border-t border-[#e4e0d8] pt-3 text-[11px] text-[#7b7f85]">
-                Rata-rata properti <strong className="font-semibold text-slateink">{stats.avgReadiness ?? "—"}</strong> ·{" "}
-                {scoredTrainees.length} dari {stats.totalTrainees} trainee sudah dinilai AI.
+                Rata-rata penguasaan{" "}
+                <strong className="font-semibold text-slateink">
+                  {stats.avgReadiness !== null ? `${stats.avgReadiness}%` : "—"}
+                </strong>{" "}
+                · {scoredTrainees.length} dari {stats.totalTrainees} trainee sudah diringkas AI.
               </p>
             </>
           ) : (
@@ -884,9 +878,11 @@ export async function HrdDashboard({ user }: { user: OpsSessionUser }) {
                           <p className="flex items-center gap-1.5 text-sm font-bold text-slateink">
                             <Sparkles className="h-3.5 w-3.5 text-forest" strokeWidth={1.9} />
                             {trainee.aiScore}
-                            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#7b7f85]">/100</span>
+                            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#7b7f85]">%</span>
                           </p>
-                          <p className="text-[11px] text-[#7b7f85]">{trainee.aiAction}</p>
+                          <p className="text-[11px] text-[#7b7f85]">
+                            {trainee.approved}/{trainee.total} item disetujui
+                          </p>
                         </div>
                       ) : (
                         <span className="text-[11px] text-[#7b7f85]">Belum ada</span>

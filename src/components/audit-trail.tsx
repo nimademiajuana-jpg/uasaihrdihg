@@ -35,11 +35,20 @@ function detailFor(log: AuditLogRow): string | null {
       const note = typeof meta.note === "string" && meta.note ? ` — “${meta.note}”` : "";
       return `Konfirmasi paket ${approved}/${total} item${partial ? " (parsial)" : " (lengkap)"}${note}`;
     }
-    case "ai.generated":
-      return `Skor ${String(meta.readiness_score ?? "—")}/100 · ${String(meta.recommended_action ?? "—")} · model ${String(meta.model ?? "—")}`;
+    case "ai.generated": {
+      const mastery =
+        meta.mastery_percent !== undefined && meta.mastery_percent !== null
+          ? ` ${String(meta.mastery_percent)}% dikuasai ·`
+          : "";
+      return `Ringkasan penguasaan dibuat ·${mastery} model ${String(meta.model ?? "—")}`;
+    }
     case "ai.overridden": {
       const notes = typeof meta.override_notes === "string" && meta.override_notes ? ` — “${meta.override_notes}”` : "";
-      return `Skor ${String(meta.previous_score ?? "—")} → ${String(meta.new_score ?? "—")} · ${String(meta.previous_action ?? "—")} → ${String(meta.new_action ?? "—")}${notes}`;
+      const mastery =
+        meta.mastery_percent !== undefined && meta.mastery_percent !== null
+          ? ` (${String(meta.mastery_percent)}% dikuasai)`
+          : "";
+      return `Override ringkasan penguasaan${mastery}${notes}`;
     }
     case "evaluation.hrd_verified":
       return "Paket diverifikasi HRD dan diteruskan ke General Manager.";

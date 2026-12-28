@@ -22,7 +22,7 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
     label: "Citra Lestari · Trainee F&B Service (parsial)",
     username: "trainee.c.dps",
     secret: DEMO_PIN,
-    hint: "Nusa Dua · paket parsial terkonfirmasi, AI 56 → Perpanjang Probation",
+    hint: "Nusa Dua · paket parsial terkonfirmasi, penguasaan 70%",
   },
   {
     label: "Dwi Anggraini · Trainee HK (revisi berulang)",
@@ -34,7 +34,7 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
     label: "Komang Aditya · Trainee FO (parsial)",
     username: "trainee.k.dps",
     secret: DEMO_PIN,
-    hint: "Nusa Dua · paket parsial, AI 71, menunggu keputusan GM",
+    hint: "Nusa Dua · paket parsial, penguasaan 87%, menunggu keputusan GM",
   },
   {
     label: "Putu Indah · Trainee F&B Service (berjalan)",

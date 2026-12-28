@@ -1,34 +1,33 @@
-import type {
-  AiSummaryCore,
-  EvidenceRef,
-  RecommendedAction,
-} from "./types";
-import { RECOMMENDED_ACTIONS } from "./constants";
+import type { AiSummaryCore, ApprovalStatus, EvidenceRef } from "./types";
+
+export const RULE_BASED_MODEL = "rule-based-v2";
+
+export interface AiEngineItem {
+  title: string;
+  area: string;
+  isChecked: boolean;
+  approvalStatus: ApprovalStatus;
+  notes: string;
+  approvalNote: string;
+}
 
 export interface AiEngineInput {
   totalItems: number;
-  filledCount: number;
-  approvedCount: number;
-  revisionCount: number;
-  incompleteCount: number;
-  pendingCount: number;
-  draftCount: number;
-  noteCount: number;
-  confirmed: boolean;
-  isPartial: boolean;
-  confirmedAt: string | null;
-  revisionLogCount: number;
-  confirmationCount: number;
-  daysSinceConfirmation: number | null;
+  items: AiEngineItem[];
 }
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
+export function isMasteredItem(item: Pick<AiEngineItem, "isChecked" | "approvalStatus">): boolean {
+  return item.isChecked && item.approvalStatus === "approved";
 }
 
-function ratio(part: number, total: number): number {
-  if (total <= 0) return 0;
-  return part / total;
+function cleanText(value: string): string {
+  return value.replace(/\s+/g, " ").trim();
+}
+
+function truncate(value: string, max: number): string {
+  const cleaned = cleanText(value);
+  if (cleaned.length <= max) return cleaned;
+  return `${cleaned.slice(0, Math.max(0, max - 1)).trimEnd()}…`;
 }
 
 function pct(part: number, total: number): number {
@@ -36,46 +35,99 @@ function pct(part: number, total: number): number {
   return Math.round((part / total) * 100);
 }
 
-export function computeReadinessScore(input: AiEngineInput): number {
-  const total = Math.max(1, input.totalItems);
-  const approvedRatio = ratio(input.approvedCount, total);
-  const filledRatio = ratio(input.filledCount, total);
-
-  let score = 58 * approvedRatio + 24 * filledRatio + (input.confirmed ? 14 : 4);
-  score -= Math.min(15, Math.max(0, input.revisionLogCount) * 3);
-  score -= input.incompleteCount * 4;
-  score -= input.pendingCount * 1;
-  score -= input.draftCount * 2;
-  if (input.confirmed && input.isPartial) score -= 4;
-  if (!input.confirmed) score = Math.min(score, 74);
-
-  return clamp(Math.round(score), 0, 100);
+function areaLabel(item: AiEngineItem): string {
+  return cleanText(item.area) || "Umum";
 }
 
-export function recommendAction(input: AiEngineInput, score: number): RecommendedAction {
-  const total = Math.max(1, input.totalItems);
-  const approvedRatio = ratio(input.approvedCount, total);
+function statusLabel(item: AiEngineItem): string {
+  if (item.approvalStatus === "revision") return "Perlu revisi";
+  if (item.approvalStatus === "incomplete") return "Belum lengkap";
+  if (item.approvalStatus === "submitted") return "Menunggu tinjauan";
+  if (item.approvalStatus === "draft") return item.isChecked ? "Belum ditinjau" : "Belum diisi";
+  if (item.approvalStatus === "approved" && !item.isChecked) return "Belum dicentang";
+  return "Belum disetujui";
+}
 
-  const strongApproval =
-    input.confirmed &&
-    !input.isPartial &&
-    approvedRatio >= 0.9 &&
-    input.incompleteCount === 0 &&
-    input.revisionLogCount <= 1 &&
-    input.pendingCount === 0 &&
-    score >= 80;
+function buildMasteredLines(items: AiEngineItem[]): { lines: string[]; areaNames: string[] } {
+  const grouped = new Map<string, string[]>();
+  for (const item of items) {
+    if (!isMasteredItem(item)) continue;
+    const area = areaLabel(item);
+    const titles = grouped.get(area) ?? [];
+    titles.push(cleanText(item.title));
+    grouped.set(area, titles);
+  }
+  const lines: string[] = [];
+  const areaNames: string[] = [];
+  for (const [area, titles] of grouped.entries()) {
+    areaNames.push(area);
+    lines.push(`${area}: ${titles.join("; ")}`);
+  }
+  return { lines, areaNames };
+}
 
-  if (strongApproval) return "Lanjut Kontrak";
+function buildUnmasteredLines(items: AiEngineItem[]): string[] {
+  return items
+    .filter((item) => !isMasteredItem(item))
+    .map((item) => {
+      const status = statusLabel(item);
+      const notes = cleanText(item.notes);
+      const approvalNote = cleanText(item.approvalNote);
+      const details: string[] = [];
+      if (notes) details.push(`Catatan training: ${truncate(notes, 140)}`);
+      if (approvalNote) details.push(`Catatan HRD: ${truncate(approvalNote, 120)}`);
+      const suffix = details.length > 0 ? ` — ${details.join(" · ")}` : "";
+      return `${cleanText(item.title)} (${areaLabel(item)}) — ${status}${suffix}`;
+    });
+}
 
-  const criticalGap =
-    input.incompleteCount >= Math.max(3, Math.ceil(total * 0.3)) &&
-    approvedRatio < 0.5;
-  const chronicRevision = approvedRatio < 0.35 && input.revisionLogCount >= 3;
-  const veryLowScore = score < 42;
+function buildNarrative(
+  input: AiEngineInput,
+  masteredCount: number,
+  unmasteredCount: number,
+  masteryPercent: number,
+  areaNames: string[],
+): string {
+  const total = Math.max(0, input.totalItems);
+  const parts: string[] = [
+    `Berdasarkan ${total} item checklist, ${masteredCount} item (${masteryPercent}%) telah dicentang dan disetujui HRD.`,
+  ];
 
-  if (criticalGap || chronicRevision || veryLowScore) return "Tidak Dilanjutkan";
+  if (masteredCount > 0) {
+    parts.push(
+      areaNames.length > 0
+        ? `Penguasaan mencakup ${areaNames.join(", ")}.`
+        : "Item yang dikuasai telah dicentang dan disetujui HRD.",
+    );
+    const noteSamples = input.items
+      .filter((item) => isMasteredItem(item) && cleanText(item.notes).length > 0)
+      .slice(0, 2)
+      .map((item) => `“${truncate(item.notes, 100)}”`);
+    if (noteSamples.length > 0) {
+      parts.push(`Catatan training pada item yang dikuasai antara lain ${noteSamples.join("; ")}.`);
+    } else {
+      parts.push("Belum ada catatan training pada item yang sudah dikuasai.");
+    }
+  } else {
+    parts.push("Belum ada item yang dicentang dan disetujui HRD.");
+  }
 
-  return "Perpanjang Probation";
+  if (unmasteredCount > 0) {
+    const counts = new Map<string, number>();
+    for (const item of input.items) {
+      if (isMasteredItem(item)) continue;
+      const label = statusLabel(item).toLowerCase();
+      counts.set(label, (counts.get(label) ?? 0) + 1);
+    }
+    const breakdown = Array.from(counts.entries())
+      .map(([label, count]) => `${count} ${label}`)
+      .join(", ");
+    parts.push(`${unmasteredCount} item belum dikuasai${breakdown ? ` (${breakdown})` : ""}.`);
+  } else {
+    parts.push("Tidak ada item yang belum dikuasai.");
+  }
+
+  return parts.join(" ");
 }
 
 export function computeRuleBasedSummary(
@@ -83,122 +135,37 @@ export function computeRuleBasedSummary(
   evidenceRefs: EvidenceRef[] = [],
 ): AiSummaryCore {
   const total = Math.max(0, input.totalItems);
-  const score = computeReadinessScore(input);
-  const action = recommendAction(input, score);
-  const approvedPct = pct(input.approvedCount, total);
-  const filledPct = pct(input.filledCount, total);
-  const unfilled = Math.max(0, total - input.filledCount);
-
-  const strengths: string[] = [];
-  if (total > 0 && filledPct >= 75) {
-    strengths.push(
-      `Kelengkapan pengisian checklist mencapai ${filledPct}% (${input.filledCount}/${total} item terisi).`,
-    );
-  }
-  if (total > 0 && approvedPct >= 60) {
-    strengths.push(
-      `Sebanyak ${input.approvedCount} dari ${total} item telah disetujui HRD (${approvedPct}%).`,
-    );
-  }
-  if (input.confirmed) {
-    strengths.push(
-      "Paket telah dikonfirmasi melalui ruang tinjauan dan tercatat sebagai dasar verifikasi HRD serta keputusan GM.",
-    );
-  }
-  if (input.revisionLogCount === 0 && (input.confirmed || input.approvedCount > 0)) {
-    strengths.push("Tidak ada catatan revisi dalam riwayat tinjauan HRD.");
-  }
-  if (input.noteCount > 0 && input.noteCount >= Math.ceil(Math.max(1, total) * 0.5)) {
-    strengths.push(
-      `Trainee mengisi catatan reflektif pada ${input.noteCount} item, memperkuat bukti pembelajaran.`,
-    );
-  }
-  if (strengths.length === 0) {
-    strengths.push(
-      input.filledCount > 0
-        ? `Trainee telah mulai mengisi ${input.filledCount} item checklist.`
-        : "Belum ada pola kekuatan yang konsisten dari data yang tersedia.",
-    );
-  }
-
-  const gaps: string[] = [];
-  if (!input.confirmed) {
-    gaps.push("Paket belum dikonfirmasi HRD sehingga belum siap menjadi keputusan final.");
-  }
-  if (input.confirmed && input.isPartial) {
-    gaps.push(
-      `Paket dikonfirmasi secara parsial: ${input.approvedCount}/${total} item disetujui dan ${unfilled} item belum terisi.`,
-    );
-  }
-  if (input.incompleteCount > 0) {
-    gaps.push(
-      `${input.incompleteCount} item ditandai Belum Lengkap oleh HRD dan memerlukan tindak lanjut.`,
-    );
-  }
-  if (input.revisionCount > 0) {
-    gaps.push(
-      `${input.revisionCount} item masih berstatus Perlu Revisi dan belum memperoleh persetujuan.`,
-    );
-  }
-  if (input.pendingCount > 0) {
-    gaps.push(`${input.pendingCount} item masih menunggu tinjauan HRD.`);
-  }
-  if (input.draftCount > 0 && unfilled > 0) {
-    gaps.push(`${unfilled} item belum diisi oleh trainee (${input.draftCount} berstatus draft).`);
-  }
-  if (input.revisionLogCount > 1) {
-    gaps.push(
-      `Terdapat ${input.revisionLogCount} peristiwa revisi dalam riwayat tinjauan, menunjukkan iterasi perbaikan yang berulang.`,
-    );
-  }
-  if (input.daysSinceConfirmation !== null && input.daysSinceConfirmation > 7 && input.confirmed) {
-    gaps.push(
-      `Paket telah dikonfirmasi ${input.daysSinceConfirmation} hari lalu; percepat peninjauan agar keputusan tidak tertunda.`,
-    );
-  }
-  if (score < 60 && gaps.length < 2) {
-    gaps.push("Kesiapan keseluruhan masih di bawah ambang 60 sehingga perlu rencana perbaikan terarah.");
-  }
-  if (gaps.length === 0) {
-    gaps.push(
-      "Tidak ditemukan gap administratif signifikan; kualitas catatan belajar dan observasi lapangan tetap perlu diverifikasi.",
-    );
-  }
-
-  const summaryParts = [
-    `Trainee mengisi ${input.filledCount} dari ${total} item (${filledPct}%), dengan ${input.approvedCount} item disetujui HRD (${approvedPct}%).`,
-  ];
-  if (input.confirmed) {
-    summaryParts.push(
-      input.isPartial
-        ? `Paket dikonfirmasi secara parsial dengan ${input.revisionCount} item revisi dan ${input.incompleteCount} item belum lengkap.`
-        : "Paket telah dikonfirmasi lengkap oleh HRD.",
-    );
-  } else {
-    summaryParts.push("Paket belum dikonfirmasi HRD.");
-  }
-  summaryParts.push(
-    `Readiness score berbasis aturan adalah ${score}/100 dengan rekomendasi ${action}. Rekomendasi ini bersifat pendamping; keputusan akhir tetap berada pada General Manager.`,
+  const masteredItems = input.items.filter((item) => isMasteredItem(item));
+  const unmasteredItems = input.items.filter((item) => !isMasteredItem(item));
+  const masteryPercent = pct(masteredItems.length, total);
+  const { lines: masteredLines, areaNames } = buildMasteredLines(masteredItems);
+  const unmasteredLines = buildUnmasteredLines(unmasteredItems);
+  const summaryText = buildNarrative(
+    input,
+    masteredItems.length,
+    unmasteredItems.length,
+    masteryPercent,
+    areaNames,
   );
 
   return {
-    readiness_score: score,
-    strengths: strengths.slice(0, 5),
-    gaps: gaps.slice(0, 6),
-    recommended_action: action,
-    summary_text: summaryParts.join(" "),
+    readiness_score: masteryPercent,
+    strengths: masteredLines,
+    gaps: unmasteredLines,
+    summary_text: summaryText,
     evidence_refs: evidenceRefs,
   };
 }
 
-function toStringArray(value: unknown, fallback: string[], max = 6): string[] {
+function toStringArray(value: unknown, fallback: string[], max = 12): string[] {
   if (!Array.isArray(value)) return fallback;
   const cleaned = value
     .filter((entry): entry is string => typeof entry === "string")
-    .map((entry) => entry.trim())
+    .map((entry) => cleanText(entry))
     .filter(Boolean)
     .slice(0, max);
-  return cleaned.length > 0 ? cleaned : fallback;
+  if (cleaned.length > 0) return cleaned;
+  return fallback.length > 0 ? fallback : [];
 }
 
 function parseJsonLoose(raw: string): unknown {
@@ -210,8 +177,8 @@ function parseJsonLoose(raw: string): unknown {
 }
 
 /**
- * Validasi ketat output LLM: hanya field yang dikenal, skor dibatasi 0-100,
- * rekomendasi harus salah satu enum, dan evidence_refs wajib merujuk log asli.
+ * Validasi output LLM: hanya ringkasan penguasaan yang diterima.
+ * Skor dan rekomendasi kontrak dari model tidak pernah dipakai.
  */
 export function parseAiResponse(
   raw: string,
@@ -226,18 +193,6 @@ export function parseAiResponse(
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return fallback;
   const obj = parsed as Record<string, unknown>;
-
-  let score = fallback.readiness_score;
-  if (typeof obj.readiness_score === "number" && Number.isFinite(obj.readiness_score)) {
-    score = clamp(Math.round(obj.readiness_score), 0, 100);
-  } else if (typeof obj.readiness_score === "string" && obj.readiness_score.trim() !== "") {
-    const numeric = Number(obj.readiness_score);
-    if (Number.isFinite(numeric)) score = clamp(Math.round(numeric), 0, 100);
-  }
-
-  const action = RECOMMENDED_ACTIONS.includes(obj.recommended_action as RecommendedAction)
-    ? (obj.recommended_action as RecommendedAction)
-    : fallback.recommended_action;
 
   const summaryText =
     typeof obj.summary_text === "string" && obj.summary_text.trim().length >= 20
@@ -260,10 +215,9 @@ export function parseAiResponse(
   }
 
   return {
-    readiness_score: score,
-    strengths: toStringArray(obj.strengths, fallback.strengths, 5),
-    gaps: toStringArray(obj.gaps, fallback.gaps, 6),
-    recommended_action: action,
+    readiness_score: fallback.readiness_score,
+    strengths: toStringArray(obj.mastered, fallback.strengths),
+    gaps: toStringArray(obj.unmastered, fallback.gaps),
     summary_text: summaryText,
     evidence_refs: refs.length > 0 ? refs : fallback.evidence_refs,
   };

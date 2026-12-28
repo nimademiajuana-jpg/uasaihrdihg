@@ -120,9 +120,9 @@ async function LeadershipDashboard({ user }: { user: OpsSessionUser }) {
           tone={isHrd ? (stats.pendingHrd > 0 ? "amber" : "default") : stats.pendingGm > 0 ? "amber" : "default"}
         />
         <StatCard
-          label="Rata-rata Readiness"
-          value={stats.avgReadiness !== null ? stats.avgReadiness : "—"}
-          hint="Skor AI Auto-Summary trainee yang sudah dinilai"
+          label="Rata-rata Penguasaan"
+          value={stats.avgReadiness !== null ? `${stats.avgReadiness}%` : "—"}
+          hint="Item dicentang & disetujui HRD"
           icon={<Gauge className="h-5 w-5" strokeWidth={1.8} />}
           tone="navy"
         />
@@ -198,7 +198,7 @@ async function LeadershipDashboard({ user }: { user: OpsSessionUser }) {
                   {trainee.aiScore !== null ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-navy">
                       <Sparkles className="h-3 w-3" strokeWidth={1.9} />
-                      {trainee.aiScore} · {trainee.aiAction}
+                      {trainee.aiScore}% dikuasai
                     </span>
                   ) : (
                     <span className="text-[11px] text-muted">Belum ada AI summary</span>
@@ -283,9 +283,11 @@ async function LeadershipDashboard({ user }: { user: OpsSessionUser }) {
                           <p className="flex items-center gap-1.5 text-sm font-bold text-navy">
                             <Sparkles className="h-3.5 w-3.5 text-ihg" strokeWidth={1.9} />
                             {trainee.aiScore}
-                            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted">/100</span>
+                            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted">%</span>
                           </p>
-                          <p className="text-[11px] text-muted">{trainee.aiAction}</p>
+                          <p className="text-[11px] text-muted">
+                            {trainee.approved}/{trainee.total} item disetujui
+                          </p>
                         </div>
                       ) : (
                         <span className="text-[11px] text-muted">Belum ada</span>
@@ -320,7 +322,7 @@ async function LeadershipDashboard({ user }: { user: OpsSessionUser }) {
       {stats.byDepartment.length > 0 ? (
         <section className="card mt-5 p-5 sm:p-6">
           <h2 className="text-base font-bold text-navy">Ringkasan per Departemen</h2>
-          <p className="mt-1 text-xs text-muted">Jumlah trainee, paket terkonfirmasi, dan rata-rata readiness score.</p>
+          <p className="mt-1 text-xs text-muted">Jumlah trainee, paket terkonfirmasi, dan rata-rata penguasaan.</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {stats.byDepartment.map((dept) => (
               <div key={dept.department} className="rounded-xl border border-line bg-surface/60 p-4">
@@ -329,8 +331,10 @@ async function LeadershipDashboard({ user }: { user: OpsSessionUser }) {
                   {dept.total} trainee · {dept.confirmed} terkonfirmasi
                 </p>
                 <div className="mt-3 flex items-end justify-between">
-                  <span className="text-[11px] text-muted">Rata-rata readiness</span>
-                  <span className="text-lg font-bold text-ihg">{dept.avgReadiness !== null ? dept.avgReadiness : "—"}</span>
+                  <span className="text-[11px] text-muted">Rata-rata penguasaan</span>
+                  <span className="text-lg font-bold text-ihg">
+                    {dept.avgReadiness !== null ? `${dept.avgReadiness}%` : "—"}
+                  </span>
                 </div>
               </div>
             ))}

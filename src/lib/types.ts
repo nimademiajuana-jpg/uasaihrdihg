@@ -172,10 +172,12 @@ export interface EvidenceRef {
 }
 
 export interface AiSummaryCore {
+  /** Persentase penguasaan: item yang dicentang dan disetujui HRD. */
   readiness_score: number;
+  /** Daftar item/area yang sudah dikuasai. */
   strengths: string[];
+  /** Daftar item yang belum dikuasai beserta status dan catatannya. */
   gaps: string[];
-  recommended_action: RecommendedAction;
   summary_text: string;
   evidence_refs: EvidenceRef[];
 }
@@ -286,7 +288,6 @@ export interface TraineeSummary {
   decision: Decision | null;
   certificateId: number | null;
   aiScore: number | null;
-  aiAction: RecommendedAction | null;
   unconfirmedCount: number;
 }
 

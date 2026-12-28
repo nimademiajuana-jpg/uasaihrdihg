@@ -11,7 +11,7 @@ import { requireOpsPage } from "@/lib/auth";
 import { ROLE_LABELS } from "@/lib/constants";
 import { formatDate } from "@/lib/format";
 import { getTraineeAuditLogs, getTraineeOverview } from "@/lib/queries";
-import type { EvidenceRef, RecommendedAction } from "@/lib/types";
+import type { EvidenceRef } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Evaluasi Trainee" };
 
@@ -43,10 +43,9 @@ export default async function EvaluationPage({
 
   const aiView: AiSummaryView | null = aiSummary
     ? {
-        readiness_score: aiSummary.readiness_score,
-        strengths: parseJsonArray<string>(aiSummary.strengths_json),
-        gaps: parseJsonArray<string>(aiSummary.gaps_json),
-        recommended_action: aiSummary.recommended_action as RecommendedAction,
+        mastery_percent: aiSummary.readiness_score,
+        mastered: parseJsonArray<string>(aiSummary.strengths_json),
+        unmastered: parseJsonArray<string>(aiSummary.gaps_json),
         summary_text: aiSummary.summary_text,
         evidence_refs: parseJsonArray<EvidenceRef>(aiSummary.evidence_refs_json),
         override_notes: aiSummary.override_notes ?? "",
@@ -114,21 +113,21 @@ export default async function EvaluationPage({
           )}
         </div>
         <div className="p-4 sm:p-5">
-          <p className="section-label mb-2">Readiness AI</p>
+          <p className="section-label mb-2">Penguasaan AI</p>
           {aiView ? (
             <>
               <p className="flex items-baseline gap-1.5">
                 <Sparkles className="h-4 w-4 text-ihg" strokeWidth={1.9} />
-                <span className="text-2xl font-bold tracking-tight text-navy">{aiView.readiness_score}</span>
-                <span className="text-[11px] font-semibold text-muted">/100</span>
+                <span className="text-2xl font-bold tracking-tight text-navy">{aiView.mastery_percent}</span>
+                <span className="text-[11px] font-semibold text-muted">%</span>
               </p>
-              <p className="mt-1 text-[11px] font-semibold text-ink">{aiView.recommended_action}</p>
+              <p className="mt-1 text-[11px] font-semibold text-ink">Item dicentang &amp; disetujui HRD</p>
               <p className="mt-1 text-[10px] text-muted">
                 {aiView.is_overridden ? "Di-override HRD/GM" : `Model ${aiView.model}`} · {formatDate(aiView.updated_at)}
               </p>
             </>
           ) : (
-            <p className="text-xs text-muted">Belum ada ringkasan AI.</p>
+            <p className="text-xs text-muted">Belum ada ringkasan penguasaan AI.</p>
           )}
         </div>
         <div className="p-4 sm:p-5">

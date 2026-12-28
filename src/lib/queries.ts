@@ -11,7 +11,6 @@ import type {
   JourneyConfirmation,
   ModuleRow,
   Property,
-  RecommendedAction,
   TraineeModuleItem,
   TraineeOverview,
   TraineeProfile,
@@ -362,7 +361,6 @@ export function toTraineeSummary(overview: TraineeOverview): TraineeSummary {
     decision: overview.finalDecision?.decision ?? null,
     certificateId: overview.certificate?.id ?? null,
     aiScore: overview.aiSummary?.readiness_score ?? null,
-    aiAction: (overview.aiSummary?.recommended_action as RecommendedAction | undefined) ?? null,
     unconfirmedCount: overview.unconfirmedCount,
   };
 }
@@ -563,7 +561,6 @@ export async function getTraineesByProperty(
       decision: decision?.decision ?? null,
       certificateId: certificate?.id ?? null,
       aiScore: ai?.readiness_score ?? null,
-      aiAction: (ai?.recommended_action as RecommendedAction | undefined) ?? null,
       unconfirmedCount,
     });
   }
