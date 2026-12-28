@@ -17,6 +17,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { HrdShell } from "@/components/hrd-shell";
 import { TraineeShell } from "@/components/trainee-shell";
 import { ROLE_LABELS, SLUG_BY_DEPARTMENT } from "@/lib/constants";
 import { cn, initials } from "@/lib/format";
@@ -185,6 +186,11 @@ export function AppShell({ user, children }: { user: OpsSessionUser; children: R
   // Trainee memakai shell desain Learning Journey (header bersih tanpa sidebar).
   if (user.role === "trainee") {
     return <TraineeShell user={user}>{children}</TraineeShell>;
+  }
+
+  // HRD memakai shell yang sama dengan trainee; menu navigasi dipindahkan ke header.
+  if (user.role === "hrd") {
+    return <HrdShell user={user}>{children}</HrdShell>;
   }
 
   return (
