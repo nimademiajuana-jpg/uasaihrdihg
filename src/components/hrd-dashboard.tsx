@@ -26,6 +26,7 @@ import {
   getAiSummaryByTrainee,
   getIssuedCertificates,
   getPropertyStats,
+  getTraineeOverview,
 } from "@/lib/queries";
 import type { OpsSessionUser, TraineeSummary } from "@/lib/types";
 
@@ -46,17 +47,6 @@ interface ProgressStage {
   total: number;
   hint: string;
   color: string;
-}
-
-function parseStringList(raw: string | null | undefined): string[] {
-  if (!raw) return [];
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is string => typeof item === "string");
-  } catch {
-    return [];
-  }
 }
 
 function parseRecord(raw: string | null | undefined): Record<string, unknown> {
@@ -254,6 +244,14 @@ function activityDotClass(action: string): string {
   return "bg-slate-300";
 }
 
+function approvalStatusLabel(status: string): string {
+  if (status === "revision") return "Perlu revisi";
+  if (status === "incomplete") return "Belum lengkap";
+  if (status === "submitted") return "Menunggu tinjauan";
+  if (status === "draft") return "Belum diisi";
+  return status;
+}
+
 export async function HrdDashboard({ user }: { user: OpsSessionUser }) {
   const stats = await getPropertyStats(user.propertyId);
   const scoredTrainees = stats.trainees
@@ -261,10 +259,11 @@ export async function HrdDashboard({ user }: { user: OpsSessionUser }) {
     .sort((a, b) => (b.aiScore ?? 0) - (a.aiScore ?? 0));
   const topAiTrainee = scoredTrainees[0] ?? null;
 
-  const [recentLogs, certificates, topAiSummary] = await Promise.all([
+  const [recentLogs, certificates, topAiSummary, topAiOverview] = await Promise.all([
     getAuditLogs({ propertyId: user.propertyId, limit: 6 }),
     getIssuedCertificates(user.propertyId),
     topAiTrainee ? getAiSummaryByTrainee(topAiTrainee.id) : Promise.resolve(null),
+    topAiTrainee ? getTraineeOverview(topAiTrainee.id) : Promise.resolve(null),
   ]);
 
   const totalItems = stats.trainees.reduce((sum, trainee) => sum + trainee.total, 0);
@@ -336,10 +335,26 @@ export async function HrdDashboard({ user }: { user: OpsSessionUser }) {
     timeZone: "Asia/Makassar",
   }).format(new Date());
 
-  const strengths = parseStringList(topAiSummary?.strengths_json);
-  const gaps = parseStringList(topAiSummary?.gaps_json);
   const topScore = topAiTrainee?.aiScore ?? null;
   const topAction = topAiTrainee?.aiAction ?? topAiSummary?.recommended_action ?? null;
+  const masteryItems = topAiOverview?.items ?? [];
+  const masteryTotal = masteryItems.length;
+  const masteryApproved = masteryItems.filter((item) => item.approvalStatus === "approved").length;
+  const masteryPercent = percent(masteryApproved, masteryTotal);
+  const masteryRemaining = Math.max(0, masteryTotal - masteryApproved);
+  const remainingMasteryItems = masteryItems.filter((item) => item.approvalStatus !== "approved");
+  const masteryAreaMap = new Map<string, { label: string; total: number; approved: number }>();
+  for (const item of masteryItems) {
+    const label =
+      item.scope === "onboarding"
+        ? "Onboarding Umum"
+        : item.division ?? DEPARTMENT_LABELS[item.department ?? ""] ?? item.department ?? "Umum";
+    const area = masteryAreaMap.get(label) ?? { label, total: 0, approved: 0 };
+    area.total += 1;
+    if (item.approvalStatus === "approved") area.approved += 1;
+    masteryAreaMap.set(label, area);
+  }
+  const masteredAreas = Array.from(masteryAreaMap.values()).filter((area) => area.approved > 0);
 
   return (
     <div>
@@ -542,16 +557,17 @@ export async function HrdDashboard({ user }: { user: OpsSessionUser }) {
             <>
               <div className="mt-4 flex items-center gap-4">
                 <ProgressRing
-                  value={topScore}
-                  display={String(topScore)}
-                  sublabel="/ 100"
+                  value={masteryPercent}
+                  display={`${masteryPercent}%`}
+                  sublabel="Dikuasai"
                   size={82}
                   stroke={8}
                 />
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-slateink">{topAiTrainee.fullName}</p>
                   <p className="mt-0.5 text-[11px] text-[#7b7f85]">
-                    {DEPARTMENT_LABELS[topAiTrainee.department] ?? topAiTrainee.department} · Skor kesiapan
+                    {DEPARTMENT_LABELS[topAiTrainee.department] ?? topAiTrainee.department} · Skor AI{" "}
+                    <span className="font-semibold text-[#5b6264]">{topScore}/100</span>
                   </p>
                   {topAction ? (
                     <StatusPill tone={recommendationTone(topAction)} className="mt-2">
@@ -561,32 +577,106 @@ export async function HrdDashboard({ user }: { user: OpsSessionUser }) {
                 </div>
               </div>
 
-              {strengths.length > 0 || gaps.length > 0 ? (
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-forest">Kekuatan</p>
-                    <ul className="mt-1.5 space-y-1.5">
-                      {strengths.slice(0, 2).map((item, index) => (
-                        <li key={index} className="flex items-start gap-1.5 text-[11px] leading-snug text-[#7b7f85]">
-                          <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-forest" strokeWidth={2} />
-                          <span className="line-clamp-2">{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-700">Perhatian</p>
-                    <ul className="mt-1.5 space-y-1.5">
-                      {gaps.slice(0, 2).map((item, index) => (
-                        <li key={index} className="flex items-start gap-1.5 text-[11px] leading-snug text-[#7b7f85]">
-                          <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-600" strokeWidth={2} />
-                          <span className="line-clamp-2">{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+              <div className="mt-4 grid grid-cols-2 gap-2.5">
+                <div className="rounded-xl bg-forest-soft/70 px-3 py-2">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-forest">Sudah dikuasai</p>
+                  <p className="mt-1 text-lg font-semibold leading-none tracking-tight text-slateink">{masteryPercent}%</p>
+                  <p className="mt-1 text-[10px] text-[#5b6264]">
+                    {masteryApproved}/{masteryTotal} item disetujui
+                  </p>
                 </div>
-              ) : null}
+                <div
+                  className={cn(
+                    "rounded-xl px-3 py-2",
+                    masteryRemaining > 0 ? "bg-amber-50" : "bg-[#f7f6f2]",
+                  )}
+                >
+                  <p
+                    className={cn(
+                      "text-[10px] font-semibold uppercase tracking-wider",
+                      masteryRemaining > 0 ? "text-amber-700" : "text-[#7b7f85]",
+                    )}
+                  >
+                    Belum dikuasai
+                  </p>
+                  <p className="mt-1 text-lg font-semibold leading-none tracking-tight text-slateink">
+                    {Math.max(0, 100 - masteryPercent)}%
+                  </p>
+                  <p className="mt-1 text-[10px] text-[#5b6264]">
+                    {masteryRemaining}/{masteryTotal} item tersisa
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 space-y-3">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-forest">
+                    Area yang sudah dikuasai
+                  </p>
+                  {masteredAreas.length > 0 ? (
+                    <>
+                      <ul className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1.5">
+                        {masteredAreas.slice(0, 8).map((area) => (
+                          <li
+                            key={area.label}
+                            title={area.label}
+                            className="flex items-center gap-1.5 text-[11px] leading-snug text-[#4b5563]"
+                          >
+                            <CheckCircle2 className="h-3 w-3 shrink-0 text-forest" strokeWidth={2} />
+                            <span className="min-w-0 flex-1 truncate">{area.label}</span>
+                            <span className="shrink-0 font-semibold text-[#5b6264]">
+                              {area.approved}/{area.total}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                      {masteredAreas.length > 8 ? (
+                        <p className="mt-1 text-[10px] text-[#8a8d95]">
+                          +{masteredAreas.length - 8} area lain
+                        </p>
+                      ) : null}
+                    </>
+                  ) : (
+                    <p className="mt-1.5 text-[11px] leading-snug text-[#7b7f85]">
+                      Belum ada area yang dikuasai.
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-700">
+                    Yang belum dikuasai
+                  </p>
+                  {remainingMasteryItems.length > 0 ? (
+                    <>
+                      <ul className="mt-1.5 space-y-1.5">
+                        {remainingMasteryItems.slice(0, 3).map((item) => (
+                          <li
+                            key={item.moduleId}
+                            className="flex items-start gap-1.5 text-[11px] leading-snug text-[#4b5563]"
+                          >
+                            <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-600" strokeWidth={2} />
+                            <span className="min-w-0 flex-1">{item.title}</span>
+                            <span className="shrink-0 text-[10px] font-semibold text-amber-700">
+                              {approvalStatusLabel(item.approvalStatus)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                      {remainingMasteryItems.length > 3 ? (
+                        <p className="mt-1 pl-[18px] text-[10px] text-[#8a8d95]">
+                          +{remainingMasteryItems.length - 3} item lain
+                        </p>
+                      ) : null}
+                    </>
+                  ) : (
+                    <p className="mt-1.5 flex items-start gap-1.5 text-[11px] leading-snug text-[#7b7f85]">
+                      <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-forest" strokeWidth={2} />
+                      Semua item sudah disetujui HRD.
+                    </p>
+                  )}
+                </div>
+              </div>
 
               <p className="mt-auto border-t border-[#e4e0d8] pt-3 text-[11px] text-[#7b7f85]">
                 Rata-rata properti <strong className="font-semibold text-slateink">{stats.avgReadiness ?? "—"}</strong> ·{" "}
