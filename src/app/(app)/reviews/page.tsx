@@ -170,8 +170,8 @@ export default async function ReviewsPage({
               confirmation={overview.latestConfirmation}
               hrdVerifiedAt={overview.finalDecision?.hrd_approved_at ?? null}
               finalized={overview.finalized}
-              canReview={canReview}
-              roleLabel={user.role === "hrd" ? "HRD Manager" : "General Manager"}
+              canReview={false}
+              roleLabel="General Manager"
             />
           ) : (
             <EmptyState

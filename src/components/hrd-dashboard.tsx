@@ -276,6 +276,7 @@ export async function HrdDashboard({
     (item) => item.isChecked && item.approvalStatus === "approved",
   ).length;
   const masteryPercent = percent(masteryApproved, masteryTotal);
+  const masteryRemaining = Math.max(0, masteryTotal - masteryApproved);
 
   return (
     <div className="space-y-5">
