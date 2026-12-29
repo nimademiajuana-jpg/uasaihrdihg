@@ -1,8 +1,8 @@
-export type Role = "hrd" | "gm" | "duty_manager" | "trainee";
+export type Role = "hrd" | "gm" | "trainee";
 
 export type OpsRole = Role;
 
-export const OPS_ROLES: readonly Role[] = ["hrd", "gm", "duty_manager", "trainee"];
+export const OPS_ROLES: readonly Role[] = ["hrd", "gm", "trainee"];
 
 export const DEPARTMENTS = [
   "FO",
@@ -195,10 +195,12 @@ export interface EvidenceRef {
 }
 
 export interface AiSummaryCore {
+  /** Persentase penguasaan: item yang dicentang dan disetujui HRD. */
   readiness_score: number;
+  /** Daftar item/area yang sudah dikuasai. */
   strengths: string[];
+  /** Daftar item yang belum dikuasai beserta status dan catatannya. */
   gaps: string[];
-  recommended_action: RecommendedAction;
   summary_text: string;
   evidence_refs: EvidenceRef[];
 }
@@ -309,7 +311,6 @@ export interface TraineeSummary {
   decision: Decision | null;
   certificateId: number | null;
   aiScore: number | null;
-  aiAction: RecommendedAction | null;
   unconfirmedCount: number;
 }
 

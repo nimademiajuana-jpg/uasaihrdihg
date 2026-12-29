@@ -13,17 +13,21 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { HrUserForm } from "@/components/hr-user-form";
 import {
   DecisionBadge,
   InitialsAvatar,
   MiniProgress,
   StatusPill,
 } from "@/components/ui";
+import { UsersTable } from "@/components/users-table";
 import { getAuditLogs } from "@/lib/audit";
 import { ACTION_LABELS, DEPARTMENT_LABELS } from "@/lib/constants";
 import { cn, formatDate, percent } from "@/lib/format";
+import { toManagedUsers } from "@/lib/managed-users";
 import {
   getIssuedCertificates,
+  getOpsUsersByProperty,
   getPropertyStats,
   getTraineeOverview,
 } from "@/lib/queries";
@@ -251,11 +255,16 @@ export async function HrdDashboard({ user }: { user: OpsSessionUser }) {
     .sort((a, b) => (b.aiScore ?? 0) - (a.aiScore ?? 0));
   const topAiTrainee = scoredTrainees[0] ?? null;
 
-  const [recentLogs, certificates, topAiOverview] = await Promise.all([
+  const [recentLogs, certificates, topAiOverview, opsUsers] = await Promise.all([
     getAuditLogs({ propertyId: user.propertyId, limit: 6 }),
     getIssuedCertificates(user.propertyId),
     topAiTrainee ? getTraineeOverview(topAiTrainee.id) : Promise.resolve(null),
+    getOpsUsersByProperty(user.propertyId),
   ]);
+
+  const managedUsers = toManagedUsers(opsUsers, user.id);
+  const managedActive = managedUsers.filter((entry) => entry.isActive).length;
+  const managedLocked = managedUsers.filter((entry) => entry.mustChangePin).length;
 
   const totalItems = stats.trainees.reduce((sum, trainee) => sum + trainee.total, 0);
   const filledItems = stats.trainees.reduce((sum, trainee) => sum + trainee.filled, 0);
@@ -473,8 +482,8 @@ export async function HrdDashboard({ user }: { user: OpsSessionUser }) {
         <section className={cn(CARD_CLASS, "flex flex-col overflow-hidden")}>
           <div className="flex items-center justify-between gap-2 px-5 pb-3 pt-5">
             <div>
-              <h2 className="text-[16px] font-semibold text-slateink sm:text-[17px]">Tindak Lanjut</h2>
-              <p className="mt-0.5 text-xs text-[#7b7f85]">Prioritas review dan verifikasi HRD.</p>
+              <h2 className="text-[16px] font-semibold text-slateink sm:text-[17px]">Ruang Tinjauan</h2>
+              <p className="mt-0.5 text-xs text-[#7b7f85]">Ringkasan prioritas review dan verifikasi HRD.</p>
             </div>
             <Link href="/reviews" className="inline-flex items-center gap-1 text-[11px] font-semibold text-forest hover:underline">
               Lihat Semua
@@ -814,6 +823,36 @@ export async function HrdDashboard({ user }: { user: OpsSessionUser }) {
           )}
         </section>
       </div>
+
+      <section className="mt-8" aria-labelledby="kelola-akun-title">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-forest">Manajemen Akun</p>
+            <h2 id="kelola-akun-title" className="mt-0.5 text-[20px] font-semibold tracking-[-0.01em] text-slateink sm:text-[22px]">
+              Kelola Akun
+            </h2>
+            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#7b7f85]">
+              Tambah akun operasional, lihat nama dan kredensialnya, lalu klik salah satu akun untuk reset PIN,
+              nonaktifkan/aktifkan, atau menghapus.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+            <span className="rounded-full bg-forest-soft px-2.5 py-1 text-forest">
+              {managedActive} aktif
+            </span>
+            <span className="rounded-full bg-[#f7f6f2] px-2.5 py-1 text-[#5b6264] ring-1 ring-inset ring-[#e4e0d8]">
+              {managedUsers.length - managedActive} nonaktif
+            </span>
+            {managedLocked > 0 ? (
+              <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-700 ring-1 ring-inset ring-amber-200">
+                {managedLocked} wajib ganti PIN
+              </span>
+            ) : null}
+          </div>
+        </div>
+        <HrUserForm />
+        <UsersTable users={managedUsers} />
+      </section>
 
       <section className={cn(CARD_CLASS, "mt-5 overflow-hidden")}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4e0d8] px-5 py-4">

@@ -12,7 +12,6 @@ import type {
   ModuleRow,
   OpsUserWithActivity,
   Property,
-  RecommendedAction,
   TraineeModuleItem,
   TraineeOverview,
   TraineeProfile,
@@ -362,7 +361,6 @@ export function toTraineeSummary(overview: TraineeOverview): TraineeSummary {
     decision: overview.finalDecision?.decision ?? null,
     certificateId: overview.certificate?.id ?? null,
     aiScore: overview.aiSummary?.readiness_score ?? null,
-    aiAction: (overview.aiSummary?.recommended_action as RecommendedAction | undefined) ?? null,
     unconfirmedCount: overview.unconfirmedCount,
   };
 }
@@ -563,11 +561,22 @@ export async function getTraineesByProperty(
       decision: decision?.decision ?? null,
       certificateId: certificate?.id ?? null,
       aiScore: ai?.readiness_score ?? null,
-      aiAction: (ai?.recommended_action as RecommendedAction | undefined) ?? null,
       unconfirmedCount,
     });
   }
   return summaries;
+}
+
+export async function getAiSummaryByTrainee(traineeId: number): Promise<AiSummaryRow | null> {
+  return (
+    (await get<AiSummaryRow>(
+      `SELECT * FROM ai_summaries
+       WHERE trainee_id = ?
+       ORDER BY updated_at DESC, id DESC
+       LIMIT 1`,
+      traineeId,
+    )) ?? null
+  );
 }
 
 export interface PropertyStats {
@@ -638,7 +647,7 @@ export async function getOpsUsersByProperty(propertyId: number): Promise<OpsUser
               u.updated_at
             ) AS last_active_at
      FROM users u
-     WHERE u.property_id = ? AND u.role IN ('hrd','gm','duty_manager','trainee')
+     WHERE u.property_id = ? AND u.role IN ('hrd','gm','trainee')
      ORDER BY last_active_at DESC, u.full_name`,
     propertyId,
   );

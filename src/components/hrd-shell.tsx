@@ -3,12 +3,10 @@
 import {
   Award,
   BookOpenCheck,
-  ClipboardList,
   LayoutDashboard,
   LogOut,
   Settings,
   UserRound,
-  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -17,10 +15,9 @@ import { ROLE_LABELS } from "@/lib/constants";
 import { cn } from "@/lib/format";
 import type { OpsSessionUser } from "@/lib/types";
 
+// Ruang Tinjauan dan Kelola Akun sudah diringkas langsung di dashboard HRD.
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/reviews", label: "Ruang Tinjauan", icon: ClipboardList },
-  { href: "/hr/users", label: "Akun Operasional", icon: Users },
   { href: "/hr/modules", label: "Master Modul", icon: BookOpenCheck },
   { href: "/hr/certificates", label: "E-Sertifikat", icon: Award },
 ];
