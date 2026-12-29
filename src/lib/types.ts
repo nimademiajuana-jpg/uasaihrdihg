@@ -1,8 +1,8 @@
-export type Role = "hrd" | "gm" | "trainee";
+export type Role = "hrd" | "gm" | "duty_manager" | "trainee";
 
 export type OpsRole = Role;
 
-export const OPS_ROLES: readonly Role[] = ["hrd", "gm", "trainee"];
+export const OPS_ROLES: readonly Role[] = ["hrd", "gm", "duty_manager", "trainee"];
 
 export const DEPARTMENTS = [
   "FO",
@@ -68,6 +68,29 @@ export interface UserRow {
   locked_until: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface OpsUserWithActivity extends UserRow {
+  last_active_at: string | null;
+}
+
+export interface ManagedUser {
+  id: number;
+  fullName: string;
+  username: string | null;
+  email: string | null;
+  role: string;
+  department: string | null;
+  cohort: string | null;
+  photoUrl: string | null;
+  isAnchorHrd: boolean;
+  isActive: boolean;
+  mustChangePin: boolean;
+  lastActiveAt: string | null;
+  canReset: boolean;
+  canToggleActive: boolean;
+  canDelete: boolean;
+  protectedNote: string | null;
 }
 
 export interface SafeUser {
@@ -172,12 +195,10 @@ export interface EvidenceRef {
 }
 
 export interface AiSummaryCore {
-  /** Persentase penguasaan: item yang dicentang dan disetujui HRD. */
   readiness_score: number;
-  /** Daftar item/area yang sudah dikuasai. */
   strengths: string[];
-  /** Daftar item yang belum dikuasai beserta status dan catatannya. */
   gaps: string[];
+  recommended_action: RecommendedAction;
   summary_text: string;
   evidence_refs: EvidenceRef[];
 }
@@ -288,6 +309,7 @@ export interface TraineeSummary {
   decision: Decision | null;
   certificateId: number | null;
   aiScore: number | null;
+  aiAction: RecommendedAction | null;
   unconfirmedCount: number;
 }
 

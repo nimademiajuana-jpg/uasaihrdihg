@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { HrUserForm } from "@/components/hr-user-form";
 import { PageHeader } from "@/components/ui";
-import { UsersTable, type ManagedUser } from "@/components/users-table";
+import { UsersTable } from "@/components/users-table";
 import { requireOpsPage } from "@/lib/auth";
+import { toManagedUsers } from "@/lib/managed-users";
 import { getOpsUsersByProperty } from "@/lib/queries";
 
 export const metadata: Metadata = { title: "Akun Operasional" };
@@ -10,33 +11,7 @@ export const metadata: Metadata = { title: "Akun Operasional" };
 export default async function HrUsersPage() {
   const user = await requireOpsPage(["hrd"]);
   const rows = await getOpsUsersByProperty(user.propertyId);
-
-  const users: ManagedUser[] = rows.map((row) => {
-    const isAnchor = row.is_anchor_hrd === 1;
-    const isSelf = row.id === user.id;
-    const protectedNote = isSelf
-      ? "Akun Anda sendiri — gunakan halaman Pengaturan PIN untuk mengganti PIN."
-      : isAnchor
-        ? "HRD Manager paten tidak dapat dihapus. PIN dapat direset atau akun dinonaktifkan oleh HRD lain di properti yang sama."
-        : null;
-    return {
-      id: row.id,
-      fullName: row.full_name,
-      username: row.username,
-      email: row.email,
-      role: row.role,
-      department: row.department,
-      cohort: row.cohort,
-      photoUrl: row.photo_url,
-      isAnchorHrd: isAnchor,
-      isActive: row.is_active === 1,
-      mustChangePin: row.must_change_pin === 1,
-      canReset: !isSelf,
-      canToggleActive: !isSelf,
-      canDelete: !isAnchor && !isSelf,
-      protectedNote,
-    };
-  });
+  const users = toManagedUsers(rows, user.id);
 
   const activeCount = users.filter((entry) => entry.isActive).length;
   const lockedCount = users.filter((entry) => entry.mustChangePin).length;

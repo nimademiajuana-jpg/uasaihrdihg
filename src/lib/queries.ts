@@ -10,12 +10,13 @@ import type {
   FinalDecision,
   JourneyConfirmation,
   ModuleRow,
+  OpsUserWithActivity,
   Property,
+  RecommendedAction,
   TraineeModuleItem,
   TraineeOverview,
   TraineeProfile,
   TraineeSummary,
-  UserRow,
 } from "./types";
 
 interface OverviewTraineeJoinRow {
@@ -361,6 +362,7 @@ export function toTraineeSummary(overview: TraineeOverview): TraineeSummary {
     decision: overview.finalDecision?.decision ?? null,
     certificateId: overview.certificate?.id ?? null,
     aiScore: overview.aiSummary?.readiness_score ?? null,
+    aiAction: (overview.aiSummary?.recommended_action as RecommendedAction | undefined) ?? null,
     unconfirmedCount: overview.unconfirmedCount,
   };
 }
@@ -561,22 +563,11 @@ export async function getTraineesByProperty(
       decision: decision?.decision ?? null,
       certificateId: certificate?.id ?? null,
       aiScore: ai?.readiness_score ?? null,
+      aiAction: (ai?.recommended_action as RecommendedAction | undefined) ?? null,
       unconfirmedCount,
     });
   }
   return summaries;
-}
-
-export async function getAiSummaryByTrainee(traineeId: number): Promise<AiSummaryRow | null> {
-  return (
-    (await get<AiSummaryRow>(
-      `SELECT * FROM ai_summaries
-       WHERE trainee_id = ?
-       ORDER BY updated_at DESC, id DESC
-       LIMIT 1`,
-      traineeId,
-    )) ?? null
-  );
 }
 
 export interface PropertyStats {
@@ -639,11 +630,16 @@ export async function getProperties(): Promise<Property[]> {
   return all<Property>("SELECT * FROM properties ORDER BY is_active DESC, hotel_name");
 }
 
-export async function getOpsUsersByProperty(propertyId: number): Promise<UserRow[]> {
-  return all<UserRow>(
-    `SELECT * FROM users
-     WHERE property_id = ? AND role IN ('hrd','gm','trainee')
-     ORDER BY CASE role WHEN 'hrd' THEN 0 WHEN 'gm' THEN 1 ELSE 2 END, full_name`,
+export async function getOpsUsersByProperty(propertyId: number): Promise<OpsUserWithActivity[]> {
+  return all<OpsUserWithActivity>(
+    `SELECT u.*,
+            COALESCE(
+              (SELECT MAX(a.created_at) FROM audit_logs a WHERE a.actor_id = u.id),
+              u.updated_at
+            ) AS last_active_at
+     FROM users u
+     WHERE u.property_id = ? AND u.role IN ('hrd','gm','duty_manager','trainee')
+     ORDER BY last_active_at DESC, u.full_name`,
     propertyId,
   );
 }
