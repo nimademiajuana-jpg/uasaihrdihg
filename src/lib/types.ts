@@ -74,6 +74,14 @@ export interface OpsUserWithActivity extends UserRow {
   last_active_at: string | null;
 }
 
+export type LearningStage =
+  | "selesai"
+  | "menunggu_gm"
+  | "menunggu_hrd"
+  | "belum_konfirmasi"
+  | "belum_mulai"
+  | "nonaktif";
+
 export interface ManagedUser {
   id: number;
   fullName: string;
@@ -87,6 +95,26 @@ export interface ManagedUser {
   isActive: boolean;
   mustChangePin: boolean;
   lastActiveAt: string | null;
+  trainingStartDate: string | null;
+  trainingEndDate: string | null;
+  createdAt: string;
+  isTrainee: boolean;
+  totalItems: number;
+  filledItems: number;
+  approvedItems: number;
+  completed: boolean;
+  learningStage: LearningStage | null;
+  learningStageLabel: string;
+  confirmationAt: string | null;
+  hrdVerifiedAt: string | null;
+  gmApprovedAt: string | null;
+  decision: Decision | null;
+  certificateId: number | null;
+  aiScore: number | null;
+  aiSummary: string | null;
+  aiStrengths: string[];
+  aiGaps: string[];
+  aiUpdatedAt: string | null;
   canReset: boolean;
   canToggleActive: boolean;
   canDelete: boolean;

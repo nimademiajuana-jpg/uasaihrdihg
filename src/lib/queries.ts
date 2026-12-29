@@ -579,6 +579,13 @@ export async function getAiSummaryByTrainee(traineeId: number): Promise<AiSummar
   );
 }
 
+export async function getAiSummariesByProperty(propertyId: number): Promise<AiSummaryRow[]> {
+  return all<AiSummaryRow>(
+    "SELECT * FROM ai_summaries WHERE property_id = ? ORDER BY updated_at DESC, id DESC",
+    propertyId,
+  );
+}
+
 export interface PropertyStats {
   totalTrainees: number;
   confirmed: number;
