@@ -11,7 +11,6 @@ import {
   Menu,
   Settings,
   ShieldCheck,
-  Users,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -62,8 +61,6 @@ function navItemsFor(user: OpsSessionUser): NavItem[] {
   if (user.role === "hrd") {
     return [
       dashboard,
-      { href: "/reviews", label: "Ruang Tinjauan", icon: <ClipboardList className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
-      { href: "/hr/users", label: "Akun Operasional", icon: <Users className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
       { href: "/hr/modules", label: "Master Modul", icon: <BookOpenCheck className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
       { href: "/hr/certificates", label: "E-Sertifikat", icon: <Award className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
       settings,

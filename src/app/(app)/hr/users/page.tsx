@@ -1,46 +1,7 @@
-import type { Metadata } from "next";
-import { HrUserForm } from "@/components/hr-user-form";
-import { PageHeader } from "@/components/ui";
-import { UsersTable } from "@/components/users-table";
+import { redirect } from "next/navigation";
 import { requireOpsPage } from "@/lib/auth";
-import { toManagedUsers } from "@/lib/managed-users";
-import { getOpsUsersByProperty } from "@/lib/queries";
-
-export const metadata: Metadata = { title: "Akun Operasional" };
 
 export default async function HrUsersPage() {
-  const user = await requireOpsPage(["hrd"]);
-  const rows = await getOpsUsersByProperty(user.propertyId);
-  const users = toManagedUsers(rows, user.id);
-
-  const activeCount = users.filter((entry) => entry.isActive).length;
-  const lockedCount = users.filter((entry) => entry.mustChangePin).length;
-
-  return (
-    <div>
-      <PageHeader
-        eyebrow="Manajemen Akun"
-        title="Akun Operasional"
-        description={`Kelola akun staf operasional di ${user.property.hotel_name}: reset PIN darurat, aktif/nonaktifkan, atau hapus akun yang belum memiliki riwayat. Akun HRD Manager paten tidak dapat dihapus.`}
-        actions={
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-            <span className="rounded-full bg-white px-3 py-1.5 text-navy ring-1 ring-inset ring-line">
-              {activeCount} aktif
-            </span>
-            <span className="rounded-full bg-white px-3 py-1.5 text-navy ring-1 ring-inset ring-line">
-              {users.length - activeCount} nonaktif
-            </span>
-            {lockedCount > 0 ? (
-              <span className="rounded-full bg-amber-50 px-3 py-1.5 text-amber-700 ring-1 ring-inset ring-amber-200">
-                {lockedCount} wajib ganti PIN
-              </span>
-            ) : null}
-          </div>
-        }
-      />
-
-      <HrUserForm />
-      <UsersTable users={users} />
-    </div>
-  );
+  await requireOpsPage(["hrd"]);
+  redirect("/dashboard#kelola-akun");
 }

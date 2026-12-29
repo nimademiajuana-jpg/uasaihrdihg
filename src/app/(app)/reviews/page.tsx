@@ -37,26 +37,23 @@ export default async function ReviewsPage({
 }) {
   const user = await requireOpsPage(["hrd", "gm"]);
   const { trainee: traineeParam } = await searchParams;
-  const canReview = user.role === "hrd";
+
+  if (user.role === "hrd") {
+    const target = traineeParam ? `?tinjau=${encodeURIComponent(traineeParam)}#ruang-tinjauan` : "#ruang-tinjauan";
+    redirect(`/dashboard${target}`);
+  }
 
   const summaries = (await getPropertyStats(user.propertyId)).trainees
     .slice()
     .sort(prioritySort);
 
-  const header =
-    canReview ? (
-      <PageHeader
-        eyebrow="HRD Manager"
-        title="Ruang Tinjauan Trainee"
-        description={`Tinjau setiap item checklist trainee di ${user.property.hotel_name}: setujui, minta revisi, atau tandai belum lengkap. Setelah selesai, konfirmasi paket agar dapat diverifikasi dan diputuskan GM.`}
-      />
-    ) : (
-      <PageHeader
-        eyebrow="General Manager"
-        title="Pantau Tinjauan HRD"
-        description={`Lihat hasil tinjauan item per item yang dilakukan HRD untuk trainee di ${user.property.hotel_name}. Mode hanya baca — verifikasi HRD dan keputusan final dilakukan melalui halaman evaluasi.`}
-      />
-    );
+  const header = (
+    <PageHeader
+      eyebrow="General Manager"
+      title="Pantau Tinjauan HRD"
+      description={`Lihat hasil tinjauan item per item yang dilakukan HRD untuk trainee di ${user.property.hotel_name}. Mode hanya baca — verifikasi HRD dan keputusan final dilakukan melalui halaman evaluasi.`}
+    />
+  );
 
   if (summaries.length === 0) {
     return (
@@ -65,11 +62,7 @@ export default async function ReviewsPage({
         <EmptyState
           icon={<Users className="h-5 w-5" strokeWidth={1.7} />}
           title="Belum ada trainee aktif"
-          description={
-            canReview
-              ? "Belum ada trainee aktif di properti ini. Trainee baru dapat dibuat melalui halaman Akun Pengguna."
-              : "Belum ada trainee aktif di properti ini."
-          }
+          description="Belum ada trainee aktif di properti ini."
         />
       </div>
     );

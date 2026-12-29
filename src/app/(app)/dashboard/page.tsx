@@ -30,10 +30,18 @@ import type { OpsSessionUser, TraineeSummary } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tinjau?: string }>;
+}) {
   const user = await requireOpsPage();
   if (user.role === "trainee") return <TraineeDashboard user={user} />;
-  if (user.role === "hrd") return <HrdDashboard user={user} />;
+  if (user.role === "hrd") {
+    const { tinjau } = await searchParams;
+    const selectedTraineeId = Number(tinjau);
+    return <HrdDashboard user={user} selectedTraineeId={Number.isInteger(selectedTraineeId) && selectedTraineeId > 0 ? selectedTraineeId : null} />;
+  }
   return <LeadershipDashboard user={user} />;
 }
 
