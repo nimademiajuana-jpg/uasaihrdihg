@@ -4,7 +4,6 @@ import {
   ChevronDown,
   ClipboardList,
   Download,
-  FileSpreadsheet,
   GraduationCap,
   History,
   Sparkles,
@@ -15,6 +14,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { HrdAccountManager, type ManagedAccount } from "@/components/hrd-account-manager";
 import { ReviewWorkspace } from "@/components/review-workspace";
+import { SummaryExportLinks } from "@/components/summary-export-links";
 import {
   DecisionBadge,
   InitialsAvatar,
@@ -388,8 +388,7 @@ export async function HrdDashboard({
             <p className="mt-1 text-xs leading-relaxed text-[#7b7f85]">{stats.revisionItems} item revisi · {stats.incompleteItems} item belum lengkap. Klik untuk buka/tutup rincian.</p>
           </div>
           <div className="flex items-center gap-3">
-            <a href="/api/export?type=recap" download className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-forest hover:underline" onClick={(e) => e.stopPropagation()}><FileSpreadsheet className="h-3.5 w-3.5" strokeWidth={1.8} />Ekspor Rekap</a>
-            <a href="/api/export?type=audit" download className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-forest hover:underline" onClick={(e) => e.stopPropagation()}><Download className="h-3.5 w-3.5" strokeWidth={1.8} />Ekspor Audit</a>
+            <SummaryExportLinks />
             <span className="rounded-full bg-[#f7f6f2] px-2.5 py-1 text-[11px] font-semibold text-[#7b7f85] ring-1 ring-inset ring-[#e4e0d8]">{stats.trainees.length} trainee</span>
             <ChevronDown className="h-4 w-4 text-[#7b7f85] transition-transform group-open:rotate-180" strokeWidth={1.8} />
           </div>
