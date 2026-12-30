@@ -7,6 +7,7 @@ import { getOpsSession } from "@/lib/auth";
 import { DEPARTMENT_LABELS } from "@/lib/constants";
 import { formatDate, initials } from "@/lib/format";
 import { getCertificateById } from "@/lib/queries";
+import { isParticipantRole } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Detail E-Sertifikat" };
 
@@ -28,13 +29,14 @@ export default async function CertificatePage({
   const cert = await getCertificateById(certificateId);
   if (!cert) notFound();
 
-  if (user.role === "trainee" && (cert.trainee_id !== user.id || cert.is_published !== 1)) notFound();
-  if (user.role !== "trainee" && cert.property_id !== user.propertyId) notFound();
+  const isParticipant = isParticipantRole(user.role);
+  if (isParticipant && (cert.trainee_id !== user.id || cert.is_published !== 1)) notFound();
+  if (!isParticipant && cert.property_id !== user.propertyId) notFound();
 
   const accent = ACCENT_RE.test(cert.accent_color ?? "") ? cert.accent_color! : "#1B365D";
   const accentSoft = `${accent}59`;
-  const backHref = user.role === "trainee" ? "/dashboard" : "/hr/certificates";
-  const backLabel = user.role === "trainee" ? "Kembali ke Dashboard" : "Kembali ke E-Sertifikat";
+  const backHref = isParticipant ? "/dashboard" : "/hr/certificates";
+  const backLabel = isParticipant ? "Kembali ke Dashboard" : "Kembali ke E-Sertifikat";
   const department = cert.trainee_department
     ? DEPARTMENT_LABELS[cert.trainee_department] ?? cert.trainee_department
     : "—";

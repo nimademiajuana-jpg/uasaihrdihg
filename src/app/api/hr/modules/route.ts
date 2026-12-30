@@ -38,7 +38,7 @@ function parseModuleFields(body: Record<string, unknown> | null) {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await requireApiOps(request, ["hrd"]);
+  const auth = await requireApiOps(request, ["hrd", "hrd_staff"]);
   if (!auth.ok) return auth.response;
   const actor = auth.user;
 

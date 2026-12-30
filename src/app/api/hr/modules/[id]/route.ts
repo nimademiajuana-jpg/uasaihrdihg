@@ -39,7 +39,7 @@ export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
-  const auth = await requireApiOps(request, ["hrd"]);
+  const auth = await requireApiOps(request, ["hrd", "hrd_staff"]);
   if (!auth.ok) return auth.response;
   const actor = auth.user;
 

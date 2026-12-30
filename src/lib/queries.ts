@@ -125,7 +125,7 @@ export async function getTraineeOverview(traineeId: number): Promise<TraineeOver
             p.is_active AS p_is_active, p.created_at AS p_created_at
      FROM users u
      JOIN properties p ON p.id = u.property_id
-     WHERE u.id = ? AND u.role = 'trainee'`,
+     WHERE u.id = ? AND u.role IN ('trainee','probation')`,
     traineeId,
   );
   if (!trainee || !trainee.property_id || !trainee.department || !trainee.username) {
@@ -317,7 +317,7 @@ export async function getTraineeProfile(traineeId: number): Promise<TraineeProfi
             CASE WHEN EXISTS (SELECT 1 FROM certificates c WHERE c.trainee_id = u.id AND c.is_published = 1) THEN 1 ELSE 0 END AS has_certificate
      FROM users u
      JOIN properties p ON p.id = u.property_id
-     WHERE u.id = ? AND u.role = 'trainee' AND u.is_active = 1`,
+     WHERE u.id = ? AND u.role IN ('trainee','probation') AND u.is_active = 1`,
     traineeId,
   );
   if (!row || !row.username || !row.department) return null;
@@ -400,7 +400,7 @@ export async function getTraineesByProperty(
     ? await all<BulkTraineeRow>(
         `SELECT id, property_id, username, full_name, department, cohort, photo_url, is_active
          FROM users
-         WHERE property_id = ? AND role = 'trainee' AND is_active = 1 AND department = ?
+         WHERE property_id = ? AND role IN ('trainee','probation') AND is_active = 1 AND department = ?
          ORDER BY full_name`,
         propertyId,
         department,
@@ -408,7 +408,7 @@ export async function getTraineesByProperty(
     : await all<BulkTraineeRow>(
         `SELECT id, property_id, username, full_name, department, cohort, photo_url, is_active
          FROM users
-         WHERE property_id = ? AND role = 'trainee' AND is_active = 1
+         WHERE property_id = ? AND role IN ('trainee','probation') AND is_active = 1
          ORDER BY full_name`,
         propertyId,
       );
@@ -426,7 +426,7 @@ export async function getTraineesByProperty(
          FROM submissions s
          JOIN users u ON u.id = s.user_id
          JOIN modules m ON m.id = s.module_id
-         WHERE u.property_id = ? AND u.role = 'trainee' AND u.is_active = 1
+         WHERE u.property_id = ? AND u.role IN ('trainee','probation') AND u.is_active = 1
            AND m.property_id = ? AND m.is_active = 1`,
         propertyId,
         propertyId,
@@ -657,7 +657,7 @@ export async function getOpsUsersByProperty(propertyId: number): Promise<OpsUser
               u.updated_at
             ) AS last_active_at
      FROM users u
-     WHERE u.property_id = ? AND u.role IN ('hrd','gm','trainee')
+     WHERE u.property_id = ? AND u.role IN ('hrd','gm','hrd_staff','trainee','probation')
      ORDER BY last_active_at DESC, u.full_name`,
     propertyId,
   );

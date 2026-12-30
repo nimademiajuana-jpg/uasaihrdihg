@@ -58,13 +58,15 @@ export function departmentDivisionSuggestions(department: string | null | undefi
 export const ROLE_LABELS: Record<string, string> = {
   hrd: "HRD Manager",
   gm: "General Manager",
-  trainee: "Trainee / Probation",
+  hrd_staff: "HRD Staff",
+  trainee: "Trainee",
+  probation: "Probation",
 };
 
 export const ROLE_OPTIONS = [
-  { value: "trainee", label: "Trainee / Probation" },
-  { value: "hrd", label: "HRD Manager" },
-  { value: "gm", label: "General Manager" },
+  { value: "trainee", label: "Trainee" },
+  { value: "probation", label: "Probation" },
+  { value: "hrd_staff", label: "HRD Staff" },
 ];
 
 export const APPROVAL_LABELS: Record<string, string> = {

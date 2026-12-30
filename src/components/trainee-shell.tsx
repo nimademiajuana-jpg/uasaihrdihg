@@ -3,13 +3,14 @@
 import { UserRound } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { DEPARTMENT_LABELS } from "@/lib/constants";
+import { DEPARTMENT_LABELS, ROLE_LABELS } from "@/lib/constants";
 import type { OpsSessionUser } from "@/lib/types";
 
 export function TraineeShell({ user, children }: { user: OpsSessionUser; children: ReactNode }) {
+  const participantLabel = ROLE_LABELS[user.role] ?? "Trainee";
   const roleLabel = user.department
-    ? `${DEPARTMENT_LABELS[user.department] ?? user.department} Trainee`
-    : "Trainee";
+    ? `${DEPARTMENT_LABELS[user.department] ?? user.department} ${participantLabel}`
+    : participantLabel;
 
   return (
     <div className="flex min-h-screen flex-col bg-cream font-poppins text-slateink">

@@ -4,7 +4,7 @@ import { AlertCircle, CheckCircle2, Loader2, UserPlus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { DEPARTMENT_LABELS, ROLE_OPTIONS } from "@/lib/constants";
-import { DEPARTMENTS } from "@/lib/types";
+import { DEPARTMENTS, isParticipantRole } from "@/lib/types";
 
 interface FormState {
   fullName: string;
@@ -34,7 +34,8 @@ export function HrUserForm() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const needsDepartment = form.role === "trainee";
+  const needsDepartment = isParticipantRole(form.role);
+  const isHrdStaff = form.role === "hrd_staff";
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -59,7 +60,7 @@ export function HrUserForm() {
       return;
     }
     if (needsDepartment && !form.department) {
-      setError("Departemen wajib dipilih untuk Trainee.");
+      setError("Departemen wajib dipilih untuk Trainee atau Probation.");
       return;
     }
 
@@ -101,8 +102,8 @@ export function HrUserForm() {
         <div>
           <h2 className="text-base font-bold text-navy">Tambah Akun Operasional</h2>
           <p className="mt-0.5 text-xs leading-relaxed text-muted">
-            Buat akun Trainee, HRD Manager, atau General Manager tambahan untuk properti Anda. Pengguna wajib
-            mengganti PIN saat login pertama.
+            Buat akun Trainee, Probation, atau HRD Staff untuk properti Anda. Pengguna wajib mengganti PIN saat login
+            pertama.
           </p>
         </div>
         <button
@@ -188,21 +189,27 @@ export function HrUserForm() {
             </div>
             <div>
               <label htmlFor="new-department" className="label">
-                Departemen {needsDepartment ? "" : "(tidak wajib)"}
+                Departemen {needsDepartment ? "" : isHrdStaff ? "(otomatis HRD)" : "(tidak wajib)"}
               </label>
               <select
                 id="new-department"
-                value={needsDepartment ? form.department : ""}
+                value={needsDepartment ? form.department : isHrdStaff ? "HRD" : ""}
                 onChange={(event) => update("department", event.target.value)}
                 disabled={submitting || !needsDepartment}
                 className="input"
               >
-                {!needsDepartment ? <option value="">—</option> : null}
-                {DEPARTMENTS.map((dept) => (
-                  <option key={dept} value={dept}>
-                    {dept} · {DEPARTMENT_LABELS[dept] ?? dept}
+                {!needsDepartment ? (
+                  <option value={isHrdStaff ? "HRD" : ""}>
+                    {isHrdStaff ? "HRD · Human Resources" : "—"}
                   </option>
-                ))}
+                ) : null}
+                {needsDepartment
+                  ? DEPARTMENTS.map((dept) => (
+                      <option key={dept} value={dept}>
+                        {dept} · {DEPARTMENT_LABELS[dept] ?? dept}
+                      </option>
+                    ))
+                  : null}
               </select>
             </div>
             <div>
@@ -211,11 +218,11 @@ export function HrUserForm() {
               </label>
               <input
                 id="new-cohort"
-                value={form.cohort}
+                value={needsDepartment ? form.cohort : ""}
                 onChange={(event) => update("cohort", event.target.value)}
                 maxLength={40}
                 disabled={submitting || !needsDepartment}
-                placeholder="Contoh: 2026-Q4"
+                placeholder={needsDepartment ? "Contoh: 2026-Q4" : "—"}
                 className="input"
               />
             </div>

@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import { logAudit } from "./audit";
 import { DEMO_PIN, DEPARTMENT_SLUGS } from "./constants";
 import { get, resetDatabase, run, transaction } from "./db";
-import type { EvidenceRef } from "./types";
+import { isParticipantRole, type EvidenceRef } from "./types";
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -174,11 +174,12 @@ interface NewUser {
 async function insertUser(user: NewUser): Promise<number> {
   const now = user.createdAt ?? at(35, 0);
   // Trainee mendapat periode training default 6 bulan sejak tanggal dibuat.
+  const isParticipant = isParticipantRole(user.role);
   const trainingStart =
-    user.trainingStartDate ?? (user.role === "trainee" ? now.slice(0, 10) : null);
+    user.trainingStartDate ?? (isParticipant ? now.slice(0, 10) : null);
   const trainingEnd =
     user.trainingEndDate ??
-    (user.role === "trainee" ? addMs(now, 180 * DAY).slice(0, 10) : null);
+    (isParticipant ? addMs(now, 180 * DAY).slice(0, 10) : null);
   return (
     await run(
       `INSERT INTO users

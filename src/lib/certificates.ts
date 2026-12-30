@@ -26,7 +26,7 @@ export async function issueCertificateForTrainee(
   }
 
   const trainee = await get<UserRow>(
-    "SELECT * FROM users WHERE id = ? AND role = 'trainee'",
+    "SELECT * FROM users WHERE id = ? AND role IN ('trainee','probation')",
     traineeId,
   );
   if (!trainee || !trainee.property_id) {

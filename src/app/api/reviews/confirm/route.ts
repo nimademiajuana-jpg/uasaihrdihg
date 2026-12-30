@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { logAudit } from "@/lib/audit";
 import { jsonError, requireApiOps } from "@/lib/auth";
 import { get, nowIso, run, transaction } from "@/lib/db";
-import type { UserRow } from "@/lib/types";
+import { HRD_ROLES, type UserRow } from "@/lib/types";
 
 interface PackageCountsRow {
   total: number;
@@ -18,7 +18,7 @@ interface FinalDecisionMinRow {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await requireApiOps(request, ["hrd"]);
+  const auth = await requireApiOps(request, HRD_ROLES);
   if (!auth.ok) return auth.response;
   const actor = auth.user;
 
@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
   }
 
   const trainee = await get<UserRow>(
-    "SELECT * FROM users WHERE id = ? AND role = 'trainee' AND is_active = 1",
+    "SELECT * FROM users WHERE id = ? AND role IN ('trainee','probation') AND is_active = 1",
     traineeId,
   );
   if (!trainee || trainee.property_id !== actor.propertyId || !trainee.department) {

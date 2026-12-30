@@ -14,7 +14,7 @@ import {
 import { requireOpsPage } from "@/lib/auth";
 import { cn } from "@/lib/format";
 import { getPropertyStats, getTraineeOverview } from "@/lib/queries";
-import type { TraineeSummary } from "@/lib/types";
+import { LEADERSHIP_ROLES, isHrdRole, type TraineeSummary } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Tinjau Trainee" };
 
@@ -35,10 +35,10 @@ export default async function ReviewsPage({
 }: {
   searchParams: Promise<{ trainee?: string }>;
 }) {
-  const user = await requireOpsPage(["hrd", "gm"]);
+  const user = await requireOpsPage(LEADERSHIP_ROLES);
   const { trainee: traineeParam } = await searchParams;
 
-  if (user.role === "hrd") {
+  if (isHrdRole(user.role)) {
     const target = traineeParam ? `?tinjau=${encodeURIComponent(traineeParam)}#ruang-tinjauan` : "#ruang-tinjauan";
     redirect(`/dashboard${target}`);
   }

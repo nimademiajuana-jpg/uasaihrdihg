@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { logAudit } from "@/lib/audit";
 import { jsonError, requireApiOps } from "@/lib/auth";
 import { get, nowIso, run } from "@/lib/db";
-import type { ModuleRow } from "@/lib/types";
+import { PARTICIPANT_ROLES, type ModuleRow } from "@/lib/types";
 
 interface SubmissionRow {
   id: number;
@@ -18,7 +18,7 @@ interface SubmissionRow {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await requireApiOps(request, ["trainee"]);
+  const auth = await requireApiOps(request, PARTICIPANT_ROLES);
   if (!auth.ok) return auth.response;
   const actor = auth.user;
 

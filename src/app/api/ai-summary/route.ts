@@ -4,7 +4,7 @@ import { logAudit } from "@/lib/audit";
 import { jsonError, requireApiOps } from "@/lib/auth";
 import { get, nowIso, run } from "@/lib/db";
 import { getLatestConfirmationForTrainee } from "@/lib/queries";
-import type { AiSummaryRow, UserRow } from "@/lib/types";
+import { LEADERSHIP_ROLES, type AiSummaryRow, type UserRow } from "@/lib/types";
 
 async function getSummaryRow(traineeId: number): Promise<AiSummaryRow | null> {
   return (
@@ -27,7 +27,7 @@ function cleanList(value: unknown, max = 12): string[] | null {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await requireApiOps(request, ["hrd", "gm"]);
+  const auth = await requireApiOps(request, LEADERSHIP_ROLES);
   if (!auth.ok) return auth.response;
   const actor = auth.user;
 
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
   if (!Number.isInteger(traineeId) || traineeId <= 0) return jsonError("Trainee tidak valid.", 400);
 
   const trainee = await get<UserRow>(
-    "SELECT * FROM users WHERE id = ? AND role = 'trainee' AND is_active = 1",
+    "SELECT * FROM users WHERE id = ? AND role IN ('trainee','probation') AND is_active = 1",
     traineeId,
   );
   if (!trainee || trainee.property_id !== actor.propertyId) {
@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const auth = await requireApiOps(request, ["hrd", "gm"]);
+  const auth = await requireApiOps(request, LEADERSHIP_ROLES);
   if (!auth.ok) return auth.response;
   const actor = auth.user;
 
@@ -73,7 +73,7 @@ export async function PATCH(request: NextRequest) {
   if (!Number.isInteger(traineeId) || traineeId <= 0) return jsonError("Trainee tidak valid.", 400);
 
   const trainee = await get<UserRow>(
-    "SELECT * FROM users WHERE id = ? AND role = 'trainee' AND is_active = 1",
+    "SELECT * FROM users WHERE id = ? AND role IN ('trainee','probation') AND is_active = 1",
     traineeId,
   );
   if (!trainee || trainee.property_id !== actor.propertyId) {

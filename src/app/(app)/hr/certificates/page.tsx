@@ -7,12 +7,13 @@ import { requireOpsPage } from "@/lib/auth";
 import { DEPARTMENT_LABELS } from "@/lib/constants";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { getCertificateTemplate, getIssuedCertificates } from "@/lib/queries";
+import { LEADERSHIP_ROLES, isHrdRole } from "@/lib/types";
 
 export const metadata: Metadata = { title: "E-Sertifikat" };
 
 export default async function HrCertificatesPage() {
-  const user = await requireOpsPage(["hrd", "gm"]);
-  const canEdit = user.role === "hrd";
+  const user = await requireOpsPage(LEADERSHIP_ROLES);
+  const canEdit = isHrdRole(user.role);
   const [template, certificates] = await Promise.all([
     getCertificateTemplate(user.propertyId),
     getIssuedCertificates(user.propertyId),

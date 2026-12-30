@@ -32,7 +32,7 @@ function csvResponse(csv: string, filename: string): Response {
 export async function GET(request: NextRequest) {
   const type = request.nextUrl.searchParams.get("type") ?? "recap";
 
-  const opsAuth = await requireApiOps(request, ["hrd", "gm"]);
+  const opsAuth = await requireApiOps(request, ["hrd", "hrd_staff", "gm"]);
   if (!opsAuth.ok) return opsAuth.response;
   const propertyId = opsAuth.user.propertyId;
   const propertyCode = opsAuth.user.property.code;

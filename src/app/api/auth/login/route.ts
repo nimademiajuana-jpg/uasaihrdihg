@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
   }
 
   const user = await get<UserRow>(
-    "SELECT * FROM users WHERE lower(username) = ? AND role IN ('hrd','gm','trainee')",
+    "SELECT * FROM users WHERE lower(username) = ? AND role IN ('hrd','gm','hrd_staff','trainee','probation')",
     username,
   );
 

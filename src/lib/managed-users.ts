@@ -1,9 +1,10 @@
-import type {
-  AiSummaryRow,
-  LearningStage,
-  ManagedUser,
-  OpsUserWithActivity,
-  TraineeSummary,
+import {
+  isParticipantRole,
+  type AiSummaryRow,
+  type LearningStage,
+  type ManagedUser,
+  type OpsUserWithActivity,
+  type TraineeSummary,
 } from "./types";
 
 const STAGE_LABELS: Record<LearningStage, string> = {
@@ -50,12 +51,15 @@ export function toManagedUsers(
   return rows.map((row) => {
     const isAnchor = row.is_anchor_hrd === 1;
     const isSelf = row.id === currentUserId;
+    const isGm = row.role === "gm";
     const protectedNote = isSelf
       ? "Akun Anda sendiri — gunakan halaman Pengaturan PIN untuk mengganti PIN."
-      : isAnchor
-        ? "HRD Manager paten tidak dapat dihapus. PIN dapat direset atau akun dinonaktifkan oleh HRD lain di properti yang sama."
-        : null;
-    const isTrainee = row.role === "trainee";
+      : isGm
+        ? "Akun General Manager paten dan tidak berada di bawah kewenangan HRD."
+        : isAnchor
+          ? "HRD Manager paten tidak dapat dihapus. PIN dapat direset atau akun dinonaktifkan oleh HRD lain di properti yang sama."
+          : null;
+    const isTrainee = isParticipantRole(row.role);
     const trainee = traineeById.get(row.id) ?? null;
     const ai = aiByTraineeId.get(row.id) ?? null;
     const stage = learningStageFor(isTrainee, trainee);
@@ -93,9 +97,9 @@ export function toManagedUsers(
       aiStrengths: parseStringArray(ai?.strengths_json),
       aiGaps: parseStringArray(ai?.gaps_json),
       aiUpdatedAt: ai?.updated_at ?? null,
-      canReset: !isSelf,
-      canToggleActive: !isSelf,
-      canDelete: !isAnchor && !isSelf,
+      canReset: !isSelf && !isGm,
+      canToggleActive: !isSelf && !isGm,
+      canDelete: !isAnchor && !isSelf && !isGm,
       protectedNote,
     };
   });

@@ -8,6 +8,7 @@ import { requireOpsPage } from "@/lib/auth";
 import { DEPARTMENT_LABELS, DEPARTMENT_SLUGS, SLUG_BY_DEPARTMENT } from "@/lib/constants";
 import { percent } from "@/lib/format";
 import { getTraineeOverview } from "@/lib/queries";
+import { PARTICIPANT_ROLES } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Checklist Departemen" };
 
@@ -16,7 +17,7 @@ export default async function DepartmentChecklistPage({
 }: {
   params: Promise<{ dept: string }>;
 }) {
-  const user = await requireOpsPage(["trainee"]);
+  const user = await requireOpsPage(PARTICIPANT_ROLES);
   const { dept: slug } = await params;
   const department = DEPARTMENT_SLUGS[slug.toLowerCase()];
   if (!department) notFound();

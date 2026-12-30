@@ -8,12 +8,12 @@ import {
   getPropertyStats,
   getTraineeOverview,
 } from "@/lib/queries";
-import type { CertificateRecord } from "@/lib/types";
+import { HRD_ROLES, type CertificateRecord } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Verifikasi" };
 
 export default async function HrdVerificationPage() {
-  const user = await requireOpsPage(["hrd"]);
+  const user = await requireOpsPage(HRD_ROLES);
   const [stats, opsUsers, certificates] = await Promise.all([
     getPropertyStats(user.propertyId),
     getOpsUsersByProperty(user.propertyId),

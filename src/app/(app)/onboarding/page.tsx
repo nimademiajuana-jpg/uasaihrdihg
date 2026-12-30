@@ -8,11 +8,12 @@ import { requireOpsPage } from "@/lib/auth";
 import { SLUG_BY_DEPARTMENT } from "@/lib/constants";
 import { percent } from "@/lib/format";
 import { getTraineeOverview } from "@/lib/queries";
+import { PARTICIPANT_ROLES } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Onboarding Umum" };
 
 export default async function OnboardingPage() {
-  const user = await requireOpsPage(["trainee"]);
+  const user = await requireOpsPage(PARTICIPANT_ROLES);
   const overview = await getTraineeOverview(user.id);
   if (!overview) notFound();
 

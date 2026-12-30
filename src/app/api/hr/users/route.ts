@@ -2,16 +2,15 @@ import bcrypt from "bcryptjs";
 import { NextResponse, type NextRequest } from "next/server";
 import { logAudit } from "@/lib/audit";
 import { jsonError, requireApiOps } from "@/lib/auth";
-import { DEPARTMENTS } from "@/lib/types";
+import { CREATABLE_ROLES, DEPARTMENTS, HRD_ROLES, isParticipantRole } from "@/lib/types";
 import type { Department } from "@/lib/types";
 import { get, nowIso, run } from "@/lib/db";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_RE = /^[a-z0-9._-]{3,30}$/;
-const ALLOWED_ROLES = ["hrd", "gm", "trainee"] as const;
 
 export async function POST(request: NextRequest) {
-  const auth = await requireApiOps(request, ["hrd"]);
+  const auth = await requireApiOps(request, HRD_ROLES);
   if (!auth.ok) return auth.response;
   const actor = auth.user;
 
@@ -35,8 +34,8 @@ export async function POST(request: NextRequest) {
   const cohort = typeof body?.cohort === "string" ? body.cohort.trim().slice(0, 40) : "";
   const pin = typeof body?.pin === "string" ? body.pin.trim() : "";
 
-  if (!ALLOWED_ROLES.includes(role as (typeof ALLOWED_ROLES)[number])) {
-    return jsonError("Role tidak valid untuk dibuat oleh HRD.", 400);
+  if (!CREATABLE_ROLES.includes(role as (typeof CREATABLE_ROLES)[number])) {
+    return jsonError("HRD hanya dapat membuat akun dengan role Trainee, Probation, atau HRD Staff.", 400);
   }
   if (fullName.length < 2 || fullName.length > 100) {
     return jsonError("Nama lengkap harus 2-100 karakter.", 400);
@@ -48,14 +47,15 @@ export async function POST(request: NextRequest) {
   if (!/^\d{6}$/.test(pin)) return jsonError("PIN awal harus 6 digit angka.", 400);
 
   let department: string | null = null;
-  if (role === "trainee") {
+  if (isParticipantRole(role)) {
     if (!DEPARTMENTS.includes(rawDepartment as Department)) {
-      return jsonError("Departemen wajib dipilih untuk Trainee.", 400);
+      return jsonError("Departemen wajib dipilih untuk Trainee atau Probation.", 400);
     }
     department = rawDepartment;
-  } else if (role === "hrd") {
+  } else if (role === "hrd_staff") {
     department = "HRD";
   }
+  const storedCohort = isParticipantRole(role) ? cohort || null : null;
 
   if (await get<{ id: number }>("SELECT id FROM users WHERE lower(username) = ?", username)) {
     return jsonError("Username sudah digunakan.", 409);
@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
       username,
       fullName,
       department,
-      cohort || null,
+      storedCohort,
       hash,
       now,
       now,
@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
     action: "user.created",
     targetType: "user",
     targetId: userId,
-    metadata: { username, role, full_name: fullName, department, cohort: cohort || null },
+    metadata: { username, role, full_name: fullName, department, cohort: storedCohort },
   });
 
   return NextResponse.json({

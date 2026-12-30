@@ -35,7 +35,7 @@ function cleanRow(value: unknown): ReportRow {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await requireApiOps(request, ["hrd", "gm"]);
+  const auth = await requireApiOps(request, ["hrd", "hrd_staff", "gm"]);
   if (!auth.ok) return auth.response;
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;

@@ -93,7 +93,7 @@ async function resolveOpsUser(claims: SessionClaims): Promise<OpsSessionUser | n
      FROM users u
      JOIN properties p ON p.id = u.property_id
      WHERE u.id = ? AND u.is_active = 1
-       AND u.role IN ('hrd','gm','trainee')`,
+       AND u.role IN ('hrd','gm','hrd_staff','trainee','probation')`,
     claims.uid,
   );
   if (!row || !row.username || !row.property_id) return null;
@@ -120,7 +120,7 @@ async function resolveOpsUser(claims: SessionClaims): Promise<OpsSessionUser | n
   };
 }
 
-export async function requireOpsPage(allowedRoles?: OpsRole[]): Promise<OpsSessionUser> {
+export async function requireOpsPage(allowedRoles?: readonly OpsRole[]): Promise<OpsSessionUser> {
   const user = await getOpsSession();
   if (!user) redirect("/login");
   if (allowedRoles && !allowedRoles.includes(user.role)) {
@@ -137,7 +137,7 @@ function jsonError(message: string, status: number): NextResponse {
 
 export async function requireApiOps(
   request: NextRequest,
-  allowedRoles?: OpsRole[],
+  allowedRoles?: readonly OpsRole[],
   options?: { allowMustChangePin?: boolean },
 ): Promise<ApiAuthResult<OpsSessionUser>> {
   const claims = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value, "ops");

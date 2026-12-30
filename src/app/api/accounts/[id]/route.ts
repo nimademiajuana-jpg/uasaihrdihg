@@ -3,9 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { logAudit } from "@/lib/audit";
 import { jsonError, requireApiOps } from "@/lib/auth";
 import { get, nowIso, run } from "@/lib/db";
-import type { UserRow } from "@/lib/types";
-
-const OPERATIONAL_ROLES = ["hrd", "gm", "trainee"];
+import { HRD_ROLES, OPS_ROLES, type UserRow } from "@/lib/types";
 
 async function hasRelatedRecords(userId: number): Promise<boolean> {
   const row = await get<{ c: number }>(
@@ -29,7 +27,7 @@ export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
-  const opsAuth = await requireApiOps(request, ["hrd"]);
+  const opsAuth = await requireApiOps(request, HRD_ROLES);
   if (!opsAuth.ok) return opsAuth.response;
   const actor = opsAuth.user;
 
@@ -45,8 +43,11 @@ export async function PATCH(
   const target = await get<UserRow>("SELECT * FROM users WHERE id = ?", targetId);
   if (!target) return jsonError("Akun tidak ditemukan.", 404);
 
-  if (target.property_id !== actor.propertyId || !OPERATIONAL_ROLES.includes(target.role)) {
+  if (target.property_id !== actor.propertyId || !OPS_ROLES.includes(target.role)) {
     return jsonError("Akun berada di luar properti Anda.", 403);
+  }
+  if (target.role === "gm") {
+    return jsonError("Akun General Manager paten dan tidak berada di bawah kewenangan HRD.", 403);
   }
   if (target.id === actor.id) {
     return jsonError("Gunakan halaman Pengaturan untuk mengganti PIN Anda sendiri.", 403);
@@ -98,7 +99,7 @@ export async function PATCH(
   }
 
   if (action === "delete") {
-    if (target.is_anchor_hrd === 1) {
+    if (target.is_anchor_hrd === 1 || target.role === "hrd") {
       return jsonError(
         "HRD Manager paten tidak dapat dihapus. Gunakan reset PIN atau nonaktifkan akun bila perlu.",
         403,

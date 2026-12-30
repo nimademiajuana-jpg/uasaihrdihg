@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
   }
 
   const row = await get<UserRow>(
-    "SELECT * FROM users WHERE id = ? AND is_active = 1 AND role IN ('hrd','gm','trainee')",
+    "SELECT * FROM users WHERE id = ? AND is_active = 1 AND role IN ('hrd','gm','hrd_staff','trainee','probation')",
     actor.id,
   );
   if (!row) return jsonError("Akun tidak ditemukan.", 404);

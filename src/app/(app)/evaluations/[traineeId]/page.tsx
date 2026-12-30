@@ -10,7 +10,7 @@ import { requireOpsPage } from "@/lib/auth";
 import { ROLE_LABELS } from "@/lib/constants";
 import { formatDate } from "@/lib/format";
 import { getTraineeAuditLogs, getTraineeOverview } from "@/lib/queries";
-import type { EvidenceRef } from "@/lib/types";
+import { LEADERSHIP_ROLES, type EvidenceRef } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Evaluasi Trainee" };
 
@@ -29,7 +29,7 @@ export default async function EvaluationPage({
 }: {
   params: Promise<{ traineeId: string }>;
 }) {
-  const user = await requireOpsPage(["hrd", "gm"]);
+  const user = await requireOpsPage(LEADERSHIP_ROLES);
   const { traineeId: traineeParam } = await params;
   const traineeId = Number(traineeParam);
   if (!Number.isInteger(traineeId) || traineeId <= 0) notFound();

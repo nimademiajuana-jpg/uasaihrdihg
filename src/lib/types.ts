@@ -1,8 +1,24 @@
-export type Role = "hrd" | "gm" | "trainee";
+export type Role = "hrd" | "gm" | "hrd_staff" | "trainee" | "probation";
 
 export type OpsRole = Role;
 
-export const OPS_ROLES: readonly Role[] = ["hrd", "gm", "trainee"];
+export const OPS_ROLES: readonly Role[] = ["hrd", "gm", "hrd_staff", "trainee", "probation"];
+
+export const PARTICIPANT_ROLES: readonly Role[] = ["trainee", "probation"];
+
+export const HRD_ROLES: readonly Role[] = ["hrd", "hrd_staff"];
+
+export const LEADERSHIP_ROLES: readonly Role[] = ["hrd", "hrd_staff", "gm"];
+
+export const CREATABLE_ROLES: readonly Role[] = ["trainee", "probation", "hrd_staff"];
+
+export function isParticipantRole(role: string): boolean {
+  return role === "trainee" || role === "probation";
+}
+
+export function isHrdRole(role: string): boolean {
+  return role === "hrd" || role === "hrd_staff";
+}
 
 export const DEPARTMENTS = [
   "FO",

@@ -67,7 +67,10 @@ export async function HrdDashboard({
     getOpsUsersByProperty(user.propertyId),
   ]);
 
-  const managedUsers = toManagedUsers(opsUsers, user.id, stats.trainees);
+  // Akun HRD Manager dan General Manager bersifat paten dan tidak ditampilkan di dashboard.
+  const managedUsers = toManagedUsers(opsUsers, user.id, stats.trainees).filter(
+    (account) => account.role !== "hrd" && account.role !== "gm",
+  );
   const traineeById = new Map(stats.trainees.map((trainee) => [trainee.id, trainee]));
 
   const hourValue = Number(

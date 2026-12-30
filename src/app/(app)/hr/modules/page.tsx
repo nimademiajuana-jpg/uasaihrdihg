@@ -3,13 +3,14 @@ import { ModulesManager } from "@/components/modules-manager";
 import { PageHeader } from "@/components/ui";
 import { requireOpsPage } from "@/lib/auth";
 import { getModulesByProperty } from "@/lib/queries";
+import { LEADERSHIP_ROLES, isHrdRole } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Master Modul" };
 
 export default async function HrModulesPage() {
-  const user = await requireOpsPage(["hrd", "gm"]);
+  const user = await requireOpsPage(LEADERSHIP_ROLES);
   const modules = await getModulesByProperty(user.propertyId);
-  const canEdit = user.role === "hrd";
+  const canEdit = isHrdRole(user.role);
   const onboarding = modules.filter((mod) => mod.scope === "onboarding");
   const departments = new Set(
     modules.filter((mod) => mod.scope === "department").map((mod) => mod.department ?? "—"),

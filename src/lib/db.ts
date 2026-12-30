@@ -149,8 +149,30 @@ async function initializeDatabase(): Promise<void> {
 // advisory lock dijalankan di setiap instance baru).
 async function isSchemaReady(): Promise<boolean> {
   try {
-    await getPool().query("SELECT u.photo_url, m.division, c.is_published FROM users u, modules m, certificates c LIMIT 0");
-    return true;
+    const result = await getPool().query<{ ok: boolean }>(
+      `SELECT (
+         EXISTS (
+           SELECT 1 FROM information_schema.columns
+           WHERE table_schema = current_schema() AND table_name = 'users' AND column_name = 'photo_url'
+         )
+         AND EXISTS (
+           SELECT 1 FROM information_schema.columns
+           WHERE table_schema = current_schema() AND table_name = 'modules' AND column_name = 'division'
+         )
+         AND EXISTS (
+           SELECT 1 FROM information_schema.columns
+           WHERE table_schema = current_schema() AND table_name = 'certificates' AND column_name = 'is_published'
+         )
+         AND EXISTS (
+           SELECT 1 FROM pg_constraint
+           WHERE conrelid = 'users'::regclass
+             AND conname = 'users_role_check'
+             AND pg_get_constraintdef(oid) LIKE '%hrd_staff%'
+             AND pg_get_constraintdef(oid) LIKE '%probation%'
+         )
+       ) AS ok`,
+    );
+    return result.rows[0]?.ok === true;
   } catch {
     return false;
   }

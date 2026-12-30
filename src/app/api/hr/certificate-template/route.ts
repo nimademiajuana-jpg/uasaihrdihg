@@ -8,7 +8,7 @@ const HEX_RE = /^#[0-9A-Fa-f]{6}$/;
 const PREFIX_RE = /^[A-Z0-9][A-Z0-9/-]{2,30}$/;
 
 export async function PATCH(request: NextRequest) {
-  const auth = await requireApiOps(request, ["hrd"]);
+  const auth = await requireApiOps(request, ["hrd", "hrd_staff"]);
   if (!auth.ok) return auth.response;
   const actor = auth.user;
 

@@ -26,7 +26,7 @@ import {
 import { requireOpsPage } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { getPropertyStats } from "@/lib/queries";
-import type { OpsSessionUser, TraineeSummary } from "@/lib/types";
+import { isHrdRole, isParticipantRole, type OpsSessionUser, type TraineeSummary } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -36,8 +36,8 @@ export default async function DashboardPage({
   searchParams: Promise<{ tinjau?: string }>;
 }) {
   const user = await requireOpsPage();
-  if (user.role === "trainee") return <TraineeDashboard user={user} />;
-  if (user.role === "hrd") {
+  if (isParticipantRole(user.role)) return <TraineeDashboard user={user} />;
+  if (isHrdRole(user.role)) {
     const { tinjau } = await searchParams;
     const selectedTraineeId = Number(tinjau);
     return <HrdDashboard user={user} selectedTraineeId={Number.isInteger(selectedTraineeId) && selectedTraineeId > 0 ? selectedTraineeId : null} />;
@@ -63,7 +63,7 @@ function TahapBadge({ trainee }: { trainee: TraineeSummary }) {
 }
 
 async function LeadershipDashboard({ user }: { user: OpsSessionUser }) {
-  const isHrd = user.role === "hrd";
+  const isHrd = isHrdRole(user.role);
   const stats = await getPropertyStats(user.propertyId);
   const highPriority = stats.trainees
     .filter((trainee) => trainee.confirmationAt !== null && trainee.gmApprovedAt === null)

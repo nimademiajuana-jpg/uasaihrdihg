@@ -3,13 +3,13 @@ import { logAudit } from "@/lib/audit";
 import { jsonError, requireApiOps } from "@/lib/auth";
 import { get, nowIso, run, transaction } from "@/lib/db";
 import { getLatestConfirmationForTrainee } from "@/lib/queries";
-import type { FinalDecision, UserRow } from "@/lib/types";
+import { HRD_ROLES, type FinalDecision, type UserRow } from "@/lib/types";
 
 export async function POST(
   request: NextRequest,
   context: { params: Promise<{ traineeId: string }> },
 ) {
-  const auth = await requireApiOps(request, ["hrd"]);
+  const auth = await requireApiOps(request, HRD_ROLES);
   if (!auth.ok) return auth.response;
   const actor = auth.user;
   const { traineeId: traineeIdParam } = await context.params;
@@ -17,7 +17,7 @@ export async function POST(
   if (!Number.isInteger(traineeId) || traineeId <= 0) return jsonError("Trainee tidak valid.", 400);
 
   const trainee = await get<UserRow>(
-    "SELECT * FROM users WHERE id = ? AND role = 'trainee' AND is_active = 1",
+    "SELECT * FROM users WHERE id = ? AND role IN ('trainee','probation') AND is_active = 1",
     traineeId,
   );
   if (!trainee || trainee.property_id !== actor.propertyId) {

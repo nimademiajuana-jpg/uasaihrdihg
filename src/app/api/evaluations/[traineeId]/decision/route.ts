@@ -30,7 +30,7 @@ export async function POST(
   }
 
   const trainee = await get<UserRow>(
-    "SELECT * FROM users WHERE id = ? AND role = 'trainee' AND is_active = 1",
+    "SELECT * FROM users WHERE id = ? AND role IN ('trainee','probation') AND is_active = 1",
     traineeId,
   );
   if (!trainee || trainee.property_id !== actor.propertyId) {

@@ -20,7 +20,7 @@ import { HrdShell } from "@/components/hrd-shell";
 import { TraineeShell } from "@/components/trainee-shell";
 import { ROLE_LABELS, SLUG_BY_DEPARTMENT } from "@/lib/constants";
 import { cn, initials } from "@/lib/format";
-import type { OpsSessionUser } from "@/lib/types";
+import { isHrdRole, isParticipantRole, type OpsSessionUser } from "@/lib/types";
 
 interface NavItem {
   href: string;
@@ -41,7 +41,7 @@ function navItemsFor(user: OpsSessionUser): NavItem[] {
     icon: <Settings className="h-[18px] w-[18px]" strokeWidth={1.7} />,
   };
 
-  if (user.role === "trainee") {
+  if (isParticipantRole(user.role)) {
     const slug = user.department ? SLUG_BY_DEPARTMENT[user.department] : null;
     return [
       dashboard,
@@ -58,7 +58,7 @@ function navItemsFor(user: OpsSessionUser): NavItem[] {
       settings,
     ];
   }
-  if (user.role === "hrd") {
+  if (isHrdRole(user.role)) {
     return [
       dashboard,
       { href: "/hr/verification", label: "Verifikasi", icon: <ShieldCheck className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
@@ -181,13 +181,13 @@ export function AppShell({ user, children }: { user: OpsSessionUser; children: R
     return () => window.removeEventListener("keydown", handleKey);
   }, [menuOpen]);
 
-  // Trainee memakai shell desain Learning Journey (header bersih tanpa sidebar).
-  if (user.role === "trainee") {
+  // Trainee/probation memakai shell desain Learning Journey (header bersih tanpa sidebar).
+  if (isParticipantRole(user.role)) {
     return <TraineeShell user={user}>{children}</TraineeShell>;
   }
 
   // HRD memakai shell yang sama dengan trainee; menu navigasi dipindahkan ke header.
-  if (user.role === "hrd") {
+  if (isHrdRole(user.role)) {
     return <HrdShell user={user}>{children}</HrdShell>;
   }
 
