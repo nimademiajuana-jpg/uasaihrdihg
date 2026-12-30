@@ -49,9 +49,9 @@ type SortMode = "recent" | "name" | "active" | "inactive";
 
 const SORT_OPTIONS: Array<{ value: SortMode; label: string }> = [
   { value: "recent", label: "Terakhir Beraktivitas" },
-  { value: "name", label: "Nama (A–Z)" },
+  { value: "name", label: "Nama" },
   { value: "active", label: "Akun Aktif" },
-  { value: "inactive", label: "Akun Inaktif" },
+  { value: "inactive", label: "Inaktif" },
 ];
 
 interface Feedback {

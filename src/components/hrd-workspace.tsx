@@ -1,15 +1,19 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 import { HrUserForm } from "@/components/hr-user-form";
 import { JourneyAnalytics } from "@/components/journey-analytics";
 import { UnifiedAccountsTable } from "@/components/unified-accounts-table";
 import type { ManagedUser } from "@/lib/types";
 
-export function HrdWorkspace({ accounts }: { accounts: ManagedUser[] }) {
-  const [focusAccountId, setFocusAccountId] = useState<number | null>(null);
+export function HrdWorkspace({
+  accounts,
+  initialFocusAccountId = null,
+}: {
+  accounts: ManagedUser[];
+  initialFocusAccountId?: number | null;
+}) {
+  const [focusAccountId, setFocusAccountId] = useState<number | null>(initialFocusAccountId);
   const [focusNonce, setFocusNonce] = useState(0);
 
   const activeCount = accounts.filter((account) => account.isActive).length;
@@ -21,7 +25,7 @@ export function HrdWorkspace({ accounts }: { accounts: ManagedUser[] }) {
     setFocusNonce((value) => value + 1);
     window.setTimeout(() => {
       document
-        .getElementById("ruang-tinjauan-title")
+        .getElementById("kelola-akun-title")
         ?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 80);
   }
@@ -30,21 +34,22 @@ export function HrdWorkspace({ accounts }: { accounts: ManagedUser[] }) {
     <>
       <JourneyAnalytics accounts={accounts} onOpenAccount={openAccount} />
 
-      <section className="mt-8 scroll-mt-24" aria-labelledby="ruang-tinjauan-title">
+      <span id="ruang-tinjauan" className="block scroll-mt-24" aria-hidden="true" />
+      <section id="kelola-akun" className="mt-8 scroll-mt-24" aria-labelledby="kelola-akun-title">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-forest">
               Manajemen Akun &amp; Trainee
             </p>
             <h2
-              id="ruang-tinjauan-title"
+              id="kelola-akun-title"
               className="mt-0.5 text-[20px] font-semibold tracking-[-0.01em] text-slateink sm:text-[22px]"
             >
-              Ruang Tinjauan
+              Kelola Akun
             </h2>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#7b7f85]">
-              Satu daftar untuk seluruh akun dan rekap trainee. Klik salah satu akun untuk melihat AI Auto Summary
-              dan aksi Edit (Reset PIN, Nonaktifkan/Aktifkan, Hapus).
+              Tambah akun di bagian atas, lalu klik salah satu akun untuk melihat AI Auto Summary dan aksi
+              Reset PIN, Nonaktifkan/Aktifkan, atau Hapus.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -62,13 +67,6 @@ export function HrdWorkspace({ accounts }: { accounts: ManagedUser[] }) {
                 {lockedCount} wajib ganti PIN
               </span>
             ) : null}
-            <Link
-              href="/reviews"
-              className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-forest ring-1 ring-inset ring-[#d9d4cb] transition-colors hover:bg-forest-soft"
-            >
-              Workspace Review
-              <ArrowRight className="h-3 w-3" strokeWidth={2} />
-            </Link>
           </div>
         </div>
 

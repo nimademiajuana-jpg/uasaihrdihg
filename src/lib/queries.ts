@@ -10,12 +10,12 @@ import type {
   FinalDecision,
   JourneyConfirmation,
   ModuleRow,
+  OpsUserWithActivity,
   Property,
   TraineeModuleItem,
   TraineeOverview,
   TraineeProfile,
   TraineeSummary,
-  UserRow,
 } from "./types";
 
 interface OverviewTraineeJoinRow {
@@ -579,6 +579,13 @@ export async function getAiSummaryByTrainee(traineeId: number): Promise<AiSummar
   );
 }
 
+export async function getAiSummariesByProperty(propertyId: number): Promise<AiSummaryRow[]> {
+  return all<AiSummaryRow>(
+    "SELECT * FROM ai_summaries WHERE property_id = ? ORDER BY updated_at DESC, id DESC",
+    propertyId,
+  );
+}
+
 export interface PropertyStats {
   totalTrainees: number;
   confirmed: number;
@@ -639,19 +646,16 @@ export async function getProperties(): Promise<Property[]> {
   return all<Property>("SELECT * FROM properties ORDER BY is_active DESC, hotel_name");
 }
 
-export interface OpsUserRow extends UserRow {
-  last_activity_at: string | null;
-}
-
-export async function getOpsUsersByProperty(propertyId: number): Promise<OpsUserRow[]> {
-  return all<OpsUserRow>(
+export async function getOpsUsersByProperty(propertyId: number): Promise<OpsUserWithActivity[]> {
+  return all<OpsUserWithActivity>(
     `SELECT u.*,
-            (SELECT MAX(a.created_at) FROM audit_logs a WHERE a.actor_id = u.id) AS last_activity_at
+            COALESCE(
+              (SELECT MAX(a.created_at) FROM audit_logs a WHERE a.actor_id = u.id),
+              u.updated_at
+            ) AS last_active_at
      FROM users u
      WHERE u.property_id = ? AND u.role IN ('hrd','gm','trainee')
-     ORDER BY COALESCE((SELECT MAX(a.created_at) FROM audit_logs a WHERE a.actor_id = u.id), u.updated_at, u.created_at) DESC,
-              CASE u.role WHEN 'hrd' THEN 0 WHEN 'gm' THEN 1 ELSE 2 END,
-              u.full_name`,
+     ORDER BY last_active_at DESC, u.full_name`,
     propertyId,
   );
 }
