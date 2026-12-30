@@ -1,4 +1,5 @@
-import { Check, FileText, MessageSquareText, Minus } from "lucide-react";
+import { Check, ClipboardList, FileText, MessageSquareText, Minus } from "lucide-react";
+import { CollapsibleSection } from "@/components/collapsible-section";
 import { ApprovalBadge } from "@/components/ui";
 import { formatDateTime } from "@/lib/format";
 import type { TraineeModuleItem } from "@/lib/types";
@@ -78,17 +79,16 @@ export function ChecklistRecap({ items }: { items: TraineeModuleItem[] }) {
   const department = items.filter((item) => item.scope === "department");
 
   return (
-    <section className="card overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
-        <div>
-          <h2 className="text-base font-bold text-navy">Rekap Checklist Trainee</h2>
-          <p className="mt-0.5 text-xs text-muted">
-            Isian trainee dan hasil tinjauan HRD per item — {items.filter((i) => i.isChecked).length}/{items.length}{" "}
-            item terisi, {items.filter((i) => i.approvalStatus === "approved").length} approved.
-          </p>
-        </div>
-      </div>
-
+    <CollapsibleSection
+      title="Rekap Checklist Trainee"
+      description={
+        <>
+          Isian trainee dan hasil tinjauan HRD per item — {items.filter((i) => i.isChecked).length}/{items.length} item
+          terisi, {items.filter((i) => i.approvalStatus === "approved").length} approved.
+        </>
+      }
+      icon={<ClipboardList className="h-[18px] w-[18px]" strokeWidth={1.8} />}
+    >
       <div>
         <div className="flex items-center justify-between bg-surface/70 px-5 py-2.5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-navy">Onboarding Umum</p>
@@ -124,6 +124,6 @@ export function ChecklistRecap({ items }: { items: TraineeModuleItem[] }) {
           <p className="px-5 py-4 text-xs text-muted">Tidak ada modul departemen aktif.</p>
         )}
       </div>
-    </section>
+    </CollapsibleSection>
   );
 }

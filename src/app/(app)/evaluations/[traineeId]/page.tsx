@@ -1,12 +1,11 @@
-import { ArrowLeft, ClipboardList, Sparkles } from "lucide-react";
+import { ArrowLeft, ClipboardList } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AiSummaryPanel, type AiSummaryView } from "@/components/ai-summary-panel";
 import { AuditTrail } from "@/components/audit-trail";
 import { ChecklistRecap } from "@/components/checklist-recap";
-import { FinalDecisionPanel } from "@/components/final-decision-panel";
-import { DecisionBadge, MiniProgress, PageHeader, StatusPill } from "@/components/ui";
+import { EvidenceReferences } from "@/components/evidence-references";
+import { MiniProgress, PageHeader, StatusPill } from "@/components/ui";
 import { requireOpsPage } from "@/lib/auth";
 import { ROLE_LABELS } from "@/lib/constants";
 import { formatDate } from "@/lib/format";
@@ -39,25 +38,8 @@ export default async function EvaluationPage({
   if (!overview || overview.trainee.propertyId !== user.propertyId) notFound();
 
   const logs = await getTraineeAuditLogs(traineeId, 80);
-  const { counts, latestConfirmation, finalDecision, certificate, aiSummary } = overview;
-
-  const aiView: AiSummaryView | null = aiSummary
-    ? {
-        mastery_percent: aiSummary.readiness_score,
-        mastered: parseJsonArray<string>(aiSummary.strengths_json),
-        unmastered: parseJsonArray<string>(aiSummary.gaps_json),
-        summary_text: aiSummary.summary_text,
-        evidence_refs: parseJsonArray<EvidenceRef>(aiSummary.evidence_refs_json),
-        override_notes: aiSummary.override_notes ?? "",
-        override_by_name: aiSummary.override_by_name ?? null,
-        is_overridden: aiSummary.is_overridden === 1,
-        model: aiSummary.model,
-        updated_at: aiSummary.updated_at,
-      }
-    : null;
-
-  const canEdit = user.role === "hrd" || user.role === "gm";
-  const role: "hrd" | "gm" = user.role === "hrd" ? "hrd" : "gm";
+  const { counts, latestConfirmation, aiSummary } = overview;
+  const evidenceRefs = parseJsonArray<EvidenceRef>(aiSummary?.evidence_refs_json);
 
   return (
     <div>
@@ -80,7 +62,7 @@ export default async function EvaluationPage({
       />
 
       {/* Ringkasan status */}
-      <section className="card mb-5 grid gap-0 divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-4">
+      <section className="card mb-5 grid gap-0 divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0">
         <div className="p-4 sm:p-5">
           <p className="section-label mb-2">Checklist</p>
           <MiniProgress filled={counts.filled} approved={counts.approved} total={counts.total} />
@@ -112,75 +94,12 @@ export default async function EvaluationPage({
             </>
           )}
         </div>
-        <div className="p-4 sm:p-5">
-          <p className="section-label mb-2">Penguasaan AI</p>
-          {aiView ? (
-            <>
-              <p className="flex items-baseline gap-1.5">
-                <Sparkles className="h-4 w-4 text-ihg" strokeWidth={1.9} />
-                <span className="text-2xl font-bold tracking-tight text-navy">{aiView.mastery_percent}</span>
-                <span className="text-[11px] font-semibold text-muted">%</span>
-              </p>
-              <p className="mt-1 text-[11px] font-semibold text-ink">Item dicentang &amp; disetujui HRD</p>
-              <p className="mt-1 text-[10px] text-muted">
-                {aiView.is_overridden ? "Di-override HRD/GM" : `Model ${aiView.model}`} · {formatDate(aiView.updated_at)}
-              </p>
-            </>
-          ) : (
-            <p className="text-xs text-muted">Belum ada ringkasan penguasaan AI.</p>
-          )}
-        </div>
-        <div className="p-4 sm:p-5">
-          <p className="section-label mb-2">Keputusan Final</p>
-          <DecisionBadge decision={finalDecision?.gm_approved_at ? finalDecision.decision : null} />
-          <p className="mt-2 text-[11px] leading-relaxed text-muted">
-            {finalDecision?.gm_approved_at
-              ? `Ditetapkan ${formatDate(finalDecision.gm_approved_at)} oleh ${finalDecision.gm_name ?? "General Manager"}`
-              : finalDecision?.hrd_approved_at
-                ? `Terverifikasi HRD ${formatDate(finalDecision.hrd_approved_at)} · menunggu GM`
-                : "Belum ada keputusan final."}
-            {certificate ? ` · Sertifikat ${certificate.certificate_number}` : ""}
-          </p>
-        </div>
       </section>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
-        <div className="min-w-0 space-y-5">
-          <ChecklistRecap items={overview.items} />
-          <AuditTrail logs={logs} limit={30} />
-        </div>
-
-        <div className="min-w-0 space-y-5 xl:sticky xl:top-20 xl:self-start">
-          <AiSummaryPanel
-            traineeId={traineeId}
-            summary={aiView}
-            aiStale={overview.aiStale}
-            canEdit={canEdit}
-            canGenerate={latestConfirmation !== null}
-          />
-          <FinalDecisionPanel
-            traineeId={traineeId}
-            viewerRole={role}
-            hasConfirmation={latestConfirmation !== null}
-            confirmationIsPartial={latestConfirmation ? latestConfirmation.is_partial === 1 : null}
-            hrdApprovedAt={finalDecision?.hrd_approved_at ?? null}
-            hrdApprovedByName={finalDecision?.hrd_name ?? null}
-            finalized={overview.finalized}
-            gmApprovedAt={finalDecision?.gm_approved_at ?? null}
-            gmApprovedByName={finalDecision?.gm_name ?? null}
-            decision={finalDecision?.decision ?? null}
-            notes={finalDecision?.notes ?? ""}
-            certificate={
-              certificate
-                ? {
-                    id: certificate.id,
-                    certificate_number: certificate.certificate_number,
-                    issued_at: certificate.issued_at,
-                  }
-                : null
-            }
-          />
-        </div>
+      <div className="space-y-5">
+        <ChecklistRecap items={overview.items} />
+        <AuditTrail logs={logs} limit={30} />
+        <EvidenceReferences refs={evidenceRefs} />
       </div>
     </div>
   );

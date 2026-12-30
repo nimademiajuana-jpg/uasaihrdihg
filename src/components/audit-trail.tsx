@@ -1,4 +1,5 @@
 import { History } from "lucide-react";
+import { CollapsibleSection } from "@/components/collapsible-section";
 import {
   ACTION_LABELS,
   APPROVAL_LABELS,
@@ -86,20 +87,15 @@ function dotTone(action: string): string {
 export function AuditTrail({ logs, limit = 30 }: { logs: AuditLogRow[]; limit?: number }) {
   const shown = logs.slice(0, limit);
   return (
-    <section className="card overflow-hidden">
-      <div className="flex items-start gap-3 border-b border-line px-5 py-4">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface text-navy ring-1 ring-inset ring-line">
-          <History className="h-[18px] w-[18px]" strokeWidth={1.8} />
-        </span>
-        <div>
-          <h2 className="text-base font-bold text-navy">Jejak Audit Trainee</h2>
-          <p className="mt-0.5 text-xs text-muted">
-            {logs.length > limit
-              ? `Menampilkan ${limit} dari ${logs.length} aktivitas terbaru yang tercatat pada audit log.`
-              : `${logs.length} aktivitas tercatat pada audit log.`}
-          </p>
-        </div>
-      </div>
+    <CollapsibleSection
+      title="Jejak Audit Trainee"
+      description={
+        logs.length > limit
+          ? `Menampilkan ${limit} dari ${logs.length} aktivitas terbaru yang tercatat pada audit log.`
+          : `${logs.length} aktivitas tercatat pada audit log.`
+      }
+      icon={<History className="h-[18px] w-[18px]" strokeWidth={1.8} />}
+    >
       {shown.length === 0 ? (
         <p className="px-5 py-8 text-center text-xs text-muted">Belum ada aktivitas audit untuk trainee ini.</p>
       ) : (
@@ -130,6 +126,6 @@ export function AuditTrail({ logs, limit = 30 }: { logs: AuditLogRow[]; limit?: 
           })}
         </ol>
       )}
-    </section>
+    </CollapsibleSection>
   );
 }
