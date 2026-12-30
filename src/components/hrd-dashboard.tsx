@@ -1,4 +1,4 @@
-import { ArrowRight, History } from "lucide-react";
+import { History } from "lucide-react";
 import { HrdWorkspace } from "@/components/hrd-workspace";
 import { getAuditLogs } from "@/lib/audit";
 import { ACTION_LABELS } from "@/lib/constants";
@@ -81,15 +81,10 @@ export async function HrdDashboard({
   const greeting =
     hour < 11 ? "Selamat pagi" : hour < 15 ? "Selamat siang" : hour < 18 ? "Selamat sore" : "Selamat malam";
   const firstName = user.fullName.trim().split(/\s+/)[0] ?? user.fullName;
-  const periodLabel = new Intl.DateTimeFormat("id-ID", {
-    month: "long",
-    year: "numeric",
-    timeZone: "Asia/Makassar",
-  }).format(new Date());
 
   return (
     <div>
-      <header className="mb-7 flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+      <header className="mb-7">
         <div className="min-w-0">
           <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.01em] text-slateink sm:text-[32px]">
             {greeting}, {firstName}
@@ -97,19 +92,6 @@ export async function HrdDashboard({
           <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-[#7b7f85]">
             Pantau, tinjau, dan selesaikan Learning Journey trainee di {user.property.hotel_name}.
           </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 sm:mt-1">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#e4e0d8] bg-white px-3.5 py-1.5 text-[11px] font-semibold text-[#5b6264]">
-            <span className="h-2 w-2 rounded-full bg-forest" aria-hidden="true" />
-            {periodLabel}
-          </span>
-          <a
-            href="#kelola-akun"
-            className="inline-flex items-center gap-1.5 rounded-full bg-forest-soft px-3.5 py-1.5 text-xs font-semibold text-forest transition-colors hover:bg-[#d3eadc]"
-          >
-            Kelola Akun
-            <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} />
-          </a>
         </div>
       </header>
 

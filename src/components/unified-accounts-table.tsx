@@ -28,12 +28,6 @@ import { DEPARTMENT_LABELS, ROLE_LABELS } from "@/lib/constants";
 import { cn, formatDateTime } from "@/lib/format";
 import type { LearningStage, ManagedUser } from "@/lib/types";
 
-const ROLE_TONE: Record<string, "neutral" | "success" | "warning" | "danger" | "info"> = {
-  hrd: "success",
-  gm: "warning",
-  trainee: "neutral",
-};
-
 const STAGE_TONE: Record<LearningStage, "neutral" | "success" | "warning" | "danger" | "info"> = {
   selesai: "success",
   menunggu_gm: "info",
@@ -251,7 +245,7 @@ export function UnifiedAccountsTable({
       <section className="overflow-hidden rounded-2xl border border-[#e4e0d8] bg-white shadow-[0_1px_3px_rgba(30,41,59,0.04)]">
         <div className="flex flex-col gap-3 border-b border-[#e4e0d8] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div>
-            <h3 className="text-sm font-semibold text-slateink">Daftar Akun &amp; Rekap Trainee</h3>
+            <h3 className="text-sm font-semibold text-slateink">Daftar Trainee</h3>
             <p className="mt-0.5 text-[11px] text-[#7b7f85]">
               {activeCount} aktif · {users.length - activeCount} nonaktif
               {visibleUsers.length !== users.length ? ` · ${visibleUsers.length} ditampilkan` : ""} · klik akun untuk
@@ -281,12 +275,11 @@ export function UnifiedAccountsTable({
           <div className="px-5 py-10 text-center text-sm text-[#7b7f85]">Tidak ada akun pada filter ini.</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="table-base min-w-[820px]">
+            <table className="table-base min-w-[640px]">
               <thead>
                 <tr>
-                  <th>Nama &amp; Kredensial</th>
-                  <th>Role &amp; Departemen</th>
-                  <th>Status</th>
+                  <th>Nama</th>
+                  <th>Departemen</th>
                   <th>Terakhir Aktif</th>
                   <th className="w-8 text-right">
                     <span className="sr-only">Pilih akun</span>
@@ -339,58 +332,18 @@ export function UnifiedAccountsTable({
                                   </span>
                                 ) : null}
                               </p>
-                              <p className={cn("mt-0.5 text-[11px]", user.isActive ? "text-[#7b7f85]" : "text-slate-400")}>
-                                Username: <span className="font-mono font-semibold">{user.username ?? "—"}</span>
-                              </p>
-                              {user.email ? (
-                                <p className={cn("text-[11px]", user.isActive ? "text-[#7b7f85]" : "text-slate-400")}>
-                                  Email: {user.email}
-                                </p>
-                              ) : null}
                             </div>
                           </div>
                         </td>
                         <td>
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <StatusPill tone={ROLE_TONE[user.role] ?? "neutral"} dot={false}>
-                              {ROLE_LABELS[user.role] ?? user.role}
-                            </StatusPill>
-                          </div>
                           <p
                             className={cn(
-                              "mt-1 whitespace-nowrap text-xs font-medium",
+                              "whitespace-nowrap text-xs font-medium",
                               user.isActive ? "text-[#4b5563]" : "text-slate-500",
                             )}
                           >
                             {user.department ? DEPARTMENT_LABELS[user.department] ?? user.department : "—"}
                           </p>
-                          {user.cohort ? (
-                            <p className={cn("text-[11px]", user.isActive ? "text-[#7b7f85]" : "text-slate-400")}>
-                              Cohort {user.cohort}
-                            </p>
-                          ) : null}
-                        </td>
-                        <td>
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <StatusPill tone={user.isActive ? "success" : "neutral"}>
-                              {user.isActive ? "Aktif" : "Nonaktif"}
-                            </StatusPill>
-                            {user.isTrainee && user.learningStage ? (
-                              <StatusPill
-                                tone={STAGE_TONE[user.learningStage]}
-                                dot={false}
-                                className="px-2 py-0.5 text-[10px]"
-                              >
-                                {user.learningStageLabel}
-                              </StatusPill>
-                            ) : null}
-                            {user.mustChangePin ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-200">
-                                <Lock className="h-3 w-3" strokeWidth={2} />
-                                Wajib ganti PIN
-                              </span>
-                            ) : null}
-                          </div>
                         </td>
                         <td>
                           <p
@@ -417,7 +370,7 @@ export function UnifiedAccountsTable({
 
                       {isSelected ? (
                         <tr>
-                          <td colSpan={5} className="!border-b !border-[#e4e0d8] !bg-[#fbfaf8] !px-4 !py-4">
+                          <td colSpan={4} className="!border-b !border-[#e4e0d8] !bg-[#fbfaf8] !px-4 !py-4">
                             <div className="space-y-4">
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <p className="text-xs text-[#7b7f85]">
@@ -467,6 +420,32 @@ export function UnifiedAccountsTable({
                                         <dd className="mt-0.5 text-[#4b5563]">{user.cohort}</dd>
                                       </div>
                                     ) : null}
+                                    <div>
+                                      <dt className="text-[10px] font-semibold uppercase tracking-wider text-[#8a8d95]">Status</dt>
+                                      <dd className="mt-1 flex flex-wrap items-center gap-1.5">
+                                        <StatusPill
+                                          tone={user.isActive ? "success" : "neutral"}
+                                          className="px-2 py-0.5 text-[10px]"
+                                        >
+                                          {user.isActive ? "Aktif" : "Nonaktif"}
+                                        </StatusPill>
+                                        {user.isTrainee && user.learningStage ? (
+                                          <StatusPill
+                                            tone={STAGE_TONE[user.learningStage]}
+                                            dot={false}
+                                            className="px-2 py-0.5 text-[10px]"
+                                          >
+                                            {user.learningStageLabel}
+                                          </StatusPill>
+                                        ) : null}
+                                        {user.mustChangePin ? (
+                                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-200">
+                                            <Lock className="h-3 w-3" strokeWidth={2} />
+                                            Wajib ganti PIN
+                                          </span>
+                                        ) : null}
+                                      </dd>
+                                    </div>
                                     <div>
                                       <dt className="text-[10px] font-semibold uppercase tracking-wider text-[#8a8d95]">Terakhir Aktif</dt>
                                       <dd className="mt-0.5 text-[#4b5563]">{formatDateTime(user.lastActiveAt)}</dd>
