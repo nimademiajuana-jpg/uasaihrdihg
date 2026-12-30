@@ -149,7 +149,7 @@ async function initializeDatabase(): Promise<void> {
 // advisory lock dijalankan di setiap instance baru).
 async function isSchemaReady(): Promise<boolean> {
   try {
-    await getPool().query("SELECT u.photo_url, m.division FROM users u, modules m LIMIT 0");
+    await getPool().query("SELECT u.photo_url, m.division, c.is_published FROM users u, modules m, certificates c LIMIT 0");
     return true;
   } catch {
     return false;

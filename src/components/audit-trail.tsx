@@ -61,13 +61,21 @@ function detailFor(log: AuditLogRow): string | null {
     }
     case "certificate.issued":
       return typeof meta.certificate_number === "string" ? `No. ${meta.certificate_number}` : null;
+    case "certificate.uploaded":
+      return "Sertifikat diunggah dan diterbitkan di halaman trainee.";
     default:
       return null;
   }
 }
 
 function dotTone(action: string): string {
-  if (action === "evaluation.finalized" || action === "certificate.issued") return "bg-ihg";
+  if (
+    action === "evaluation.finalized" ||
+    action === "certificate.issued" ||
+    action === "certificate.uploaded"
+  ) {
+    return "bg-ihg";
+  }
   if (action === "evaluation.hrd_verified" || action === "journey.confirmed") return "bg-sky-500";
   if (action.startsWith("ai.")) return "bg-violet-500";
   if (action === "evaluation.reopened") return "bg-amber-500";

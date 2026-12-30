@@ -24,7 +24,7 @@ export default async function HrCertificatesPage() {
       <PageHeader
         eyebrow="Penerbitan & Konfigurasi"
         title={canEdit ? "E-Sertifikat" : "E-Sertifikat (Hanya Baca)"}
-        description={`Sertifikat terbit otomatis setelah keputusan final GM. Konfigurasi template berlaku untuk sertifikat berikutnya di ${user.property.hotel_name}.`}
+        description={`Sertifikat dibuat otomatis setelah keputusan final GM, lalu diunggah HRD melalui menu Verifikasi agar tampil di halaman trainee. Konfigurasi template berlaku untuk sertifikat berikutnya di ${user.property.hotel_name}.`}
         actions={
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
             <span className="rounded-full bg-white px-3 py-1.5 text-navy ring-1 ring-inset ring-line">
@@ -108,7 +108,9 @@ export default async function HrCertificatesPage() {
                     </td>
                     <td>
                       <div className="flex items-center justify-end gap-2">
-                        <StatusPill tone="success">Terbit</StatusPill>
+                        <StatusPill tone={cert.is_published === 1 ? "success" : "warning"} dot={false}>
+                          {cert.is_published === 1 ? "Terbit" : "Belum Diunggah"}
+                        </StatusPill>
                         <Link href={`/certificates/${cert.id}`} className="btn-secondary btn-sm">
                           Lihat Sertifikat
                         </Link>

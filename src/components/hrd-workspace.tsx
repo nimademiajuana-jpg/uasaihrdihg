@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { HrUserForm } from "@/components/hr-user-form";
 import { JourneyAnalytics } from "@/components/journey-analytics";
 import { UnifiedAccountsTable } from "@/components/unified-accounts-table";
@@ -9,9 +9,11 @@ import type { ManagedUser } from "@/lib/types";
 export function HrdWorkspace({
   accounts,
   initialFocusAccountId = null,
+  children,
 }: {
   accounts: ManagedUser[];
   initialFocusAccountId?: number | null;
+  children?: ReactNode;
 }) {
   const [focusAccountId, setFocusAccountId] = useState<number | null>(initialFocusAccountId);
   const [focusNonce, setFocusNonce] = useState(0);
@@ -32,10 +34,8 @@ export function HrdWorkspace({
 
   return (
     <>
-      <JourneyAnalytics accounts={accounts} onOpenAccount={openAccount} />
-
       <span id="ruang-tinjauan" className="block scroll-mt-24" aria-hidden="true" />
-      <section id="kelola-akun" className="mt-8 scroll-mt-24" aria-labelledby="kelola-akun-title">
+      <section id="kelola-akun" className="scroll-mt-24" aria-labelledby="kelola-akun-title">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-forest">
@@ -48,8 +48,8 @@ export function HrdWorkspace({
               Kelola Akun
             </h2>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#7b7f85]">
-              Tambah akun di bagian atas, lalu klik salah satu akun untuk melihat AI Auto Summary dan aksi
-              Reset PIN, Nonaktifkan/Aktifkan, atau Hapus.
+              Tambah akun di bagian atas, lalu klik salah satu akun untuk melihat detail serta aksi Reset PIN,
+              Nonaktifkan/Aktifkan, atau Hapus.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -81,6 +81,12 @@ export function HrdWorkspace({
           focusNonce={focusNonce}
         />
       </section>
+
+      {children}
+
+      <div className="mt-8">
+        <JourneyAnalytics accounts={accounts} onOpenAccount={openAccount} />
+      </div>
     </>
   );
 }

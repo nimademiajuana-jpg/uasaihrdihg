@@ -127,6 +127,7 @@ export const ACTION_LABELS: Record<string, string> = {
   "evaluation.finalized": "Keputusan final GM",
   "evaluation.reopened": "Verifikasi dibuka ulang",
   "certificate.issued": "E-Sertifikat diterbitkan",
+  "certificate.uploaded": "E-Sertifikat diunggah ke halaman trainee",
   "certificate.svg_downloaded": "Sertifikat diunduh (SVG)",
 };
 

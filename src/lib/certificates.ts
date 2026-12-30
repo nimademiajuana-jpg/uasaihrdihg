@@ -77,8 +77,8 @@ export async function issueCertificateForTrainee(
   const issuedAt = nowIso();
   const certificateId = (
     await run(
-      `INSERT INTO certificates (property_id, trainee_id, template_id, certificate_number, issued_at)
-       VALUES (?, ?, ?, ?, ?)`,
+      `INSERT INTO certificates (property_id, trainee_id, template_id, certificate_number, issued_at, is_published)
+       VALUES (?, ?, ?, ?, ?, 0)`,
       property.id,
       traineeId,
       template.id,

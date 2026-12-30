@@ -138,8 +138,12 @@ CREATE TABLE IF NOT EXISTS certificates (
   trainee_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   template_id INTEGER NOT NULL REFERENCES certificate_templates(id),
   certificate_number TEXT NOT NULL UNIQUE,
-  issued_at TEXT NOT NULL
+  issued_at TEXT NOT NULL,
+  is_published INTEGER NOT NULL DEFAULT 0
 );
+
+-- Migrasi idempoten: sertifikat menunggu diunggah HRD agar tampil di halaman trainee.
+ALTER TABLE certificates ADD COLUMN IF NOT EXISTS is_published INTEGER NOT NULL DEFAULT 0;
 
 CREATE TABLE IF NOT EXISTS audit_logs (
   id SERIAL PRIMARY KEY,

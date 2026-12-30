@@ -28,7 +28,7 @@ export default async function CertificatePage({
   const cert = await getCertificateById(certificateId);
   if (!cert) notFound();
 
-  if (user.role === "trainee" && cert.trainee_id !== user.id) notFound();
+  if (user.role === "trainee" && (cert.trainee_id !== user.id || cert.is_published !== 1)) notFound();
   if (user.role !== "trainee" && cert.property_id !== user.propertyId) notFound();
 
   const accent = ACCENT_RE.test(cert.accent_color ?? "") ? cert.accent_color! : "#1B365D";

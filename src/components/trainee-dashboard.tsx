@@ -46,6 +46,8 @@ export async function TraineeDashboard({ user }: { user: OpsSessionUser }) {
   }
 
   const { counts, latestConfirmation, certificate, finalized, unconfirmedCount } = overview;
+  const publishedCertificate =
+    certificate && certificate.is_published === 1 ? certificate : null;
   const deptSlug = user.department ? SLUG_BY_DEPARTMENT[user.department] : null;
   const deptLabel = DEPARTMENT_LABELS[user.department ?? ""] ?? user.department ?? "Departemen";
   const checklistHref = deptSlug ? `/checklist/${deptSlug}` : "/dashboard";
@@ -64,9 +66,9 @@ export async function TraineeDashboard({ user }: { user: OpsSessionUser }) {
           <p className="mt-1.5 text-[13px] text-[#7b7f85]">Training - Department: {deptLabel}</p>
         </div>
 
-        {certificate ? (
+        {publishedCertificate ? (
           <Link
-            href={`/certificates/${certificate.id}`}
+            href={`/certificates/${publishedCertificate.id}`}
             className="inline-flex shrink-0 items-center gap-2.5 self-start rounded-full px-2 py-1.5 text-sm font-semibold text-slateink transition-colors hover:text-forest sm:mt-1"
           >
             <Download className="h-[18px] w-[18px]" strokeWidth={1.9} />
@@ -75,7 +77,11 @@ export async function TraineeDashboard({ user }: { user: OpsSessionUser }) {
         ) : (
           <span
             aria-disabled="true"
-            title="E-sertifikat tersedia setelah keputusan final General Manager."
+            title={
+              certificate
+                ? "E-sertifikat sedang menunggu diunggah HRD ke halaman trainee."
+                : "E-sertifikat tersedia setelah keputusan final General Manager."
+            }
             className="inline-flex shrink-0 cursor-not-allowed items-center gap-2.5 self-start rounded-full px-2 py-1.5 text-sm font-semibold text-[#a3a6aa] sm:mt-1"
           >
             <Download className="h-[18px] w-[18px]" strokeWidth={1.9} />

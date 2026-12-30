@@ -9,12 +9,10 @@ import {
   Lock,
   Power,
   ShieldCheck,
-  Sparkles,
   Trash2,
   UserRound,
   X,
 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Fragment,
@@ -257,7 +255,7 @@ export function UnifiedAccountsTable({
             <p className="mt-0.5 text-[11px] text-[#7b7f85]">
               {activeCount} aktif · {users.length - activeCount} nonaktif
               {visibleUsers.length !== users.length ? ` · ${visibleUsers.length} ditampilkan` : ""} · klik akun untuk
-              AI Auto Summary &amp; edit
+              detail &amp; edit
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -437,122 +435,63 @@ export function UnifiedAccountsTable({
 
                               <div className="grid gap-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
                                 <div className="rounded-xl border border-[#e4e0d8] bg-white p-3.5">
-                                  <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <div className="flex items-center gap-2">
-                                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-forest-soft text-forest">
-                                        <Sparkles className="h-3.5 w-3.5" strokeWidth={1.9} />
-                                      </span>
-                                      <h4 className="text-xs font-semibold text-slateink">AI Auto Summary</h4>
-                                    </div>
-                                    {user.isTrainee ? (
-                                      <div className="flex items-center gap-2">
-                                        <Link
-                                          href={`/evaluations/${user.id}`}
-                                          className="text-[10px] font-semibold text-forest hover:underline"
-                                        >
-                                          Buka Evaluasi
-                                        </Link>
-                                        {user.certificateId ? (
-                                          <Link
-                                            href={`/certificates/${user.certificateId}`}
-                                            className="text-[10px] font-semibold text-forest hover:underline"
-                                          >
-                                            Lihat Sertifikat
-                                          </Link>
-                                        ) : null}
-                                      </div>
-                                    ) : null}
+                                  <div className="flex items-center gap-2">
+                                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-forest-soft text-forest">
+                                      <UserRound className="h-3.5 w-3.5" strokeWidth={1.9} />
+                                    </span>
+                                    <h4 className="text-xs font-semibold text-slateink">Detail Akun</h4>
                                   </div>
 
+                                  <dl className="mt-3 grid gap-x-4 gap-y-2 text-[11px] sm:grid-cols-2">
+                                    <div>
+                                      <dt className="text-[10px] font-semibold uppercase tracking-wider text-[#8a8d95]">Username</dt>
+                                      <dd className="mt-0.5 font-mono font-semibold text-slateink">{user.username ?? "—"}</dd>
+                                    </div>
+                                    <div>
+                                      <dt className="text-[10px] font-semibold uppercase tracking-wider text-[#8a8d95]">Role</dt>
+                                      <dd className="mt-0.5 font-medium text-slateink">{ROLE_LABELS[user.role] ?? user.role}</dd>
+                                    </div>
+                                    <div>
+                                      <dt className="text-[10px] font-semibold uppercase tracking-wider text-[#8a8d95]">Email</dt>
+                                      <dd className="mt-0.5 break-all text-[#4b5563]">{user.email ?? "—"}</dd>
+                                    </div>
+                                    <div>
+                                      <dt className="text-[10px] font-semibold uppercase tracking-wider text-[#8a8d95]">Departemen</dt>
+                                      <dd className="mt-0.5 text-[#4b5563]">
+                                        {user.department ? DEPARTMENT_LABELS[user.department] ?? user.department : "—"}
+                                      </dd>
+                                    </div>
+                                    {user.cohort ? (
+                                      <div>
+                                        <dt className="text-[10px] font-semibold uppercase tracking-wider text-[#8a8d95]">Cohort</dt>
+                                        <dd className="mt-0.5 text-[#4b5563]">{user.cohort}</dd>
+                                      </div>
+                                    ) : null}
+                                    <div>
+                                      <dt className="text-[10px] font-semibold uppercase tracking-wider text-[#8a8d95]">Terakhir Aktif</dt>
+                                      <dd className="mt-0.5 text-[#4b5563]">{formatDateTime(user.lastActiveAt)}</dd>
+                                    </div>
+                                  </dl>
+
                                   {user.isTrainee ? (
-                                    <>
-                                      <div className="mt-3 flex flex-wrap items-start gap-3">
-                                        <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-forest-soft text-forest">
-                                          <span className="text-lg font-bold leading-none">
-                                            {user.aiScore !== null ? `${user.aiScore}%` : "—"}
-                                          </span>
-                                          <span className="mt-1 text-[9px] font-semibold uppercase tracking-wider">
-                                            Dikuasai
-                                          </span>
-                                        </div>
-                                        <div className="min-w-0 flex-1">
-                                          <p className="text-[11px] leading-relaxed text-[#4b5563]">
-                                            {user.aiSummary ??
-                                              "Belum ada AI Auto Summary untuk trainee ini. Buka halaman evaluasi untuk membuat ringkasan setelah paket dikonfirmasi."}
-                                          </p>
-                                          {user.aiUpdatedAt ? (
-                                            <p className="mt-1 text-[10px] text-[#8a8d95]">
-                                              Diperbarui {formatDateTime(user.aiUpdatedAt)}
-                                            </p>
-                                          ) : null}
-                                        </div>
-                                      </div>
-
-                                      {user.aiStrengths.length > 0 || user.aiGaps.length > 0 ? (
-                                        <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                                          {user.aiStrengths.length > 0 ? (
-                                            <div className="rounded-lg bg-[#f7f6f2] p-2.5">
-                                              <p className="text-[10px] font-semibold uppercase tracking-wider text-forest">
-                                                Sudah dikuasai
-                                              </p>
-                                              <ul className="mt-1.5 space-y-1">
-                                                {user.aiStrengths.slice(0, 3).map((item) => (
-                                                  <li key={item} className="flex items-start gap-1.5 text-[10px] leading-snug text-[#4b5563]">
-                                                    <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-forest" strokeWidth={2} />
-                                                    <span className="line-clamp-2">{item}</span>
-                                                  </li>
-                                                ))}
-                                              </ul>
-                                              {user.aiStrengths.length > 3 ? (
-                                                <p className="mt-1 text-[10px] text-[#8a8d95]">
-                                                  +{user.aiStrengths.length - 3} area lain
-                                                </p>
-                                              ) : null}
-                                            </div>
-                                          ) : null}
-                                          {user.aiGaps.length > 0 ? (
-                                            <div className="rounded-lg bg-amber-50/70 p-2.5">
-                                              <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-700">
-                                                Belum dikuasai
-                                              </p>
-                                              <ul className="mt-1.5 space-y-1">
-                                                {user.aiGaps.slice(0, 3).map((item) => (
-                                                  <li key={item} className="flex items-start gap-1.5 text-[10px] leading-snug text-[#4b5563]">
-                                                    <AlertCircle className="mt-0.5 h-3 w-3 shrink-0 text-amber-600" strokeWidth={2} />
-                                                    <span className="line-clamp-2">{item}</span>
-                                                  </li>
-                                                ))}
-                                              </ul>
-                                              {user.aiGaps.length > 3 ? (
-                                                <p className="mt-1 text-[10px] text-[#8a8d95]">
-                                                  +{user.aiGaps.length - 3} item lain
-                                                </p>
-                                              ) : null}
-                                            </div>
-                                          ) : null}
-                                        </div>
-                                      ) : null}
-
-                                      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-[#ece8e1] pt-2.5 text-[10px] text-[#7b7f85]">
-                                        <span>
-                                          Progres: <span className="font-semibold text-slateink">{learningProgressLabel(user)}</span>
+                                    <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-[#ece8e1] pt-2.5 text-[10px] text-[#7b7f85]">
+                                      <span>
+                                        Progres: <span className="font-semibold text-slateink">{learningProgressLabel(user)}</span>
+                                      </span>
+                                      <span>
+                                        Masa training:{" "}
+                                        <span className="font-semibold text-slateink">
+                                          {trainingPeriodLabel(user)}
                                         </span>
-                                        <span>
-                                          Masa training:{" "}
-                                          <span className="font-semibold text-slateink">
-                                            {trainingPeriodLabel(user)}
-                                          </span>
-                                        </span>
-                                        <span>
-                                          Durasi: <span className="font-semibold text-slateink">{durationLabel(days)}</span>
-                                        </span>
-                                      </div>
-                                    </>
+                                      </span>
+                                      <span>
+                                        Durasi: <span className="font-semibold text-slateink">{durationLabel(days)}</span>
+                                      </span>
+                                    </div>
                                   ) : (
-                                    <p className="mt-3 text-[11px] leading-relaxed text-[#7b7f85]">
-                                      Akun ini merupakan akun operasional ({ROLE_LABELS[user.role] ?? user.role}) dan tidak
-                                      memiliki AI Auto Summary trainee. Gunakan menu Edit Akun di samping untuk mengelola
-                                      akun.
+                                    <p className="mt-3 border-t border-[#ece8e1] pt-2.5 text-[10px] leading-relaxed text-[#7b7f85]">
+                                      Akun operasional ({ROLE_LABELS[user.role] ?? user.role}). Gunakan menu Edit Akun di
+                                      samping untuk mengelola akun.
                                     </p>
                                   )}
                                 </div>
@@ -734,10 +673,9 @@ export function UnifiedAccountsTable({
       <div className="flex items-start gap-2.5 rounded-2xl border border-[#e4e0d8] bg-white px-4 py-3.5 text-[11px] leading-relaxed text-[#7b7f85]">
         <UserRound className="mt-0.5 h-4 w-4 shrink-0 text-forest" strokeWidth={1.8} />
         <p>
-          Klik salah satu akun untuk melihat AI Auto Summary dan menu Edit (Reset PIN, Nonaktifkan/Aktifkan, Hapus).
-          Baris berwarna abu menandakan akun sudah nonaktif. Akun HRD Manager paten tidak dapat dihapus, akun Anda
-          sendiri dikelola lewat halaman Pengaturan, dan akun dengan riwayat Learning Journey dilindungi dari
-          penghapusan.
+          Klik salah satu akun untuk melihat detail dan menu Edit (Reset PIN, Nonaktifkan/Aktifkan, Hapus). Baris
+          berwarna abu menandakan akun sudah nonaktif. Akun HRD Manager paten tidak dapat dihapus, akun Anda sendiri
+          dikelola lewat halaman Pengaturan, dan akun dengan riwayat Learning Journey dilindungi dari penghapusan.
         </p>
       </div>
     </div>

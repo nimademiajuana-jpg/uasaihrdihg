@@ -196,7 +196,7 @@ export function FinalDecisionPanel({
       setNotice(
         data.certificateAlreadyExisted
           ? `Keputusan final “${DECISION_LABELS[selected]}” tersimpan. E-sertifikat ${data.certificateNumber ?? ""} telah terbit sebelumnya dan tetap berlaku.`
-          : `Keputusan final “${DECISION_LABELS[selected]}” tersimpan. E-sertifikat ${data.certificateNumber ?? ""} terbit otomatis.`,
+          : `Keputusan final “${DECISION_LABELS[selected]}” tersimpan. E-sertifikat ${data.certificateNumber ?? ""} terbit otomatis dan menunggu diunggah HRD ke halaman trainee.`,
       );
       router.refresh();
     } catch {
@@ -268,7 +268,7 @@ export function FinalDecisionPanel({
             title="Penerbitan E-Sertifikat"
             detail={
               certificate
-                ? `Sertifikat ${certificate.certificate_number} terbit otomatis pada ${formatDateTime(certificate.issued_at)}.`
+                ? `Sertifikat ${certificate.certificate_number} terbit otomatis pada ${formatDateTime(certificate.issued_at)} dan dapat diunggah HRD ke halaman trainee.`
                 : "Terbit otomatis setelah keputusan final GM disimpan."
             }
             last
@@ -456,8 +456,9 @@ export function FinalDecisionPanel({
                   </button>
                 </div>
                 <p className="text-[11px] leading-relaxed text-muted">
-                  Saat keputusan final disimpan, sistem otomatis menerbitkan e-sertifikat sesuai template properti dan
-                  mengunci checklist serta tinjauan trainee.
+                  Saat keputusan final disimpan, sistem otomatis menerbitkan e-sertifikat sesuai template properti;
+                  sertifikat tampil di halaman trainee setelah diunggah HRD melalui menu Verifikasi. Keputusan final
+                  juga mengunci checklist serta tinjauan trainee.
                 </p>
               </div>
             ) : finalized ? (

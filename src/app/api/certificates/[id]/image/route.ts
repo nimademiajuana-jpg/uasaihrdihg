@@ -30,6 +30,7 @@ export async function GET(
 
   if (actor.role === "trainee") {
     if (cert.trainee_id !== actor.id) return jsonError("Anda hanya dapat mengunduh sertifikat milik sendiri.", 403);
+    if (cert.is_published !== 1) return jsonError("Sertifikat belum diunggah ke halaman trainee.", 404);
   } else if (cert.property_id !== actor.propertyId) {
     return jsonError("Sertifikat berada di properti lain.", 403);
   }

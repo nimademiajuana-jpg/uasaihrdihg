@@ -184,7 +184,7 @@ export async function getTraineeOverview(traineeId: number): Promise<TraineeOver
         traineeId,
       ),
       get<CertificateRecord>(
-        `SELECT c.id, c.property_id, c.trainee_id, c.template_id, c.certificate_number, c.issued_at,
+        `SELECT c.id, c.property_id, c.trainee_id, c.template_id, c.certificate_number, c.issued_at, c.is_published,
                 t.full_name AS trainee_name, t.department AS trainee_department, t.cohort AS trainee_cohort,
                 ct.hotel_name, ct.accent_color, ct.logo_url, ct.signatory_hr_name, ct.signatory_gm_name,
                 ct.certificate_prefix, p.brand, p.code AS property_code
@@ -314,7 +314,7 @@ export async function getTraineeProfile(traineeId: number): Promise<TraineeProfi
     `SELECT u.full_name, u.username, u.email, u.department, u.cohort,
             u.gender, u.address, u.birth_date, u.training_start_date, u.training_end_date, u.photo_url,
             p.hotel_name,
-            CASE WHEN EXISTS (SELECT 1 FROM certificates c WHERE c.trainee_id = u.id) THEN 1 ELSE 0 END AS has_certificate
+            CASE WHEN EXISTS (SELECT 1 FROM certificates c WHERE c.trainee_id = u.id AND c.is_published = 1) THEN 1 ELSE 0 END AS has_certificate
      FROM users u
      JOIN properties p ON p.id = u.property_id
      WHERE u.id = ? AND u.role = 'trainee' AND u.is_active = 1`,
@@ -447,8 +447,8 @@ export async function getTraineesByProperty(
         "SELECT * FROM final_decisions WHERE property_id = ?",
         propertyId,
       ),
-      all<Pick<CertificateRecord, "id" | "trainee_id" | "issued_at">>(
-        `SELECT id, trainee_id, issued_at FROM certificates
+      all<Pick<CertificateRecord, "id" | "trainee_id" | "issued_at" | "is_published">>(
+        `SELECT id, trainee_id, issued_at, is_published FROM certificates
          WHERE property_id = ?
          ORDER BY issued_at DESC, id DESC`,
         propertyId,
@@ -476,7 +476,10 @@ export async function getTraineesByProperty(
   const aiByTrainee = new Map(aiSummaries.map((ai) => [ai.trainee_id, ai]));
   const decisionByTrainee = new Map(decisions.map((decision) => [decision.trainee_id, decision]));
 
-  const certificateByTrainee = new Map<number, Pick<CertificateRecord, "id" | "trainee_id" | "issued_at">>();
+  const certificateByTrainee = new Map<
+    number,
+    Pick<CertificateRecord, "id" | "trainee_id" | "issued_at" | "is_published">
+  >();
   for (const certificate of certificates) {
     if (!certificateByTrainee.has(certificate.trainee_id)) {
       certificateByTrainee.set(certificate.trainee_id, certificate);
@@ -681,7 +684,7 @@ export async function getCertificateTemplate(propertyId: number): Promise<Certif
 
 export async function getIssuedCertificates(propertyId: number): Promise<CertificateRecord[]> {
   return all<CertificateRecord>(
-    `SELECT c.id, c.property_id, c.trainee_id, c.template_id, c.certificate_number, c.issued_at,
+    `SELECT c.id, c.property_id, c.trainee_id, c.template_id, c.certificate_number, c.issued_at, c.is_published,
             t.full_name AS trainee_name, t.department AS trainee_department, t.cohort AS trainee_cohort,
             ct.hotel_name, ct.accent_color, ct.logo_url, ct.signatory_hr_name, ct.signatory_gm_name,
             ct.certificate_prefix, p.brand, p.code AS property_code
@@ -698,7 +701,7 @@ export async function getIssuedCertificates(propertyId: number): Promise<Certifi
 export async function getCertificateById(certificateId: number): Promise<CertificateRecord | null> {
   return (
     (await get<CertificateRecord>(
-      `SELECT c.id, c.property_id, c.trainee_id, c.template_id, c.certificate_number, c.issued_at,
+      `SELECT c.id, c.property_id, c.trainee_id, c.template_id, c.certificate_number, c.issued_at, c.is_published,
               t.full_name AS trainee_name, t.department AS trainee_department, t.cohort AS trainee_cohort,
               ct.hotel_name, ct.accent_color, ct.logo_url, ct.signatory_hr_name, ct.signatory_gm_name,
               ct.certificate_prefix, p.brand, p.code AS property_code

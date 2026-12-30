@@ -189,6 +189,7 @@ export interface CertificateRecord {
   template_id: number;
   certificate_number: string;
   issued_at: string;
+  is_published: number;
   trainee_name?: string | null;
   trainee_department?: string | null;
   trainee_cohort?: string | null;

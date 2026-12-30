@@ -61,6 +61,7 @@ function navItemsFor(user: OpsSessionUser): NavItem[] {
   if (user.role === "hrd") {
     return [
       dashboard,
+      { href: "/hr/verification", label: "Verifikasi", icon: <ShieldCheck className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
       { href: "/hr/modules", label: "Master Modul", icon: <BookOpenCheck className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
       { href: "/hr/certificates", label: "E-Sertifikat", icon: <Award className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
       settings,

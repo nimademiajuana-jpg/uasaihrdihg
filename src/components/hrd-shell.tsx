@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   LogOut,
   Settings,
+  ShieldCheck,
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
@@ -18,6 +19,7 @@ import type { OpsSessionUser } from "@/lib/types";
 // Ruang Tinjauan dan Kelola Akun sudah diringkas langsung di dashboard HRD.
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/hr/verification", label: "Verifikasi", icon: ShieldCheck },
   { href: "/hr/modules", label: "Master Modul", icon: BookOpenCheck },
   { href: "/hr/certificates", label: "E-Sertifikat", icon: Award },
 ];
