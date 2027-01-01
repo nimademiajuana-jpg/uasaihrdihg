@@ -18,9 +18,16 @@ export function HrdWorkspace({
   const [focusAccountId, setFocusAccountId] = useState<number | null>(initialFocusAccountId);
   const [focusNonce, setFocusNonce] = useState(0);
 
+  const participantAccounts = accounts.filter((account) => account.isTrainee);
+  const hrdStaffAccounts = accounts.filter((account) => account.role === "hrd_staff");
+  const focusInParticipant =
+    focusAccountId != null && participantAccounts.some((account) => account.id === focusAccountId);
+  const focusInHrdStaff =
+    focusAccountId != null && hrdStaffAccounts.some((account) => account.id === focusAccountId);
   const activeCount = accounts.filter((account) => account.isActive).length;
   const lockedCount = accounts.filter((account) => account.mustChangePin).length;
-  const traineeCount = accounts.filter((account) => account.isTrainee).length;
+  const traineeCount = participantAccounts.length;
+  const hrdStaffCount = hrdStaffAccounts.length;
 
   function openAccount(id: number) {
     setFocusAccountId(id);
@@ -48,8 +55,8 @@ export function HrdWorkspace({
               Kelola Akun
             </h2>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#7b7f85]">
-              Tambah akun di bagian atas, lalu klik salah satu akun untuk melihat detail serta aksi Reset PIN,
-              Nonaktifkan/Aktifkan, atau Hapus.
+              Tambah akun di bagian atas, lalu klik Daftar Trainee atau Pengaturan Akun HRD untuk melihat detail serta
+              aksi Reset PIN, Nonaktifkan/Aktifkan, atau Hapus.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -61,6 +68,9 @@ export function HrdWorkspace({
             </span>
             <span className="rounded-full bg-[#f7f6f2] px-2.5 py-1 text-[11px] font-semibold text-[#5b6264] ring-1 ring-inset ring-[#e4e0d8]">
               {traineeCount} trainee
+            </span>
+            <span className="rounded-full bg-[#f7f6f2] px-2.5 py-1 text-[11px] font-semibold text-[#5b6264] ring-1 ring-inset ring-[#e4e0d8]">
+              {hrdStaffCount} HRD Staff
             </span>
             {lockedCount > 0 ? (
               <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-200">
@@ -74,12 +84,27 @@ export function HrdWorkspace({
           <HrUserForm />
         </div>
 
-        <UnifiedAccountsTable
-          key={`${focusAccountId ?? "all"}-${focusNonce}`}
-          users={accounts}
-          focusAccountId={focusAccountId}
-          focusNonce={focusNonce}
-        />
+        <div className="space-y-4">
+          <UnifiedAccountsTable
+            key={focusInParticipant ? `trainee-${focusAccountId}-${focusNonce}` : "trainee"}
+            users={participantAccounts}
+            focusAccountId={focusInParticipant ? focusAccountId : null}
+            focusNonce={focusNonce}
+            sectionId="daftar-trainee"
+            title="Daftar Trainee"
+            emptyMessage="Belum ada akun Trainee atau Probation pada properti ini."
+            showNote={false}
+          />
+          <UnifiedAccountsTable
+            key={focusInHrdStaff ? `hrd-staff-${focusAccountId}-${focusNonce}` : "hrd-staff"}
+            users={hrdStaffAccounts}
+            focusAccountId={focusInHrdStaff ? focusAccountId : null}
+            focusNonce={focusNonce}
+            sectionId="pengaturan-akun-hrd"
+            title="Pengaturan Akun HRD"
+            emptyMessage="Belum ada akun HRD Staff pada properti ini. Buat melalui formulir Tambah Akun di atas."
+          />
+        </div>
       </section>
 
       {children}

@@ -69,11 +69,19 @@ export function UnifiedAccountsTable({
   focusAccountId,
   focusNonce,
   onSelectedChange,
+  title = "Daftar Trainee",
+  sectionId = "daftar-trainee",
+  emptyMessage = "Belum ada akun operasional pada properti ini.",
+  showNote = true,
 }: {
   users: ManagedUser[];
   focusAccountId?: number | null;
   focusNonce?: number;
   onSelectedChange?: (id: number | null) => void;
+  title?: string;
+  sectionId?: string;
+  emptyMessage?: string;
+  showNote?: boolean;
 }) {
   const router = useRouter();
   const [sortMode, setSortMode] = useState<SortMode>("recent");
@@ -209,14 +217,6 @@ export function UnifiedAccountsTable({
     }
   }
 
-  if (users.length === 0) {
-    return (
-      <div className="rounded-2xl border border-[#e4e0d8] bg-white px-5 py-10 text-center text-sm text-[#7b7f85]">
-        Belum ada akun operasional pada properti ini.
-      </div>
-    );
-  }
-
   const activeCount = users.filter((entry) => entry.isActive).length;
 
   return (
@@ -248,11 +248,11 @@ export function UnifiedAccountsTable({
           type="button"
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
-          aria-controls="daftar-trainee-body"
+          aria-controls={`${sectionId}-body`}
           className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[#faf9f5] sm:px-5"
         >
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-slateink">Daftar Trainee</h3>
+            <h3 className="text-sm font-semibold text-slateink">{title}</h3>
             <p className="mt-0.5 text-[11px] text-[#7b7f85]">
               {activeCount} aktif · {users.length - activeCount} nonaktif
               {open ? " · klik akun untuk detail & edit" : " · klik untuk melihat daftar"}
@@ -267,35 +267,41 @@ export function UnifiedAccountsTable({
         </button>
 
         {open ? (
-          <div id="daftar-trainee-body" className="border-t border-[#e4e0d8]">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4e0d8]/70 px-4 py-2.5 sm:px-5">
-              <p className="text-[11px] text-[#7b7f85]">
-                {visibleUsers.length !== users.length
-                  ? `${visibleUsers.length} dari ${users.length} akun ditampilkan`
-                  : `${users.length} akun`}
-              </p>
-              <div className="flex items-center gap-2">
-                <label htmlFor="account-sort" className="text-[11px] font-semibold text-[#7b7f85]">
-                  Urutkan
-                </label>
-                <select
-                  id="account-sort"
-                  value={sortMode}
-                  onChange={(event) => setSortMode(event.target.value as SortMode)}
-                  className="h-9 w-auto rounded-lg border border-[#ddd7cc] bg-white px-2.5 text-xs font-semibold text-slateink focus:border-forest focus:outline-none"
-                >
-                  {SORT_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {visibleUsers.length === 0 ? (
-              <div className="px-5 py-10 text-center text-sm text-[#7b7f85]">Tidak ada akun pada filter ini.</div>
+          <div id={`${sectionId}-body`} className="border-t border-[#e4e0d8]">
+            {users.length === 0 ? (
+              <div className="px-5 py-10 text-center text-sm text-[#7b7f85]">{emptyMessage}</div>
             ) : (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4e0d8]/70 px-4 py-2.5 sm:px-5">
+                  <p className="text-[11px] text-[#7b7f85]">
+                    {visibleUsers.length !== users.length
+                      ? `${visibleUsers.length} dari ${users.length} akun ditampilkan`
+                      : `${users.length} akun`}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <label htmlFor={`${sectionId}-sort`} className="text-[11px] font-semibold text-[#7b7f85]">
+                      Urutkan
+                    </label>
+                    <select
+                      id={`${sectionId}-sort`}
+                      value={sortMode}
+                      onChange={(event) => setSortMode(event.target.value as SortMode)}
+                      className="h-9 w-auto rounded-lg border border-[#ddd7cc] bg-white px-2.5 text-xs font-semibold text-slateink focus:border-forest focus:outline-none"
+                    >
+                      {SORT_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {visibleUsers.length === 0 ? (
+                  <div className="px-5 py-10 text-center text-sm text-[#7b7f85]">
+                    Tidak ada akun pada filter ini.
+                  </div>
+                ) : (
           <div className="overflow-x-auto">
             <table className="table-base min-w-[640px]">
               <thead>
@@ -668,20 +674,24 @@ export function UnifiedAccountsTable({
               </tbody>
             </table>
           </div>
+                )}
+              </>
             )}
           </div>
         ) : null}
       </section>
 
-      <div className="flex items-start gap-2.5 rounded-2xl border border-[#e4e0d8] bg-white px-4 py-3.5 text-[11px] leading-relaxed text-[#7b7f85]">
-        <UserRound className="mt-0.5 h-4 w-4 shrink-0 text-forest" strokeWidth={1.8} />
-        <p>
-          Klik salah satu akun untuk melihat detail dan menu Edit (Reset PIN, Nonaktifkan/Aktifkan, Hapus). Baris
-          berwarna abu menandakan akun sudah nonaktif. Akun HRD Manager dan General Manager bersifat paten; akun Anda
-          sendiri dikelola lewat halaman Pengaturan, dan akun dengan riwayat Learning Journey dilindungi dari
-          penghapusan.
-        </p>
-      </div>
+      {showNote ? (
+        <div className="flex items-start gap-2.5 rounded-2xl border border-[#e4e0d8] bg-white px-4 py-3.5 text-[11px] leading-relaxed text-[#7b7f85]">
+          <UserRound className="mt-0.5 h-4 w-4 shrink-0 text-forest" strokeWidth={1.8} />
+          <p>
+            Klik salah satu akun untuk melihat detail dan menu Edit (Reset PIN, Nonaktifkan/Aktifkan, Hapus). Baris
+            berwarna abu menandakan akun sudah nonaktif. Akun HRD Manager dan General Manager bersifat paten; akun Anda
+            sendiri dikelola lewat halaman Pengaturan, dan akun dengan riwayat Learning Journey dilindungi dari
+            penghapusan.
+          </p>
+        </div>
+      ) : null}
     </div>
   );
 }
