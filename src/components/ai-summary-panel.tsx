@@ -4,7 +4,9 @@ import {
   AlertCircle,
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
   CircleAlert,
+  FileSearch,
   Info,
   Loader2,
   PencilLine,
@@ -319,36 +321,48 @@ export function AiSummaryPanel({
               </div>
             </div>
 
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                Referensi Bukti Audit ({summary.evidence_refs.length})
-              </p>
-              {summary.evidence_refs.length === 0 ? (
-                <p className="mt-1.5 text-xs text-muted">Tidak ada bukti audit yang dirujuk oleh ringkasan ini.</p>
-              ) : (
-                <ul className="mt-2 space-y-2">
-                  {summary.evidence_refs.map((ref) => (
-                    <li
-                      key={`${ref.log_id}-${ref.action}`}
-                      className="flex items-start gap-3 rounded-xl border border-line bg-surface/50 px-3 py-2.5"
-                    >
-                      <span className="mt-0.5 shrink-0 rounded-md bg-navy px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
-                        log #{ref.log_id}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-xs font-medium leading-relaxed text-ink">{ref.label}</p>
-                        <p className="mt-0.5 text-[10px] text-muted">
-                          <span className="font-mono">{ref.action}</span> · {formatDateTime(ref.created_at)}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <p className="mt-2 text-[10px] leading-relaxed text-muted">
-                Setiap referensi merujuk baris asli pada tabel audit log sehingga dapat ditelusuri kembali.
-              </p>
-            </div>
+            <details className="group rounded-xl border border-line bg-surface/40">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-[11px] font-semibold text-muted transition-colors hover:bg-surface/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ihg/30 [&::-webkit-details-marker]:hidden">
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <FileSearch className="h-3.5 w-3.5 shrink-0 text-navy" strokeWidth={1.9} />
+                  <span className="group-open:hidden">
+                    Lihat referensi bukti audit ({summary.evidence_refs.length})
+                  </span>
+                  <span className="hidden group-open:inline">Tutup referensi bukti audit</span>
+                </span>
+                <ChevronDown
+                  className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-180"
+                  strokeWidth={2}
+                />
+              </summary>
+              <div className="border-t border-line px-3 py-2.5">
+                {summary.evidence_refs.length === 0 ? (
+                  <p className="text-xs text-muted">Tidak ada bukti audit yang dirujuk oleh ringkasan ini.</p>
+                ) : (
+                  <ul className="space-y-2">
+                    {summary.evidence_refs.map((ref) => (
+                      <li
+                        key={`${ref.log_id}-${ref.action}`}
+                        className="flex items-start gap-3 rounded-xl border border-line bg-surface/50 px-3 py-2.5"
+                      >
+                        <span className="mt-0.5 shrink-0 rounded-md bg-navy px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                          log #{ref.log_id}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium leading-relaxed text-ink">{ref.label}</p>
+                          <p className="mt-0.5 text-[10px] text-muted">
+                            <span className="font-mono">{ref.action}</span> · {formatDateTime(ref.created_at)}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="mt-2 text-[10px] leading-relaxed text-muted">
+                  Setiap referensi merujuk baris asli pada tabel audit log sehingga dapat ditelusuri kembali.
+                </p>
+              </div>
+            </details>
 
             {summary.is_overridden ? (
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs leading-relaxed text-slate-700">
