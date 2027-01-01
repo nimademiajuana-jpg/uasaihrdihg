@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { AuditTrail } from "@/components/audit-trail";
 import { ChecklistRecap } from "@/components/checklist-recap";
 import { EvidenceReferences } from "@/components/evidence-references";
+import { FinalDecisionPanel } from "@/components/final-decision-panel";
 import { MiniProgress, PageHeader, StatusPill } from "@/components/ui";
 import { requireOpsPage } from "@/lib/auth";
 import { ROLE_LABELS } from "@/lib/constants";
@@ -38,8 +39,9 @@ export default async function EvaluationPage({
   if (!overview || overview.trainee.propertyId !== user.propertyId) notFound();
 
   const logs = await getTraineeAuditLogs(traineeId, 80);
-  const { counts, latestConfirmation, aiSummary } = overview;
+  const { counts, latestConfirmation, finalDecision, certificate, aiSummary } = overview;
   const evidenceRefs = parseJsonArray<EvidenceRef>(aiSummary?.evidence_refs_json);
+  const viewerRole: "hrd" | "gm" = user.role === "gm" ? "gm" : "hrd";
 
   return (
     <div>
@@ -97,6 +99,28 @@ export default async function EvaluationPage({
       </section>
 
       <div className="space-y-5">
+        <FinalDecisionPanel
+          traineeId={traineeId}
+          viewerRole={viewerRole}
+          hasConfirmation={latestConfirmation !== null}
+          confirmationIsPartial={latestConfirmation ? latestConfirmation.is_partial === 1 : null}
+          hrdApprovedAt={finalDecision?.hrd_approved_at ?? null}
+          hrdApprovedByName={finalDecision?.hrd_name ?? null}
+          finalized={overview.finalized}
+          gmApprovedAt={finalDecision?.gm_approved_at ?? null}
+          gmApprovedByName={finalDecision?.gm_name ?? null}
+          decision={finalDecision?.decision ?? null}
+          notes={finalDecision?.notes ?? ""}
+          certificate={
+            certificate
+              ? {
+                  id: certificate.id,
+                  certificate_number: certificate.certificate_number,
+                  issued_at: certificate.issued_at,
+                }
+              : null
+          }
+        />
         <ChecklistRecap items={overview.items} />
         <AuditTrail logs={logs} limit={30} />
         <EvidenceReferences refs={evidenceRefs} />

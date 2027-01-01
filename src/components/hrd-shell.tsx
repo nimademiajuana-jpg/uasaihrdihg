@@ -3,6 +3,7 @@
 import {
   Award,
   BookOpenCheck,
+  ClipboardList,
   LayoutDashboard,
   LogOut,
   Settings,
@@ -16,9 +17,9 @@ import { ROLE_LABELS } from "@/lib/constants";
 import { cn } from "@/lib/format";
 import type { OpsSessionUser } from "@/lib/types";
 
-// Ruang Tinjauan dan Kelola Akun sudah diringkas langsung di dashboard HRD.
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/reviews", label: "Ruang Tinjauan", icon: ClipboardList },
   { href: "/hr/verification", label: "Verifikasi", icon: ShieldCheck },
   { href: "/hr/modules", label: "Master Modul", icon: BookOpenCheck },
   { href: "/hr/certificates", label: "E-Sertifikat", icon: Award },

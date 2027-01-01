@@ -12,6 +12,7 @@ import {
   StatusPill,
 } from "@/components/ui";
 import { requireOpsPage } from "@/lib/auth";
+import { ROLE_LABELS } from "@/lib/constants";
 import { cn } from "@/lib/format";
 import { getPropertyStats, getTraineeOverview } from "@/lib/queries";
 import { LEADERSHIP_ROLES, isHrdRole, type TraineeSummary } from "@/lib/types";
@@ -37,11 +38,7 @@ export default async function ReviewsPage({
 }) {
   const user = await requireOpsPage(LEADERSHIP_ROLES);
   const { trainee: traineeParam } = await searchParams;
-
-  if (isHrdRole(user.role)) {
-    const target = traineeParam ? `?tinjau=${encodeURIComponent(traineeParam)}#ruang-tinjauan` : "#ruang-tinjauan";
-    redirect(`/dashboard${target}`);
-  }
+  const canReview = isHrdRole(user.role);
 
   const summaries = (await getPropertyStats(user.propertyId)).trainees
     .slice()
@@ -49,9 +46,13 @@ export default async function ReviewsPage({
 
   const header = (
     <PageHeader
-      eyebrow="General Manager"
-      title="Pantau Tinjauan HRD"
-      description={`Lihat hasil tinjauan item per item yang dilakukan HRD untuk trainee di ${user.property.hotel_name}. Mode hanya baca — verifikasi HRD dan keputusan final dilakukan melalui halaman evaluasi.`}
+      eyebrow={canReview ? ROLE_LABELS[user.role] ?? "HRD Manager" : "General Manager"}
+      title={canReview ? "Ruang Tinjauan Trainee" : "Pantau Tinjauan HRD"}
+      description={
+        canReview
+          ? `Tinjau setiap item checklist trainee di ${user.property.hotel_name}: setujui, minta revisi, atau tandai belum lengkap. Setelah selesai, konfirmasi paket agar dapat diverifikasi dan diputuskan GM.`
+          : `Lihat hasil tinjauan item per item yang dilakukan HRD untuk trainee di ${user.property.hotel_name}. Mode hanya baca — verifikasi HRD dan keputusan final dilakukan melalui halaman evaluasi.`
+      }
     />
   );
 
@@ -62,7 +63,11 @@ export default async function ReviewsPage({
         <EmptyState
           icon={<Users className="h-5 w-5" strokeWidth={1.7} />}
           title="Belum ada trainee aktif"
-          description="Belum ada trainee aktif di properti ini."
+          description={
+            canReview
+              ? "Belum ada trainee aktif di properti ini. Trainee baru dapat dibuat melalui halaman Kelola Akun."
+              : "Belum ada trainee aktif di properti ini."
+          }
         />
       </div>
     );
@@ -170,8 +175,8 @@ export default async function ReviewsPage({
               confirmation={overview.latestConfirmation}
               hrdVerifiedAt={overview.finalDecision?.hrd_approved_at ?? null}
               finalized={overview.finalized}
-              canReview={false}
-              roleLabel="General Manager"
+              canReview={canReview}
+              roleLabel={ROLE_LABELS[user.role] ?? (canReview ? "HRD Manager" : "General Manager")}
             />
           ) : (
             <EmptyState

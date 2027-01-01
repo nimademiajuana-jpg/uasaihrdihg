@@ -61,6 +61,7 @@ function navItemsFor(user: OpsSessionUser): NavItem[] {
   if (isHrdRole(user.role)) {
     return [
       dashboard,
+      { href: "/reviews", label: "Ruang Tinjauan", icon: <ClipboardList className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
       { href: "/hr/verification", label: "Verifikasi", icon: <ShieldCheck className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
       { href: "/hr/modules", label: "Master Modul", icon: <BookOpenCheck className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
       { href: "/hr/certificates", label: "E-Sertifikat", icon: <Award className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
