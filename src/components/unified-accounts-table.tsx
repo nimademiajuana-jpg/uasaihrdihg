@@ -8,6 +8,7 @@ import {
   Loader2,
   Lock,
   Power,
+  Search,
   ShieldCheck,
   Trash2,
   UserRound,
@@ -37,11 +38,12 @@ const STAGE_TONE: Record<LearningStage, "neutral" | "success" | "warning" | "dan
   nonaktif: "neutral",
 };
 
-type SortMode = "recent" | "name" | "active" | "inactive";
+type SortMode = "recent" | "name" | "department" | "active" | "inactive";
 
 const SORT_OPTIONS: Array<{ value: SortMode; label: string }> = [
   { value: "recent", label: "Terakhir Beraktivitas" },
-  { value: "name", label: "Nama" },
+  { value: "name", label: "Nama (A–Z)" },
+  { value: "department", label: "Departemen (A–Z)" },
   { value: "active", label: "Akun Aktif" },
   { value: "inactive", label: "Inaktif" },
 ];
@@ -85,6 +87,7 @@ export function UnifiedAccountsTable({
 }) {
   const router = useRouter();
   const [sortMode, setSortMode] = useState<SortMode>("recent");
+  const [search, setSearch] = useState("");
   const [open, setOpen] = useState(focusAccountId != null);
   const [selectedId, setSelectedId] = useState<number | null>(focusAccountId ?? null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -105,9 +108,42 @@ export function UnifiedAccountsTable({
   }, [focusAccountId, focusNonce]);
 
   const visibleUsers = useMemo(() => {
-    const list = [...users];
+    const query = search.trim().toLowerCase();
+    const list = query
+      ? users.filter((entry) => {
+          const department = entry.department
+            ? DEPARTMENT_LABELS[entry.department] ?? entry.department
+            : "";
+          const haystack = [
+            entry.fullName,
+            entry.username ?? "",
+            entry.email ?? "",
+            entry.role,
+            ROLE_LABELS[entry.role] ?? "",
+            entry.department ?? "",
+            department,
+            entry.cohort ?? "",
+          ]
+            .join(" ")
+            .toLowerCase();
+          return haystack.includes(query);
+        })
+      : [...users];
+
     if (sortMode === "name") {
       return list.sort((a, b) => a.fullName.localeCompare(b.fullName, "id"));
+    }
+    if (sortMode === "department") {
+      return list.sort((a, b) => {
+        const departmentA = a.department ? DEPARTMENT_LABELS[a.department] ?? a.department : "";
+        const departmentB = b.department ? DEPARTMENT_LABELS[b.department] ?? b.department : "";
+        if (!departmentA && departmentB) return 1;
+        if (departmentA && !departmentB) return -1;
+        return (
+          departmentA.localeCompare(departmentB, "id") ||
+          a.fullName.localeCompare(b.fullName, "id")
+        );
+      });
     }
     if (sortMode === "active") {
       return list.filter((entry) => entry.isActive).sort(byRecentActivity);
@@ -116,7 +152,7 @@ export function UnifiedAccountsTable({
       return list.filter((entry) => !entry.isActive).sort(byRecentActivity);
     }
     return list.sort(byRecentActivity);
-  }, [sortMode, users]);
+  }, [search, sortMode, users]);
 
   async function runAction(
     userId: number,
@@ -244,27 +280,62 @@ export function UnifiedAccountsTable({
       ) : null}
 
       <section className="overflow-hidden rounded-2xl border border-[#e4e0d8] bg-white shadow-[0_1px_3px_rgba(30,41,59,0.04)]">
-        <button
-          type="button"
-          onClick={() => setOpen((value) => !value)}
-          aria-expanded={open}
-          aria-controls={`${sectionId}-body`}
-          className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[#faf9f5] sm:px-5"
-        >
-          <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-slateink">{title}</h3>
-            <p className="mt-0.5 text-[11px] text-[#7b7f85]">
+        <div className="flex flex-wrap items-center gap-3 px-4 py-3.5 sm:flex-nowrap sm:px-5">
+          <button
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            aria-expanded={open}
+            aria-controls={`${sectionId}-body`}
+            className="order-1 min-w-0 text-left"
+          >
+            <span className="block text-sm font-semibold text-slateink">{title}</span>
+            <span className="mt-0.5 block text-[11px] text-[#7b7f85]">
               {activeCount} aktif · {users.length - activeCount} nonaktif
               {open ? " · klik akun untuk detail & edit" : " · klik untuk melihat daftar"}
-            </p>
+            </span>
+          </button>
+          <div className="relative order-3 w-full sm:order-2 sm:w-56 md:w-64">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8a8d95]"
+              strokeWidth={1.8}
+            />
+            <input
+              type="text"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                if (event.target.value) setOpen(true);
+              }}
+              onFocus={() => setOpen(true)}
+              placeholder="Cari nama, username, departemen..."
+              aria-label={`Cari di ${title}`}
+              className="h-9 w-full rounded-lg border border-[#ddd7cc] bg-white pl-9 pr-8 text-xs font-medium text-slateink placeholder:font-normal placeholder:text-[#9a9da3] focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/15"
+            />
+            {search ? (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Hapus pencarian"
+                className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-[#7b7f85] hover:bg-[#f0eee8] hover:text-slateink"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
           </div>
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#e4e0d8] bg-[#f7f6f2] text-[#5b6264]">
+          <button
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            aria-expanded={open}
+            aria-controls={`${sectionId}-body`}
+            aria-label={open ? `Tutup ${title}` : `Buka ${title}`}
+            className="order-2 ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#e4e0d8] bg-[#f7f6f2] text-[#5b6264] transition-colors hover:bg-[#f0eee8] sm:order-3"
+          >
             <ChevronDown
               className={cn("h-4 w-4 transition-transform duration-200", open && "rotate-180")}
               strokeWidth={1.9}
             />
-          </span>
-        </button>
+          </button>
+        </div>
 
         {open ? (
           <div id={`${sectionId}-body`} className="border-t border-[#e4e0d8]">
@@ -299,7 +370,9 @@ export function UnifiedAccountsTable({
 
                 {visibleUsers.length === 0 ? (
                   <div className="px-5 py-10 text-center text-sm text-[#7b7f85]">
-                    Tidak ada akun pada filter ini.
+                    {search.trim()
+                      ? "Tidak ada akun yang cocok dengan pencarian."
+                      : "Tidak ada akun pada filter ini."}
                   </div>
                 ) : (
           <div className="overflow-x-auto">
