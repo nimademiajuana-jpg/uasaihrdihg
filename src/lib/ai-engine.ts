@@ -1,6 +1,6 @@
 import type { AiSummaryCore, ApprovalStatus, EvidenceRef } from "./types";
 
-export const RULE_BASED_MODEL = "rule-based-v2";
+export const RULE_BASED_MODEL = "rule-based-v3";
 
 export interface AiEngineItem {
   title: string;
@@ -11,9 +11,62 @@ export interface AiEngineItem {
   approvalNote: string;
 }
 
+/**
+ * Konteks permintaan kelulusan Supervisor Departemen. AI hanya menilai konteks
+ * ini sebagai bahan pertimbangan; skor tetap persentase penguasaan dan tidak
+ * ada rekomendasi keputusan kontrak.
+ */
+export interface AiRequestContext {
+  hasRequest: boolean;
+  requestedAt: string | null;
+  requestedByName: string | null;
+  requestedByRole: string | null;
+  isPartial: boolean | null;
+  note: string;
+  approvedCount: number | null;
+  filledCount: number | null;
+  totalItems: number | null;
+  trainingStartDate: string | null;
+  trainingEndDate: string | null;
+  trainingPeriodEnded: boolean;
+}
+
 export interface AiEngineInput {
   totalItems: number;
   items: AiEngineItem[];
+  request: AiRequestContext;
+}
+
+const MONTH_NAMES = [
+  "Januari",
+  "Februari",
+  "Maret",
+  "April",
+  "Mei",
+  "Juni",
+  "Juli",
+  "Agustus",
+  "September",
+  "Oktober",
+  "November",
+  "Desember",
+];
+
+function formatDateLabel(value: string): string {
+  const parts = value.slice(0, 10).split("-");
+  if (parts.length !== 3) return value;
+  const [year, month, day] = parts;
+  const monthIndex = Number(month) - 1;
+  if (!Number.isInteger(monthIndex) || monthIndex < 0 || monthIndex > 11) return value;
+  return `${Number(day)} ${MONTH_NAMES[monthIndex]} ${year}`;
+}
+
+function requesterRoleLabel(role: string | null): string {
+  if (role === "supervisor") return "Supervisor Departemen";
+  if (role === "hrd") return "HRD Manager";
+  if (role === "hrd_staff") return "HRD Staff";
+  if (role === "gm") return "General Manager";
+  return "Supervisor Departemen";
 }
 
 export function isMasteredItem(item: Pick<AiEngineItem, "isChecked" | "approvalStatus">): boolean {
@@ -42,7 +95,7 @@ function areaLabel(item: AiEngineItem): string {
 function statusLabel(item: AiEngineItem): string {
   if (item.approvalStatus === "revision") return "Perlu revisi";
   if (item.approvalStatus === "incomplete") return "Belum lengkap";
-  if (item.approvalStatus === "submitted") return "Menunggu tinjauan";
+  if (item.approvalStatus === "submitted") return "Menunggu tinjauan Supervisor";
   if (item.approvalStatus === "draft") return item.isChecked ? "Belum ditinjau" : "Belum diisi";
   if (item.approvalStatus === "approved" && !item.isChecked) return "Belum dicentang";
   return "Belum disetujui";
@@ -75,10 +128,65 @@ function buildUnmasteredLines(items: AiEngineItem[]): string[] {
       const approvalNote = cleanText(item.approvalNote);
       const details: string[] = [];
       if (notes) details.push(`Catatan training: ${truncate(notes, 140)}`);
-      if (approvalNote) details.push(`Catatan HRD: ${truncate(approvalNote, 120)}`);
+      if (approvalNote) details.push(`Catatan Supervisor: ${truncate(approvalNote, 120)}`);
       const suffix = details.length > 0 ? ` — ${details.join(" · ")}` : "";
       return `${cleanText(item.title)} (${areaLabel(item)}) — ${status}${suffix}`;
     });
+}
+
+function buildRequestAssessment(input: AiEngineInput): string {
+  const request = input.request;
+  if (!request.hasRequest) {
+    return "Belum ada permintaan kelulusan dari Supervisor Departemen yang tercatat untuk trainee ini; ringkasan menilai penguasaan berdasarkan item checklist yang telah ditinjau.";
+  }
+
+  const requesterName = cleanText(request.requestedByName ?? "") || "Supervisor Departemen";
+  const requesterRole = requesterRoleLabel(request.requestedByRole);
+  const requestedDate = request.requestedAt ? ` pada ${formatDateLabel(request.requestedAt)}` : "";
+  const reason = cleanText(request.note);
+  const total = request.totalItems ?? input.totalItems;
+  const approved = request.approvedCount ?? 0;
+  const filled = request.filledCount ?? 0;
+  const parts: string[] = [];
+
+  if (request.isPartial === true) {
+    parts.push(
+      `${requesterRole} ${requesterName} mengajukan permintaan kelulusan parsial${requestedDate} dengan ${approved}/${total} item disetujui dan ${filled}/${total} item terisi.`,
+    );
+    if (request.trainingPeriodEnded && request.trainingEndDate) {
+      parts.push(
+        `Masa training tercatat berakhir pada ${formatDateLabel(request.trainingEndDate)}, sehingga kelulusan diajukan meskipun learning journey belum tuntas.`,
+      );
+    } else if (request.trainingEndDate) {
+      parts.push(
+        `Masa training tercatat berakhir pada ${formatDateLabel(request.trainingEndDate)}; tanggal berakhirnya periode perlu dicocokkan dengan waktu pengajuan.`,
+      );
+    }
+    if (reason) {
+      parts.push(`Alasan yang disampaikan pengaju: “${truncate(reason, 220)}”.`);
+    } else {
+      parts.push("Pengaju tidak menyertakan alasan tambahan pada permintaan parsial ini.");
+    }
+    parts.push(
+      "Kondisi parsial dan alasan tersebut merupakan bahan pertimbangan HRD serta GM; ringkasan tidak menetapkan rekomendasi keputusan.",
+    );
+  } else {
+    parts.push(
+      `${requesterRole} ${requesterName} mengajukan permintaan kelulusan lengkap${requestedDate} dengan ${approved}/${total} item disetujui dan ${filled}/${total} item terisi.`,
+    );
+    if (request.trainingEndDate) {
+      parts.push(
+        request.trainingPeriodEnded
+          ? `Masa training tercatat telah berakhir pada ${formatDateLabel(request.trainingEndDate)}.`
+          : `Masa training tercatat berakhir pada ${formatDateLabel(request.trainingEndDate)}.`,
+      );
+    }
+    if (reason) {
+      parts.push(`Catatan pengaju: “${truncate(reason, 220)}”.`);
+    }
+  }
+
+  return parts.join(" ");
 }
 
 function buildNarrative(
@@ -90,14 +198,14 @@ function buildNarrative(
 ): string {
   const total = Math.max(0, input.totalItems);
   const parts: string[] = [
-    `Berdasarkan ${total} item checklist, ${masteredCount} item (${masteryPercent}%) telah dicentang dan disetujui HRD.`,
+    `Berdasarkan ${total} item checklist, ${masteredCount} item (${masteryPercent}%) telah dicentang dan disetujui Supervisor Departemen.`,
   ];
 
   if (masteredCount > 0) {
     parts.push(
       areaNames.length > 0
         ? `Penguasaan mencakup ${areaNames.join(", ")}.`
-        : "Item yang dikuasai telah dicentang dan disetujui HRD.",
+        : "Item yang dikuasai telah dicentang dan disetujui Supervisor Departemen.",
     );
     const noteSamples = input.items
       .filter((item) => isMasteredItem(item) && cleanText(item.notes).length > 0)
@@ -109,7 +217,7 @@ function buildNarrative(
       parts.push("Belum ada catatan training pada item yang sudah dikuasai.");
     }
   } else {
-    parts.push("Belum ada item yang dicentang dan disetujui HRD.");
+    parts.push("Belum ada item yang dicentang dan disetujui Supervisor Departemen.");
   }
 
   if (unmasteredCount > 0) {
@@ -126,6 +234,8 @@ function buildNarrative(
   } else {
     parts.push("Tidak ada item yang belum dikuasai.");
   }
+
+  parts.push(buildRequestAssessment(input));
 
   return parts.join(" ");
 }

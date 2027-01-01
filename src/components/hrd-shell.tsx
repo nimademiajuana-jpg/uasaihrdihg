@@ -15,14 +15,17 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { ROLE_LABELS } from "@/lib/constants";
 import { cn } from "@/lib/format";
-import type { OpsSessionUser } from "@/lib/types";
+import { isSupervisorRole, type OpsSessionUser } from "@/lib/types";
 
-const NAV_ITEMS = [
+const HRD_NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/reviews", label: "Ruang Tinjauan", icon: ClipboardList },
   { href: "/hr/verification", label: "Verifikasi", icon: ShieldCheck },
   { href: "/hr/modules", label: "Master Modul", icon: BookOpenCheck },
   { href: "/hr/certificates", label: "E-Sertifikat", icon: Award },
+];
+
+const SUPERVISOR_NAV_ITEMS = [
+  { href: "/reviews", label: "Ruang Tinjauan", icon: ClipboardList },
 ];
 
 function isActive(pathname: string, href: string): boolean {
@@ -32,13 +35,21 @@ function isActive(pathname: string, href: string): boolean {
 
 export function HrdShell({ user, children }: { user: OpsSessionUser; children: ReactNode }) {
   const pathname = usePathname();
-  const roleLabel = ROLE_LABELS[user.role] ?? "HRD Manager";
+  const isSupervisor = isSupervisorRole(user.role);
+  const roleLabel = ROLE_LABELS[user.role] ?? (isSupervisor ? "Supervisor Departemen" : "HRD Manager");
+  const navItems = isSupervisor ? SUPERVISOR_NAV_ITEMS : HRD_NAV_ITEMS;
+  const portalLabel = isSupervisor ? "Portal Supervisor" : "Portal HRD";
+  const homeHref = isSupervisor ? "/reviews" : "/dashboard";
 
   return (
     <div className="flex min-h-screen flex-col bg-cream font-poppins text-slateink">
       <header className="no-print sticky top-0 z-30 border-b border-cream-line bg-cream/95 backdrop-blur">
         <div className="mx-auto flex h-[72px] w-full max-w-[1440px] items-center justify-between gap-3 px-4 sm:h-[84px] sm:px-8 lg:px-10">
-          <Link href="/dashboard" className="flex min-w-0 items-center gap-3 sm:gap-5" aria-label="IHG Learning Journey — Dashboard">
+          <Link
+            href={homeHref}
+            className="flex min-w-0 items-center gap-3 sm:gap-5"
+            aria-label={`IHG Learning Journey — ${isSupervisor ? "Ruang Tinjauan Supervisor" : "Dashboard HRD"}`}
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/ihg-logo.svg" alt="IHG Hotels & Resorts" className="h-6 w-auto shrink-0 sm:h-7" />
             <span className="hidden h-9 w-px shrink-0 bg-[#cfcac1] sm:block" aria-hidden="true" />
@@ -46,7 +57,7 @@ export function HrdShell({ user, children }: { user: OpsSessionUser; children: R
               <span className="block truncate text-[13px] font-semibold text-slateink sm:text-[15px]">
                 {user.property.hotel_name}
               </span>
-              <span className="block truncate text-[11px] text-[#7b7f85] sm:text-xs">Portal HRD</span>
+              <span className="block truncate text-[11px] text-[#7b7f85] sm:text-xs">{portalLabel}</span>
             </span>
           </Link>
 
@@ -79,9 +90,12 @@ export function HrdShell({ user, children }: { user: OpsSessionUser; children: R
         </div>
       </header>
 
-      <nav className="no-print border-b border-cream-line bg-cream/80" aria-label="Navigasi HRD">
+      <nav
+        className="no-print border-b border-cream-line bg-cream/80"
+        aria-label={isSupervisor ? "Navigasi Supervisor" : "Navigasi HRD"}
+      >
         <div className="thin-scroll mx-auto flex w-full max-w-[1180px] items-center gap-1 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const active = isActive(pathname, item.href);
             const Icon = item.icon;
             return (

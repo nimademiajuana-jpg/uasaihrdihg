@@ -20,7 +20,7 @@ import { HrdShell } from "@/components/hrd-shell";
 import { TraineeShell } from "@/components/trainee-shell";
 import { ROLE_LABELS, SLUG_BY_DEPARTMENT } from "@/lib/constants";
 import { cn, initials } from "@/lib/format";
-import { isHrdRole, isParticipantRole, type OpsSessionUser } from "@/lib/types";
+import { isHrdRole, isParticipantRole, isSupervisorRole, type OpsSessionUser } from "@/lib/types";
 
 interface NavItem {
   href: string;
@@ -58,10 +58,15 @@ function navItemsFor(user: OpsSessionUser): NavItem[] {
       settings,
     ];
   }
+  if (isSupervisorRole(user.role)) {
+    return [
+      { href: "/reviews", label: "Ruang Tinjauan", icon: <ClipboardList className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
+      settings,
+    ];
+  }
   if (isHrdRole(user.role)) {
     return [
       dashboard,
-      { href: "/reviews", label: "Ruang Tinjauan", icon: <ClipboardList className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
       { href: "/hr/verification", label: "Verifikasi", icon: <ShieldCheck className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
       { href: "/hr/modules", label: "Master Modul", icon: <BookOpenCheck className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
       { href: "/hr/certificates", label: "E-Sertifikat", icon: <Award className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
@@ -187,8 +192,8 @@ export function AppShell({ user, children }: { user: OpsSessionUser; children: R
     return <TraineeShell user={user}>{children}</TraineeShell>;
   }
 
-  // HRD memakai shell yang sama dengan trainee; menu navigasi dipindahkan ke header.
-  if (isHrdRole(user.role)) {
+  // HRD dan Supervisor memakai shell bergaya cream; menu navigasi dipindahkan ke header.
+  if (isHrdRole(user.role) || isSupervisorRole(user.role)) {
     return <HrdShell user={user}>{children}</HrdShell>;
   }
 

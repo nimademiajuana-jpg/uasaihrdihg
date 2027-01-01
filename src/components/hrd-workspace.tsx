@@ -19,14 +19,18 @@ export function HrdWorkspace({
   const [focusNonce, setFocusNonce] = useState(0);
 
   const participantAccounts = accounts.filter((account) => account.isTrainee);
+  const supervisorAccounts = accounts.filter((account) => account.role === "supervisor");
   const hrdStaffAccounts = accounts.filter((account) => account.role === "hrd_staff");
   const focusInParticipant =
     focusAccountId != null && participantAccounts.some((account) => account.id === focusAccountId);
+  const focusInSupervisor =
+    focusAccountId != null && supervisorAccounts.some((account) => account.id === focusAccountId);
   const focusInHrdStaff =
     focusAccountId != null && hrdStaffAccounts.some((account) => account.id === focusAccountId);
   const activeCount = accounts.filter((account) => account.isActive).length;
   const lockedCount = accounts.filter((account) => account.mustChangePin).length;
   const traineeCount = participantAccounts.length;
+  const supervisorCount = supervisorAccounts.length;
   const hrdStaffCount = hrdStaffAccounts.length;
 
   function openAccount(id: number) {
@@ -66,6 +70,9 @@ export function HrdWorkspace({
               {traineeCount} trainee
             </span>
             <span className="rounded-full bg-[#f7f6f2] px-2.5 py-1 text-[11px] font-semibold text-[#5b6264] ring-1 ring-inset ring-[#e4e0d8]">
+              {supervisorCount} supervisor
+            </span>
+            <span className="rounded-full bg-[#f7f6f2] px-2.5 py-1 text-[11px] font-semibold text-[#5b6264] ring-1 ring-inset ring-[#e4e0d8]">
               {hrdStaffCount} HRD Staff
             </span>
             {lockedCount > 0 ? (
@@ -90,6 +97,15 @@ export function HrdWorkspace({
             title="Daftar Trainee"
             emptyMessage="Belum ada akun Trainee atau Probation pada properti ini."
             showNote={false}
+          />
+          <UnifiedAccountsTable
+            key={focusInSupervisor ? `supervisor-${focusAccountId}-${focusNonce}` : "supervisor"}
+            users={supervisorAccounts}
+            focusAccountId={focusInSupervisor ? focusAccountId : null}
+            focusNonce={focusNonce}
+            sectionId="daftar-supervisor"
+            title="Daftar Supervisor Departemen"
+            emptyMessage="Belum ada akun Supervisor Departemen pada properti ini. Buat melalui formulir Tambah Akun di atas."
           />
           <UnifiedAccountsTable
             key={focusInHrdStaff ? `hrd-staff-${focusAccountId}-${focusNonce}` : "hrd-staff"}

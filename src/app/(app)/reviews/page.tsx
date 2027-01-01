@@ -15,7 +15,12 @@ import { requireOpsPage } from "@/lib/auth";
 import { ROLE_LABELS } from "@/lib/constants";
 import { cn } from "@/lib/format";
 import { getPropertyStats, getTraineeOverview } from "@/lib/queries";
-import { LEADERSHIP_ROLES, isHrdRole, type TraineeSummary } from "@/lib/types";
+import {
+  LEADERSHIP_ROLES,
+  SUPERVISOR_ROLES,
+  isSupervisorRole,
+  type TraineeSummary,
+} from "@/lib/types";
 
 export const metadata: Metadata = { title: "Tinjau Trainee" };
 
@@ -36,22 +41,28 @@ export default async function ReviewsPage({
 }: {
   searchParams: Promise<{ trainee?: string }>;
 }) {
-  const user = await requireOpsPage(LEADERSHIP_ROLES);
+  const user = await requireOpsPage([...LEADERSHIP_ROLES, ...SUPERVISOR_ROLES]);
   const { trainee: traineeParam } = await searchParams;
-  const canReview = isHrdRole(user.role);
+  const canReview = isSupervisorRole(user.role);
+  const supervisorDepartment = user.department;
 
-  const summaries = (await getPropertyStats(user.propertyId)).trainees
+  const allSummaries = (await getPropertyStats(user.propertyId)).trainees;
+  const summaries = (
+    canReview
+      ? allSummaries.filter((entry) => entry.department === supervisorDepartment)
+      : allSummaries
+  )
     .slice()
     .sort(prioritySort);
 
   const header = (
     <PageHeader
-      eyebrow={canReview ? ROLE_LABELS[user.role] ?? "HRD Manager" : "General Manager"}
-      title={canReview ? "Ruang Tinjauan Trainee" : "Pantau Tinjauan HRD"}
+      eyebrow={ROLE_LABELS[user.role] ?? (canReview ? "Supervisor Departemen" : "General Manager")}
+      title={canReview ? "Ruang Tinjauan Departemen" : "Pantau Tinjauan Supervisor"}
       description={
         canReview
-          ? `Tinjau setiap item checklist trainee di ${user.property.hotel_name}: setujui, minta revisi, atau tandai belum lengkap. Setelah selesai, konfirmasi paket agar dapat diverifikasi dan diputuskan GM.`
-          : `Lihat hasil tinjauan item per item yang dilakukan HRD untuk trainee di ${user.property.hotel_name}. Mode hanya baca — verifikasi HRD dan keputusan final dilakukan melalui halaman evaluasi.`
+          ? `Tinjau setiap item checklist trainee di departemen ${supervisorDepartment ?? "Anda"} pada ${user.property.hotel_name}: setujui, minta revisi, atau tandai belum lengkap. Setelah selesai, ajukan permintaan kelulusan ke HRD. Permintaan parsial tetap dapat diajukan dengan alasan, misalnya karena masa training telah berakhir.`
+          : `Lihat hasil tinjauan item per item yang dilakukan Supervisor Departemen untuk trainee di ${user.property.hotel_name}. Mode hanya baca — persetujuan permintaan kelulusan oleh HRD dan keputusan final GM dilakukan melalui halaman evaluasi.`
       }
     />
   );
@@ -62,10 +73,14 @@ export default async function ReviewsPage({
         {header}
         <EmptyState
           icon={<Users className="h-5 w-5" strokeWidth={1.7} />}
-          title="Belum ada trainee aktif"
+          title={
+            canReview
+              ? "Belum ada trainee aktif di departemen Anda"
+              : "Belum ada trainee aktif"
+          }
           description={
             canReview
-              ? "Belum ada trainee aktif di properti ini. Trainee baru dapat dibuat melalui halaman Kelola Akun."
+              ? `Belum ada trainee aktif pada departemen ${supervisorDepartment ?? "Anda"} di properti ini.`
               : "Belum ada trainee aktif di properti ini."
           }
         />
@@ -131,10 +146,10 @@ export default async function ReviewsPage({
                         trainee.confirmationIsPartial ? (
                           <StatusPill tone="warning">Parsial</StatusPill>
                         ) : (
-                          <StatusPill tone="success">Terkonfirmasi</StatusPill>
+                          <StatusPill tone="success">Permintaan lengkap</StatusPill>
                         )
                       ) : (
-                        <StatusPill tone="neutral">Belum dikonfirmasi</StatusPill>
+                        <StatusPill tone="neutral">Belum ada permintaan</StatusPill>
                       )}
                       {trainee.pending > 0 ? (
                         <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700 ring-1 ring-inset ring-sky-200">
@@ -176,7 +191,9 @@ export default async function ReviewsPage({
               hrdVerifiedAt={overview.finalDecision?.hrd_approved_at ?? null}
               finalized={overview.finalized}
               canReview={canReview}
-              roleLabel={ROLE_LABELS[user.role] ?? (canReview ? "HRD Manager" : "General Manager")}
+              roleLabel={ROLE_LABELS[user.role] ?? (canReview ? "Supervisor Departemen" : "General Manager")}
+              trainingStartDate={overview.trainee.trainingStartDate}
+              trainingEndDate={overview.trainee.trainingEndDate}
             />
           ) : (
             <EmptyState

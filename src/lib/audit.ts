@@ -103,12 +103,13 @@ export function evidenceLabel(log: AuditLogRow): string {
     const approved = Number(metadata.approved_count ?? 0);
     const total = Number(metadata.total_items ?? 0);
     const partial = Number(metadata.is_partial ?? 0) === 1;
-    return `Konfirmasi paket ${approved}/${total} item${partial ? " (parsial)" : ""}`;
+    const note = typeof metadata.note === "string" && metadata.note ? ` — ${metadata.note}` : "";
+    return `Permintaan kelulusan ${approved}/${total} item${partial ? " (parsial)" : " (lengkap)"}${note}`;
   }
-  if (log.action === "evaluation.hrd_verified") return "Verifikasi HRD";
+  if (log.action === "evaluation.hrd_verified") return "Permintaan kelulusan disetujui HRD";
   if (log.action === "evaluation.finalized") {
     return `Keputusan final GM: ${String(metadata.decision ?? "—")}`;
   }
-  if (log.action === "evaluation.reopened") return "Verifikasi dibuka ulang";
+  if (log.action === "evaluation.reopened") return "Persetujuan HRD dibuka ulang";
   return log.action;
 }

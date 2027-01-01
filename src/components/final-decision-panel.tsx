@@ -17,9 +17,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { StatusPill } from "@/components/ui";
-import { DECISION_LABELS } from "@/lib/constants";
-import { cn, formatDateTime } from "@/lib/format";
-import type { Decision } from "@/lib/types";
+import { DECISION_LABELS, ROLE_LABELS } from "@/lib/constants";
+import { cn, formatDate, formatDateTime } from "@/lib/format";
+import type { Decision, JourneyConfirmation } from "@/lib/types";
 
 const DECISION_OPTIONS: Array<{
   value: Decision;
@@ -102,8 +102,9 @@ function StepRow({
 export function FinalDecisionPanel({
   traineeId,
   viewerRole,
-  hasConfirmation,
-  confirmationIsPartial,
+  confirmation,
+  trainingStartDate,
+  trainingEndDate,
   hrdApprovedAt,
   hrdApprovedByName,
   finalized,
@@ -115,8 +116,9 @@ export function FinalDecisionPanel({
 }: {
   traineeId: number;
   viewerRole: "hrd" | "gm";
-  hasConfirmation: boolean;
-  confirmationIsPartial: boolean | null;
+  confirmation: JourneyConfirmation | null;
+  trainingStartDate?: string | null;
+  trainingEndDate?: string | null;
   hrdApprovedAt: string | null;
   hrdApprovedByName: string | null;
   finalized: boolean;
@@ -127,6 +129,12 @@ export function FinalDecisionPanel({
   certificate: { id: number; certificate_number: string; issued_at: string } | null;
 }) {
   const router = useRouter();
+  const hasConfirmation = confirmation !== null;
+  const confirmationIsPartial = confirmation ? confirmation.is_partial === 1 : null;
+  const confirmerRole = confirmation?.confirmer_role
+    ? ROLE_LABELS[confirmation.confirmer_role] ?? confirmation.confirmer_role
+    : "Supervisor Departemen";
+  const confirmationDate = confirmation?.confirmed_at ?? "";
 
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [verifying, setVerifying] = useState(false);
@@ -153,11 +161,13 @@ export function FinalDecisionPanel({
       });
       const data = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!response.ok || !data?.ok) {
-        setVerifyError(data?.error ?? "Verifikasi HRD gagal.");
+        setVerifyError(data?.error ?? "Persetujuan HRD gagal.");
         return;
       }
       setVerifyOpen(false);
-      setNotice("Paket berhasil diverifikasi HRD. Paket kini menunggu keputusan final General Manager.");
+      setNotice(
+        "Permintaan kelulusan berhasil disetujui HRD. Permintaan kini menunggu keputusan final General Manager.",
+      );
       router.refresh();
     } catch {
       setVerifyError("Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.");
@@ -213,9 +223,10 @@ export function FinalDecisionPanel({
           <ShieldCheck className="h-[18px] w-[18px]" strokeWidth={1.8} />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-base font-bold text-navy">Verifikasi HRD &amp; Keputusan Final</h2>
+          <h2 className="text-base font-bold text-navy">Persetujuan HRD &amp; Keputusan Final</h2>
           <p className="mt-0.5 text-xs leading-relaxed text-muted">
-            Keputusan akhir hanya dapat ditetapkan General Manager setelah HRD memverifikasi paket.
+            HRD menyetujui permintaan kelulusan Supervisor Departemen. Keputusan akhir hanya dapat ditetapkan General
+            Manager setelah permintaan tersebut disetujui HRD.
           </p>
         </div>
       </div>
@@ -234,22 +245,22 @@ export function FinalDecisionPanel({
         <ol>
           <StepRow
             state={hasConfirmation ? "done" : "pending"}
-            title="Konfirmasi HRD"
+            title="Permintaan Kelulusan Supervisor"
             detail={
               hasConfirmation
-                ? `Paket telah dikonfirmasi oleh HRD${confirmationIsPartial ? " (parsial)" : " (lengkap)"}.`
-                : "Paket belum dikonfirmasi melalui ruang tinjauan."
+                ? `Permintaan ${confirmationIsPartial ? "parsial" : "lengkap"} diajukan ${formatDateTime(confirmationDate)} oleh ${confirmation?.confirmer_name ?? "Supervisor Departemen"} (${confirmerRole}).`
+                : "Belum ada permintaan kelulusan dari Supervisor Departemen."
             }
           />
           <StepRow
             state={hrdVerified ? "done" : hasConfirmation ? "active" : "pending"}
-            title="Verifikasi HRD Manager"
+            title="Persetujuan HRD"
             detail={
               hrdVerified
-                ? `Diverifikasi oleh ${hrdApprovedByName ?? "HRD Manager"} pada ${formatDateTime(hrdApprovedAt)}.`
+                ? `Disetujui oleh ${hrdApprovedByName ?? "HRD"} pada ${formatDateTime(hrdApprovedAt)}.`
                 : hasConfirmation
-                  ? "Menunggu verifikasi HRD Manager sebelum dapat diputuskan GM."
-                  : "Menunggu konfirmasi paket melalui ruang tinjauan."
+                  ? "Menunggu persetujuan HRD agar permintaan dapat diputuskan General Manager."
+                  : "Menunggu Supervisor Departemen mengajukan permintaan kelulusan."
             }
           />
           <StepRow
@@ -259,8 +270,8 @@ export function FinalDecisionPanel({
               finalized
                 ? `${decision ? DECISION_LABELS[decision] : "Selesai"} · ${formatDateTime(gmApprovedAt)} oleh ${gmApprovedByName ?? "General Manager"}.`
                 : hrdVerified
-                  ? "Paket siap diputuskan General Manager."
-                  : "Menunggu verifikasi HRD."
+                  ? "Permintaan siap diputuskan General Manager."
+                  : "Menunggu persetujuan HRD."
             }
           />
           <StepRow
@@ -275,22 +286,56 @@ export function FinalDecisionPanel({
           />
         </ol>
 
+        {confirmation ? (
+          <div
+            className={cn(
+              "rounded-xl border px-3.5 py-3 text-xs leading-relaxed",
+              confirmationIsPartial
+                ? "border-amber-200 bg-amber-50/70 text-amber-900"
+                : "border-line bg-surface/70 text-muted",
+            )}
+          >
+            <p className="font-semibold text-navy">Permintaan Kelulusan Supervisor Departemen</p>
+            <p className="mt-1">
+              Diajukan {formatDateTime(confirmation.confirmed_at)} oleh{" "}
+              {confirmation.confirmer_name ?? "Supervisor Departemen"} ({confirmerRole}) ·{" "}
+              {confirmation.approved_count}/{confirmation.total_items} item disetujui ·{" "}
+              {confirmation.filled_count}/{confirmation.total_items} item terisi ·{" "}
+              <span className="font-semibold">{confirmationIsPartial ? "Parsial" : "Lengkap"}</span>
+            </p>
+            {confirmation.note ? (
+              <p className="mt-1">
+                <span className="font-semibold">Alasan / catatan:</span> “{confirmation.note}”
+              </p>
+            ) : null}
+            {trainingStartDate || trainingEndDate ? (
+              <p className="mt-1">
+                <span className="font-semibold">Masa training:</span>{" "}
+                {trainingStartDate ? formatDate(trainingStartDate) : "—"} s.d.{" "}
+                {trainingEndDate ? formatDate(trainingEndDate) : "—"}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
         {/* Aksi HRD */}
         {viewerRole === "hrd" ? (
           <div className="border-t border-line pt-4">
             {!hasConfirmation ? (
               <div className="rounded-xl border border-line bg-surface/70 px-3.5 py-3 text-xs leading-relaxed text-muted">
-                Verifikasi HRD tersedia setelah paket dikonfirmasi melalui ruang tinjauan.
+                Persetujuan HRD tersedia setelah Supervisor Departemen mengajukan permintaan kelulusan melalui ruang
+                tinjauan.
               </div>
             ) : (
               <>
                 {!hrdVerified || verifyOpen ? (
                   verifyOpen ? (
                     <div className="rounded-xl border border-ihg/20 bg-ihg-soft/50 p-4">
-                      <p className="text-xs font-semibold text-navy">Konfirmasi verifikasi paket?</p>
+                      <p className="text-xs font-semibold text-navy">Setujui permintaan kelulusan ini?</p>
                       <p className="mt-1 text-[11px] leading-relaxed text-muted">
-                        Pastikan Anda telah meninjau checklist, catatan tinjauan HRD, dan AI Auto-Summary. Setelah
-                        diverifikasi, paket diteruskan kepada General Manager untuk keputusan final.
+                        Pastikan Anda telah meninjau checklist, catatan Supervisor Departemen, kondisi parsial atau masa
+                        training, dan AI Auto-Summary. Setelah disetujui, permintaan diteruskan kepada General Manager
+                        untuk keputusan final.
                       </p>
                       {verifyError ? (
                         <div className="mt-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700" role="alert">
@@ -306,12 +351,12 @@ export function FinalDecisionPanel({
                           {verifying ? (
                             <>
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              Memverifikasi…
+                              Menyimpan persetujuan…
                             </>
                           ) : (
                             <>
                               <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.9} />
-                              Ya, Verifikasi Paket
+                              Ya, Setujui Permintaan
                             </>
                           )}
                         </button>
@@ -320,17 +365,17 @@ export function FinalDecisionPanel({
                   ) : (
                     <button type="button" onClick={() => setVerifyOpen(true)} className="btn-primary w-full">
                       <ShieldCheck className="h-4 w-4" strokeWidth={1.8} />
-                      Verifikasi Paket untuk General Manager
+                      Setujui Permintaan Kelulusan
                     </button>
                   )
                 ) : !finalized ? (
                   <div className="flex items-start gap-2.5 rounded-xl border border-ihg/20 bg-ihg-soft px-3.5 py-3 text-xs leading-relaxed text-ihg">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.9} />
                     <div className="flex-1">
-                      <p className="font-semibold">Paket sudah diverifikasi HRD.</p>
+                      <p className="font-semibold">Permintaan sudah disetujui HRD.</p>
                       <p className="mt-0.5">
-                        Diverifikasi {formatDateTime(hrdApprovedAt)} oleh {hrdApprovedByName ?? "HRD Manager"}. Menunggu
-                        keputusan final General Manager.
+                        Disetujui {formatDateTime(hrdApprovedAt)} oleh {hrdApprovedByName ?? "HRD"}. Menunggu keputusan
+                        final General Manager.
                       </p>
                     </div>
                     <button
@@ -341,7 +386,7 @@ export function FinalDecisionPanel({
                       }}
                       className="shrink-0 font-semibold underline-offset-2 hover:underline"
                     >
-                      Verifikasi ulang
+                      Setujui ulang
                     </button>
                   </div>
                 ) : null}
@@ -355,11 +400,13 @@ export function FinalDecisionPanel({
           <div className="border-t border-line pt-4">
             {!hasConfirmation ? (
               <div className="rounded-xl border border-line bg-surface/70 px-3.5 py-3 text-xs leading-relaxed text-muted">
-                Keputusan final tersedia setelah HRD mengonfirmasi dan memverifikasi paket.
+                Keputusan final tersedia setelah Supervisor Departemen mengajukan permintaan kelulusan dan HRD
+                menyetujuinya.
               </div>
             ) : !hrdVerified ? (
               <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-800">
-                Menunggu verifikasi HRD Manager. Keputusan final GM terkunci hingga HRD memverifikasi paket.
+                Menunggu persetujuan HRD. Keputusan final GM terkunci hingga HRD menyetujui permintaan kelulusan
+                Supervisor Departemen.
               </div>
             ) : showDecisionForm ? (
               <div className="space-y-4">

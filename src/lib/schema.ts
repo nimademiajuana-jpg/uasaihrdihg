@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS properties (
 CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY,
   property_id INTEGER REFERENCES properties(id) ON DELETE SET NULL,
-  role TEXT NOT NULL CONSTRAINT users_role_check CHECK (role IN ('hrd','gm','hrd_staff','trainee','probation')),
+  role TEXT NOT NULL CONSTRAINT users_role_check CHECK (role IN ('hrd','gm','hrd_staff','supervisor','trainee','probation')),
   email TEXT UNIQUE,
   username TEXT UNIQUE,
   full_name TEXT NOT NULL,
@@ -41,9 +41,9 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS training_start_date TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS training_end_date TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_url TEXT;
 
--- Migrasi idempoten untuk database yang sudah berjalan (role HRD Staff, Trainee, Probation).
+-- Migrasi idempoten untuk database yang sudah berjalan (role HRD Staff, Supervisor, Trainee, Probation).
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
-ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('hrd','gm','hrd_staff','trainee','probation'));
+ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('hrd','gm','hrd_staff','supervisor','trainee','probation'));
 
 CREATE TABLE IF NOT EXISTS modules (
   id SERIAL PRIMARY KEY,

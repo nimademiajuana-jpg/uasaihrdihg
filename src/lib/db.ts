@@ -168,6 +168,7 @@ async function isSchemaReady(): Promise<boolean> {
            WHERE conrelid = 'users'::regclass
              AND conname = 'users_role_check'
              AND pg_get_constraintdef(oid) LIKE '%hrd_staff%'
+             AND pg_get_constraintdef(oid) LIKE '%supervisor%'
              AND pg_get_constraintdef(oid) LIKE '%probation%'
          )
        ) AS ok`,

@@ -65,7 +65,7 @@ export default async function HrCertificatesPage() {
             <EmptyState
               icon={<Award className="h-5 w-5 text-ihg" strokeWidth={1.7} />}
               title="Belum ada sertifikat terbit"
-              description="Sertifikat akan terbit otomatis setelah HRD memverifikasi paket dan GM mengambil keputusan final."
+              description="Sertifikat akan terbit otomatis setelah HRD menyetujui permintaan kelulusan Supervisor dan GM mengambil keputusan final."
             />
           </div>
         ) : (

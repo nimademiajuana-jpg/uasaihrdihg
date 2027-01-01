@@ -9,9 +9,11 @@ async function hasRelatedRecords(userId: number): Promise<boolean> {
   const row = await get<{ c: number }>(
     `SELECT
        (SELECT COUNT(*) FROM submissions WHERE user_id = ?) +
+       (SELECT COUNT(*) FROM submissions WHERE approved_by = ?) +
        (SELECT COUNT(*) FROM journey_confirmations WHERE trainee_id = ? OR confirmed_by = ?) +
        (SELECT COUNT(*) FROM final_decisions WHERE trainee_id = ? OR hrd_approved_by = ? OR gm_approved_by = ?) +
        (SELECT COUNT(*) FROM certificates WHERE trainee_id = ?) AS c`,
+    userId,
     userId,
     userId,
     userId,

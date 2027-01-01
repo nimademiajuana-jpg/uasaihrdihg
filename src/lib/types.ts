@@ -1,8 +1,8 @@
-export type Role = "hrd" | "gm" | "hrd_staff" | "trainee" | "probation";
+export type Role = "hrd" | "gm" | "hrd_staff" | "supervisor" | "trainee" | "probation";
 
 export type OpsRole = Role;
 
-export const OPS_ROLES: readonly Role[] = ["hrd", "gm", "hrd_staff", "trainee", "probation"];
+export const OPS_ROLES: readonly Role[] = ["hrd", "gm", "hrd_staff", "supervisor", "trainee", "probation"];
 
 export const PARTICIPANT_ROLES: readonly Role[] = ["trainee", "probation"];
 
@@ -10,7 +10,9 @@ export const HRD_ROLES: readonly Role[] = ["hrd", "hrd_staff"];
 
 export const LEADERSHIP_ROLES: readonly Role[] = ["hrd", "hrd_staff", "gm"];
 
-export const CREATABLE_ROLES: readonly Role[] = ["trainee", "probation", "hrd_staff"];
+export const SUPERVISOR_ROLES: readonly Role[] = ["supervisor"];
+
+export const CREATABLE_ROLES: readonly Role[] = ["trainee", "probation", "supervisor", "hrd_staff"];
 
 export function isParticipantRole(role: string): boolean {
   return role === "trainee" || role === "probation";
@@ -18,6 +20,10 @@ export function isParticipantRole(role: string): boolean {
 
 export function isHrdRole(role: string): boolean {
   return role === "hrd" || role === "hrd_staff";
+}
+
+export function isSupervisorRole(role: string): boolean {
+  return role === "supervisor";
 }
 
 export const DEPARTMENTS = [
@@ -181,6 +187,7 @@ export interface JourneyConfirmation {
   note: string;
   confirmed_at: string;
   confirmer_name?: string | null;
+  confirmer_role?: string | null;
 }
 
 export interface FinalDecision {
@@ -240,7 +247,7 @@ export interface EvidenceRef {
 }
 
 export interface AiSummaryCore {
-  /** Persentase penguasaan: item yang dicentang dan disetujui HRD. */
+  /** Persentase penguasaan: item yang dicentang dan disetujui supervisor. */
   readiness_score: number;
   /** Daftar item/area yang sudah dikuasai. */
   strengths: string[];
@@ -296,6 +303,8 @@ export interface TraineeOverview {
     cohort: string | null;
     photoUrl: string | null;
     isActive: boolean;
+    trainingStartDate: string | null;
+    trainingEndDate: string | null;
   };
   property: Property;
   items: TraineeModuleItem[];

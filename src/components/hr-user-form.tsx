@@ -4,7 +4,7 @@ import { AlertCircle, CheckCircle2, Loader2, UserPlus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { DEPARTMENT_LABELS, ROLE_OPTIONS } from "@/lib/constants";
-import { DEPARTMENTS, isParticipantRole } from "@/lib/types";
+import { DEPARTMENTS, isParticipantRole, isSupervisorRole } from "@/lib/types";
 
 interface FormState {
   fullName: string;
@@ -34,7 +34,9 @@ export function HrUserForm() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const needsDepartment = isParticipantRole(form.role);
+  const isParticipant = isParticipantRole(form.role);
+  const isSupervisor = isSupervisorRole(form.role);
+  const needsDepartment = isParticipant || isSupervisor;
   const isHrdStaff = form.role === "hrd_staff";
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
@@ -60,7 +62,11 @@ export function HrUserForm() {
       return;
     }
     if (needsDepartment && !form.department) {
-      setError("Departemen wajib dipilih untuk Trainee atau Probation.");
+      setError(
+        isSupervisor
+          ? "Departemen wajib dipilih untuk Supervisor Departemen."
+          : "Departemen wajib dipilih untuk Trainee atau Probation.",
+      );
       return;
     }
 
@@ -75,7 +81,7 @@ export function HrUserForm() {
           email: form.email.trim(),
           role: form.role,
           department: needsDepartment ? form.department : undefined,
-          cohort: needsDepartment ? form.cohort.trim() : "",
+          cohort: isParticipant ? form.cohort.trim() : "",
           pin,
         }),
       });
@@ -102,8 +108,8 @@ export function HrUserForm() {
         <div>
           <h2 className="text-base font-bold text-navy">Tambah Akun Operasional</h2>
           <p className="mt-0.5 text-xs leading-relaxed text-muted">
-            Buat akun Trainee, Probation, atau HRD Staff untuk properti Anda. Pengguna wajib mengganti PIN saat login
-            pertama.
+            Buat akun Trainee, Probation, Supervisor Departemen, atau HRD Staff untuk properti Anda. Pengguna wajib
+            mengganti PIN saat login pertama.
           </p>
         </div>
         <button
@@ -189,7 +195,14 @@ export function HrUserForm() {
             </div>
             <div>
               <label htmlFor="new-department" className="label">
-                Departemen {needsDepartment ? "" : isHrdStaff ? "(otomatis HRD)" : "(tidak wajib)"}
+                Departemen{" "}
+                {needsDepartment
+                  ? isSupervisor
+                    ? "(wajib untuk supervisor)"
+                    : "(wajib)"
+                  : isHrdStaff
+                    ? "(otomatis HRD)"
+                    : "(tidak wajib)"}
               </label>
               <select
                 id="new-department"
@@ -218,11 +231,11 @@ export function HrUserForm() {
               </label>
               <input
                 id="new-cohort"
-                value={needsDepartment ? form.cohort : ""}
+                value={isParticipant ? form.cohort : ""}
                 onChange={(event) => update("cohort", event.target.value)}
                 maxLength={40}
-                disabled={submitting || !needsDepartment}
-                placeholder={needsDepartment ? "Contoh: 2026-Q4" : "—"}
+                disabled={submitting || !isParticipant}
+                placeholder={isParticipant ? "Contoh: 2026-Q4" : "—"}
                 className="input"
               />
             </div>

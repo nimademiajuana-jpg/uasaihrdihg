@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { logAudit } from "@/lib/audit";
 import { jsonError, requireApiOps } from "@/lib/auth";
 import { get, nowIso, run, transaction } from "@/lib/db";
-import { HRD_ROLES, type UserRow } from "@/lib/types";
+import { SUPERVISOR_ROLES, type UserRow } from "@/lib/types";
 
 interface PackageCountsRow {
   total: number;
@@ -18,7 +18,7 @@ interface FinalDecisionMinRow {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await requireApiOps(request, HRD_ROLES);
+  const auth = await requireApiOps(request, SUPERVISOR_ROLES);
   if (!auth.ok) return auth.response;
   const actor = auth.user;
 
@@ -36,8 +36,14 @@ export async function POST(request: NextRequest) {
     "SELECT * FROM users WHERE id = ? AND role IN ('trainee','probation') AND is_active = 1",
     traineeId,
   );
-  if (!trainee || trainee.property_id !== actor.propertyId || !trainee.department) {
-    return jsonError("Trainee berada di luar properti Anda.", 403);
+  if (
+    !trainee ||
+    trainee.property_id !== actor.propertyId ||
+    !trainee.department ||
+    !actor.department ||
+    trainee.department !== actor.department
+  ) {
+    return jsonError("Trainee berada di luar departemen atau properti Anda.", 403);
   }
 
   const decision = await get<FinalDecisionMinRow>(
@@ -45,7 +51,7 @@ export async function POST(request: NextRequest) {
     traineeId,
   );
   if (decision?.gm_approved_at) {
-    return jsonError("Paket telah difinalisasi GM dan tidak dapat dikonfirmasi ulang.", 409);
+    return jsonError("Paket telah diputuskan final oleh GM dan permintaan kelulusan tidak dapat diajukan ulang.", 409);
   }
 
   const counts = await get<PackageCountsRow>(
@@ -71,12 +77,18 @@ export async function POST(request: NextRequest) {
   if (total === 0) return jsonError("Belum ada modul aktif pada paket trainee ini.", 400);
   if (reviewed === 0) {
     return jsonError(
-      "Belum ada item yang ditinjau. Setujui, minta revisi, atau tandai belum lengkap minimal satu item sebelum konfirmasi.",
+      "Belum ada item yang ditinjau. Setujui, minta revisi, atau tandai belum lengkap minimal satu item sebelum mengajukan permintaan kelulusan.",
       400,
     );
   }
 
   const isPartial = approved < total || filled < total;
+  if (isPartial && note.length < 10) {
+    return jsonError(
+      "Permintaan kelulusan parsial wajib menyertakan alasan yang jelas (minimal 10 karakter), misalnya karena masa training telah berakhir.",
+      400,
+    );
+  }
   const now = nowIso();
 
   const result = await transaction(async () => {
@@ -134,7 +146,7 @@ export async function POST(request: NextRequest) {
         targetId: traineeId,
         metadata: {
           trainee_id: traineeId,
-          reason: "Paket dikonfirmasi ulang oleh HRD",
+          reason: "Permintaan kelulusan diajukan ulang oleh Supervisor Departemen",
           confirmation_id: confirmationId,
         },
       });

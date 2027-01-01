@@ -39,7 +39,7 @@ export async function POST(
 
   const confirmation = await getLatestConfirmationForTrainee(traineeId);
   if (!confirmation) {
-    return jsonError("Paket belum dikonfirmasi HRD.", 409);
+    return jsonError("Permintaan kelulusan Supervisor Departemen belum ada.", 409);
   }
 
   const existing = await get<FinalDecision>(
@@ -47,7 +47,10 @@ export async function POST(
     traineeId,
   );
   if (!existing?.hrd_approved_at) {
-    return jsonError("HRD harus memverifikasi paket sebelum keputusan final GM.", 409);
+    return jsonError(
+      "HRD harus menyetujui permintaan kelulusan Supervisor Departemen sebelum keputusan final GM.",
+      409,
+    );
   }
 
   const now = nowIso();

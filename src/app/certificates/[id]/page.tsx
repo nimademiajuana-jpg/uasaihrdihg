@@ -175,7 +175,7 @@ export default async function CertificatePage({
           <div className="flex items-start gap-2.5">
             <Award className="mt-0.5 h-4 w-4 shrink-0 text-ihg" strokeWidth={1.8} />
             <p>
-              Sertifikat elektronik ini diterbitkan setelah verifikasi HRD dan keputusan final GM. Gunakan tombol
+              Sertifikat elektronik ini diterbitkan setelah persetujuan HRD atas permintaan kelulusan dan keputusan final GM. Gunakan tombol
               cetak untuk menyimpan sebagai PDF (A4 landscape) atau unduh file SVG-nya.
             </p>
           </div>

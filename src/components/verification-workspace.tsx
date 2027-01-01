@@ -16,7 +16,7 @@ import {
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { InitialsAvatar, StatusPill } from "@/components/ui";
-import { DEPARTMENT_LABELS } from "@/lib/constants";
+import { DEPARTMENT_LABELS, ROLE_LABELS } from "@/lib/constants";
 import { cn, formatDate, formatDateTime, percent } from "@/lib/format";
 import type { ManagedUser, TraineeOverview } from "@/lib/types";
 
@@ -38,9 +38,15 @@ interface Feedback {
 function approvalStatusLabel(status: string): string {
   if (status === "revision") return "Perlu revisi";
   if (status === "incomplete") return "Belum lengkap";
-  if (status === "submitted") return "Menunggu tinjauan";
+  if (status === "submitted") return "Menunggu tinjauan Supervisor";
   if (status === "draft") return "Belum diisi";
   return status;
+}
+
+function hasTrainingPeriodEnded(endDate: string | null): boolean {
+  if (!endDate) return false;
+  const endedAt = new Date(`${endDate.slice(0, 10)}T23:59:59`).getTime();
+  return !Number.isNaN(endedAt) && endedAt < Date.now();
 }
 
 function ProgressRing({
@@ -133,6 +139,10 @@ export function VerificationWorkspace({ items }: { items: VerificationItem[] }) 
 
   const selectedAccount = selected?.account ?? null;
   const selectedOverview = selected?.overview ?? null;
+  const selectedConfirmation = selectedOverview?.latestConfirmation ?? null;
+  const selectedTrainingPeriodEnded = hasTrainingPeriodEnded(
+    selectedOverview?.trainee.trainingEndDate ?? null,
+  );
   const selectedCertificate = selectedOverview?.certificate ?? null;
   const selectedCertificatePublished = selectedCertificate
     ? selectedCertificate.is_published === 1 || uploadedIds.includes(selectedCertificate.id)
@@ -166,12 +176,13 @@ export function VerificationWorkspace({ items }: { items: VerificationItem[] }) 
     <div>
       <header className="mb-6 flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-forest">Verifikasi HRD</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-forest">Persetujuan HRD</p>
           <h1 className="mt-0.5 text-[28px] font-semibold leading-tight tracking-[-0.01em] text-slateink sm:text-[32px]">
-            Verifikasi
+            Verifikasi &amp; Persetujuan
           </h1>
           <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-[#7b7f85]">
-            Akun yang menunggu verifikasi HRD dan sertifikat yang perlu diunggah ke halaman trainee.
+            Permintaan kelulusan Supervisor Departemen yang menunggu persetujuan HRD dan sertifikat yang perlu diunggah
+            ke halaman trainee.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:mt-1">
@@ -187,9 +198,9 @@ export function VerificationWorkspace({ items }: { items: VerificationItem[] }) 
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-forest-soft text-forest">
             <CheckCircle2 className="h-6 w-6" strokeWidth={1.8} />
           </span>
-          <p className="mt-3 text-sm font-semibold text-slateink">Tidak ada akun yang perlu diverifikasi</p>
+          <p className="mt-3 text-sm font-semibold text-slateink">Tidak ada permintaan yang perlu ditindaklanjuti</p>
           <p className="mt-1 max-w-sm text-xs leading-relaxed text-[#7b7f85]">
-            Semua paket trainee sudah diverifikasi HRD dan seluruh sertifikat sudah diunggah ke halaman trainee.
+            Semua permintaan kelulusan sudah disetujui HRD dan seluruh sertifikat sudah diunggah ke halaman trainee.
           </p>
         </section>
       ) : (
@@ -201,7 +212,7 @@ export function VerificationWorkspace({ items }: { items: VerificationItem[] }) 
                   <Users className="h-4 w-4" strokeWidth={1.9} />
                 </span>
                 <div>
-                  <h2 className="text-sm font-semibold text-slateink">Akun Perlu Verifikasi</h2>
+                  <h2 className="text-sm font-semibold text-slateink">Akun Perlu Tindak Lanjut</h2>
                   <p className="text-[10px] text-[#7b7f85]">Pilih akun untuk melihat detail</p>
                 </div>
               </div>
@@ -245,7 +256,7 @@ export function VerificationWorkspace({ items }: { items: VerificationItem[] }) 
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {item.needsVerification ? (
                             <StatusPill tone="warning" dot={false} className="px-2 py-0.5 text-[10px]">
-                              Menunggu verifikasi HRD
+                              Menunggu persetujuan HRD
                             </StatusPill>
                           ) : null}
                           {showUploadBadge ? (
@@ -280,7 +291,7 @@ export function VerificationWorkspace({ items }: { items: VerificationItem[] }) 
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-forest-soft text-forest">
                   <ShieldCheck className="h-6 w-6" strokeWidth={1.8} />
                 </span>
-                <p className="mt-3 text-sm font-semibold text-slateink">Pilih akun untuk diverifikasi</p>
+                <p className="mt-3 text-sm font-semibold text-slateink">Pilih akun untuk ditindaklanjuti</p>
                 <p className="mt-1 max-w-sm text-xs leading-relaxed text-[#7b7f85]">
                   Klik salah satu akun di daftar untuk melihat AI Auto-Summary dan E-Sertifikat trainee.
                 </p>
@@ -310,7 +321,7 @@ export function VerificationWorkspace({ items }: { items: VerificationItem[] }) 
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {selected.needsVerification ? (
                             <StatusPill tone="warning" dot={false} className="px-2 py-0.5 text-[10px]">
-                              Menunggu verifikasi HRD
+                              Menunggu persetujuan HRD
                             </StatusPill>
                           ) : null}
                           {selectedCertificate && !selectedCertificatePublished ? (
@@ -335,6 +346,93 @@ export function VerificationWorkspace({ items }: { items: VerificationItem[] }) 
                     </Link>
                   </div>
                 </section>
+
+                {selectedConfirmation ||
+                selectedOverview.trainee.trainingStartDate ||
+                selectedOverview.trainee.trainingEndDate ? (
+                  <section className={cn(CARD_CLASS, "p-5")}>
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-forest-soft text-forest">
+                        <ShieldCheck className="h-4 w-4" strokeWidth={1.9} />
+                      </span>
+                      <div>
+                        <h2 className="text-[16px] font-semibold text-slateink sm:text-[17px]">
+                          Permintaan Kelulusan Supervisor
+                        </h2>
+                        <p className="text-[10px] text-[#7b7f85]">
+                          Konteks pengajuan yang menjadi bahan persetujuan HRD dan penilaian AI Auto-Summary.
+                        </p>
+                      </div>
+                    </div>
+
+                    {selectedConfirmation ? (
+                      <div className="mt-4 space-y-2.5 text-xs leading-relaxed text-[#4b5563]">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <StatusPill
+                            tone={selectedConfirmation.is_partial === 1 ? "warning" : "success"}
+                            dot={false}
+                            className="px-2 py-0.5 text-[10px]"
+                          >
+                            {selectedConfirmation.is_partial === 1 ? "Permintaan parsial" : "Permintaan lengkap"}
+                          </StatusPill>
+                          <span className="text-[11px] text-[#7b7f85]">
+                            Diajukan {formatDateTime(selectedConfirmation.confirmed_at)} oleh{" "}
+                            {selectedConfirmation.confirmer_name ?? "Supervisor Departemen"}
+                            {selectedConfirmation.confirmer_role
+                              ? ` (${ROLE_LABELS[selectedConfirmation.confirmer_role] ?? selectedConfirmation.confirmer_role})`
+                              : ""}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#7b7f85]">
+                          {selectedConfirmation.approved_count}/{selectedConfirmation.total_items} item disetujui ·{" "}
+                          {selectedConfirmation.filled_count}/{selectedConfirmation.total_items} item terisi
+                        </p>
+                        {selectedConfirmation.note ? (
+                          <p
+                            className={cn(
+                              "rounded-xl border px-3 py-2.5 text-[11px] leading-relaxed",
+                              selectedConfirmation.is_partial === 1
+                                ? "border-amber-200 bg-amber-50 text-amber-900"
+                                : "border-[#e4e0d8] bg-[#f7f6f2]/70 text-[#4b5563]",
+                            )}
+                          >
+                            <span className="font-semibold">Alasan / catatan Supervisor:</span>{" "}
+                            {selectedConfirmation.note}
+                          </p>
+                        ) : null}
+                        {selectedConfirmation.is_partial === 1 && selectedTrainingPeriodEnded ? (
+                          <p className="rounded-xl bg-amber-50 px-3 py-2 text-[10px] leading-relaxed text-amber-800">
+                            Masa training telah berakhir, sementara learning journey belum tuntas. Permintaan parsial
+                            ini menjadi bahan pertimbangan HRD dan GM.
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <p className="mt-3 text-[11px] leading-relaxed text-[#7b7f85]">
+                        Belum ada permintaan kelulusan dari Supervisor Departemen untuk trainee ini.
+                      </p>
+                    )}
+
+                    {selectedOverview.trainee.trainingStartDate ||
+                    selectedOverview.trainee.trainingEndDate ? (
+                      <p className="mt-3 border-t border-[#efece6] pt-2.5 text-[10px] leading-relaxed text-[#7b7f85]">
+                        Masa training:{" "}
+                        {selectedOverview.trainee.trainingStartDate
+                          ? formatDate(selectedOverview.trainee.trainingStartDate)
+                          : "—"}{" "}
+                        s.d.{" "}
+                        {selectedOverview.trainee.trainingEndDate
+                          ? formatDate(selectedOverview.trainee.trainingEndDate)
+                          : "—"}
+                        {selectedTrainingPeriodEnded
+                          ? " · telah berakhir"
+                          : selectedOverview.trainee.trainingEndDate
+                            ? " · masih berjalan"
+                            : ""}
+                      </p>
+                    ) : null}
+                  </section>
+                ) : null}
 
                 {feedback ? (
                   <div
@@ -365,7 +463,8 @@ export function VerificationWorkspace({ items }: { items: VerificationItem[] }) 
                         <div>
                           <h2 className="text-[16px] font-semibold text-slateink sm:text-[17px]">AI Auto-Summary</h2>
                           <p className="text-[10px] text-[#7b7f85]">
-                            Rangkuman penguasaan berdasarkan catatan training dan item yang disetujui HRD.
+                            Rangkuman penguasaan dari item yang disetujui Supervisor Departemen serta penilaian konteks
+                            permintaan kelulusan.
                           </p>
                         </div>
                       </div>
@@ -513,7 +612,7 @@ export function VerificationWorkspace({ items }: { items: VerificationItem[] }) 
                                   className="mt-0.5 h-3 w-3 shrink-0 text-forest"
                                   strokeWidth={2}
                                 />
-                                Semua item sudah dicentang dan disetujui HRD.
+                                Semua item sudah dicentang dan disetujui Supervisor Departemen.
                               </p>
                             )}
                           </div>
@@ -531,7 +630,8 @@ export function VerificationWorkspace({ items }: { items: VerificationItem[] }) 
                         </span>
                         <p className="mt-3 text-sm font-semibold text-slateink">Belum ada AI Auto-Summary</p>
                         <p className="mt-1 max-w-xs text-xs leading-relaxed text-[#7b7f85]">
-                          Konfirmasi paket trainee melalui Ruang Tinjauan, lalu buat ringkasan di halaman evaluasi.
+                          Setelah Supervisor Departemen mengajukan permintaan kelulusan, buat ringkasan di halaman
+                          evaluasi.
                         </p>
                         <Link
                           href={`/evaluations/${selectedAccount.id}`}

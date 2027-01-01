@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
   const confirmation = await getLatestConfirmationForTrainee(traineeId);
   if (!confirmation) {
     return jsonError(
-      "Paket belum dikonfirmasi HRD. AI Auto-Summary hanya dapat dibuat setelah paket dikonfirmasi.",
+      "Permintaan kelulusan Supervisor Departemen belum ada. AI Auto-Summary hanya dapat dibuat setelah permintaan kelulusan diajukan.",
       409,
     );
   }

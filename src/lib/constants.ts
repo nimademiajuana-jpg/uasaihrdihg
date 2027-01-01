@@ -59,6 +59,7 @@ export const ROLE_LABELS: Record<string, string> = {
   hrd: "HRD Manager",
   gm: "General Manager",
   hrd_staff: "HRD Staff",
+  supervisor: "Supervisor Departemen",
   trainee: "Trainee",
   probation: "Probation",
 };
@@ -66,12 +67,13 @@ export const ROLE_LABELS: Record<string, string> = {
 export const ROLE_OPTIONS = [
   { value: "trainee", label: "Trainee" },
   { value: "probation", label: "Probation" },
+  { value: "supervisor", label: "Supervisor Departemen" },
   { value: "hrd_staff", label: "HRD Staff" },
 ];
 
 export const APPROVAL_LABELS: Record<string, string> = {
   draft: "Belum Diisi",
-  submitted: "Menunggu Tinjauan",
+  submitted: "Menunggu Tinjauan Supervisor",
   approved: "Approved",
   revision: "Perlu Revisi",
   incomplete: "Belum Lengkap",
@@ -120,14 +122,14 @@ export const ACTION_LABELS: Record<string, string> = {
   "module.activated": "Modul diaktifkan",
   "module.deactivated": "Modul dinonaktifkan",
   "certificate.template_updated": "Template sertifikat diperbarui",
-  "submission.reviewed": "Item ditinjau HRD",
+  "submission.reviewed": "Item ditinjau Supervisor",
   "submission.updated_by_trainee": "Item checklist diperbarui Trainee",
-  "journey.confirmed": "Paket dikonfirmasi ke HRD & GM",
+  "journey.confirmed": "Permintaan kelulusan diajukan Supervisor",
   "ai.generated": "AI Auto-Summary dibuat",
   "ai.overridden": "AI Auto-Summary di-override",
-  "evaluation.hrd_verified": "Paket diverifikasi HRD",
+  "evaluation.hrd_verified": "Permintaan kelulusan disetujui HRD",
   "evaluation.finalized": "Keputusan final GM",
-  "evaluation.reopened": "Verifikasi dibuka ulang",
+  "evaluation.reopened": "Persetujuan HRD dibuka ulang",
   "certificate.issued": "E-Sertifikat diterbitkan",
   "certificate.uploaded": "E-Sertifikat diunggah ke halaman trainee",
   "certificate.svg_downloaded": "Sertifikat diunduh (SVG)",

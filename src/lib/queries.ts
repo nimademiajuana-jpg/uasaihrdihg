@@ -27,6 +27,8 @@ interface OverviewTraineeJoinRow {
   cohort: string | null;
   photo_url: string | null;
   is_active: number;
+  training_start_date: string | null;
+  training_end_date: string | null;
   p_id: number;
   p_brand: string;
   p_hotel_name: string;
@@ -121,6 +123,7 @@ function countUnconfirmed(
 export async function getTraineeOverview(traineeId: number): Promise<TraineeOverview | null> {
   const trainee = await get<OverviewTraineeJoinRow>(
     `SELECT u.id, u.property_id, u.username, u.full_name, u.department, u.cohort, u.photo_url, u.is_active,
+            u.training_start_date, u.training_end_date,
             p.id AS p_id, p.brand AS p_brand, p.hotel_name AS p_hotel_name, p.code AS p_code,
             p.is_active AS p_is_active, p.created_at AS p_created_at
      FROM users u
@@ -159,8 +162,8 @@ export async function getTraineeOverview(traineeId: number): Promise<TraineeOver
         trainee.property_id,
         trainee.department,
       ),
-      get<JourneyConfirmation & { confirmer_name: string | null }>(
-        `SELECT jc.*, u.full_name AS confirmer_name
+      get<JourneyConfirmation & { confirmer_name: string | null; confirmer_role: string | null }>(
+        `SELECT jc.*, u.full_name AS confirmer_name, u.role AS confirmer_role
          FROM journey_confirmations jc
          LEFT JOIN users u ON u.id = jc.confirmed_by
          WHERE jc.trainee_id = ?
@@ -278,6 +281,8 @@ export async function getTraineeOverview(traineeId: number): Promise<TraineeOver
       cohort: trainee.cohort,
       photoUrl: trainee.photo_url,
       isActive: trainee.is_active === 1,
+      trainingStartDate: trainee.training_start_date,
+      trainingEndDate: trainee.training_end_date,
     },
     property,
     items,
@@ -431,8 +436,8 @@ export async function getTraineesByProperty(
         propertyId,
         propertyId,
       ),
-      all<JourneyConfirmation & { confirmer_name: string | null }>(
-        `SELECT jc.*, u.full_name AS confirmer_name
+      all<JourneyConfirmation & { confirmer_name: string | null; confirmer_role: string | null }>(
+        `SELECT jc.*, u.full_name AS confirmer_name, u.role AS confirmer_role
          FROM journey_confirmations jc
          LEFT JOIN users u ON u.id = jc.confirmed_by
          WHERE jc.property_id = ?
@@ -657,7 +662,7 @@ export async function getOpsUsersByProperty(propertyId: number): Promise<OpsUser
               u.updated_at
             ) AS last_active_at
      FROM users u
-     WHERE u.property_id = ? AND u.role IN ('hrd','gm','hrd_staff','trainee','probation')
+     WHERE u.property_id = ? AND u.role IN ('hrd','gm','hrd_staff','supervisor','trainee','probation')
      ORDER BY last_active_at DESC, u.full_name`,
     propertyId,
   );
@@ -739,7 +744,7 @@ export async function getTraineeAuditLogs(traineeId: number, limit = 40): Promis
 export async function getLatestConfirmationForTrainee(traineeId: number): Promise<JourneyConfirmation | null> {
   return (
     (await get<JourneyConfirmation>(
-      `SELECT jc.*, u.full_name AS confirmer_name
+      `SELECT jc.*, u.full_name AS confirmer_name, u.role AS confirmer_role
        FROM journey_confirmations jc
        LEFT JOIN users u ON u.id = jc.confirmed_by
        WHERE jc.trainee_id = ?

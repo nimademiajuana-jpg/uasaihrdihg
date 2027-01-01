@@ -22,7 +22,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useExitGuard } from "@/components/exit-guard";
 import { ApprovalBadge, InitialsAvatar, MiniProgress, StatusPill } from "@/components/ui";
-import { cn, formatDateTime } from "@/lib/format";
+import { cn, formatDate, formatDateTime } from "@/lib/format";
 import type {
   ApprovalStatus,
   JourneyConfirmation,
@@ -55,6 +55,12 @@ function isReviewed(status: ApprovalStatus): status is ReviewStatus {
 
 function toRows(items: TraineeModuleItem[]): ReviewItem[] {
   return items.map((item) => ({ ...item, localNote: item.approvalNote ?? "", saveState: "idle" }));
+}
+
+function hasTrainingPeriodEnded(trainingEndDate: string | null): boolean {
+  if (!trainingEndDate) return false;
+  const endedAt = new Date(`${trainingEndDate}T23:59:59`).getTime();
+  return !Number.isNaN(endedAt) && endedAt < Date.now();
 }
 
 function RowIndicator({ state }: { state: RowSaveState }) {
@@ -131,6 +137,8 @@ export function ReviewWorkspace({
   finalized,
   canReview,
   roleLabel,
+  trainingStartDate = null,
+  trainingEndDate = null,
 }: {
   trainee: { id: number; fullName: string; username: string; department: string; cohort: string | null; photoUrl: string | null };
   initialItems: TraineeModuleItem[];
@@ -139,6 +147,8 @@ export function ReviewWorkspace({
   finalized: boolean;
   canReview: boolean;
   roleLabel: string;
+  trainingStartDate?: string | null;
+  trainingEndDate?: string | null;
 }) {
   const router = useRouter();
   const [items, setItems] = useState<ReviewItem[]>(() => toRows(initialItems));
@@ -365,12 +375,21 @@ export function ReviewWorkspace({
     guardDirty,
     localDirty
       ? "Ada perubahan tinjauan yang belum selesai tersimpan. Tunggu indikator “Tersimpan” sebelum meninggalkan halaman."
-      : "Masih ada hasil tinjauan yang belum dikonfirmasi ke HRD & GM. Jika keluar sekarang, hasil tinjauan tersimpan tetapi belum dikirim untuk verifikasi.",
+      : "Masih ada hasil tinjauan yang belum diajukan sebagai permintaan kelulusan ke HRD. Jika keluar sekarang, hasil tinjauan tersimpan tetapi belum dikirim untuk persetujuan HRD.",
   );
 
   const willBePartial = counts.approved < counts.total || counts.filled < counts.total;
   const canConfirm = canReview && !finalized && counts.reviewed > 0 && !confirming;
   const showPartialWarning = counts.reviewed === 0;
+  const periodEnded = hasTrainingPeriodEnded(trainingEndDate);
+  const partialReasonTooShort = willBePartial && confirmNote.trim().length < 10;
+
+  function fillPeriodEndReason() {
+    const endLabel = trainingEndDate ? formatDate(trainingEndDate) : "hari ini";
+    setConfirmNote(
+      `Masa training berakhir pada ${endLabel}. Permintaan kelulusan parsial diajukan karena ${counts.approved}/${counts.total} item disetujui dan ${counts.filled}/${counts.total} item terisi.`,
+    );
+  }
 
   async function submitConfirmation() {
     setConfirming(true);
@@ -395,7 +414,7 @@ export function ReviewWorkspace({
           }
         | null;
       if (!response.ok || !data?.ok || !data.confirmation) {
-        setConfirmError(data?.error ?? "Konfirmasi gagal. Coba lagi.");
+        setConfirmError(data?.error ?? "Pengajuan gagal. Coba lagi.");
         return;
       }
       const c = data.confirmation;
@@ -412,13 +431,14 @@ export function ReviewWorkspace({
         note: confirmNote.trim(),
         confirmed_at: c.confirmedAt,
         confirmer_name: prev?.confirmer_name ?? "Anda",
+        confirmer_role: prev?.confirmer_role ?? "supervisor",
       }));
       setConfirmOpen(false);
       setConfirmNote("");
       setConfirmNotice(
         c.isPartial
-          ? `Paket parsial terkirim ke HRD & GM (${c.approvedCount}/${c.totalItems} item disetujui, ${c.filledCount}/${c.totalItems} item terisi).`
-          : `Paket lengkap terkirim ke HRD & GM (${c.approvedCount}/${c.totalItems} item disetujui).`,
+          ? `Permintaan kelulusan parsial terkirim ke HRD (${c.approvedCount}/${c.totalItems} item disetujui, ${c.filledCount}/${c.totalItems} item terisi).`
+          : `Permintaan kelulusan lengkap terkirim ke HRD (${c.approvedCount}/${c.totalItems} item disetujui).`,
       );
       router.refresh();
     } catch {
@@ -429,6 +449,7 @@ export function ReviewWorkspace({
   }
 
   const evalHref = `/evaluations/${trainee.id}`;
+  const showPeriodEndedBadge = Boolean(trainingStartDate || trainingEndDate);
 
   return (
     <div className="space-y-5">
@@ -447,6 +468,18 @@ export function ReviewWorkspace({
               <span className="font-mono">{trainee.username}</span> · Departemen {trainee.department} · Cohort{" "}
               {trainee.cohort ?? "—"}
             </p>
+            {showPeriodEndedBadge ? (
+              <p className="mt-1 text-xs text-muted">
+                Masa training: {trainingStartDate ? formatDate(trainingStartDate) : "—"} –{" "}
+                {trainingEndDate ? formatDate(trainingEndDate) : "—"}
+                {trainingEndDate ? (
+                  <span className={cn("font-semibold", periodEnded ? "text-amber-700" : "text-ihg")}>
+                    {" "}
+                    · {periodEnded ? "telah berakhir" : "masih berjalan"}
+                  </span>
+                ) : null}
+              </p>
+            ) : null}
             <div className="mt-3 flex max-w-sm flex-col gap-1.5">
               <MiniProgress filled={counts.filled} approved={counts.approved} total={counts.total} />
             </div>
@@ -455,42 +488,54 @@ export function ReviewWorkspace({
           <div className="flex flex-col gap-3 xl:items-end">
             <div className="flex flex-wrap items-center gap-2">
               {finalized ? (
-                <StatusPill tone="success">Finalized GM</StatusPill>
+                <StatusPill tone="success">Keputusan Final GM</StatusPill>
               ) : confirmation ? (
                 confirmation.is_partial === 1 ? (
-                  <StatusPill tone="warning">Terkonfirmasi parsial</StatusPill>
+                  <StatusPill tone="warning">Permintaan parsial</StatusPill>
                 ) : (
-                  <StatusPill tone="success">Terkonfirmasi lengkap</StatusPill>
+                  <StatusPill tone="success">Permintaan lengkap</StatusPill>
                 )
               ) : (
-                <StatusPill tone="neutral">Belum dikonfirmasi</StatusPill>
+                <StatusPill tone="neutral">Belum ada permintaan</StatusPill>
               )}
               {hrdVerifiedAt ? (
                 <StatusPill tone="info">
                   <ShieldCheck className="h-3 w-3" strokeWidth={2} />
-                  Terverifikasi HRD
+                  Permintaan disetujui HRD
                 </StatusPill>
               ) : null}
               {counts.revision > 0 ? <StatusPill tone="warning">{counts.revision} revisi</StatusPill> : null}
               {counts.incomplete > 0 ? <StatusPill tone="danger">{counts.incomplete} belum lengkap</StatusPill> : null}
               {counts.pending > 0 ? <StatusPill tone="neutral">{counts.pending} menunggu tinjauan</StatusPill> : null}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Link href={evalHref} className="btn-secondary btn-sm">
-                <Eye className="h-3.5 w-3.5" strokeWidth={1.8} />
-                {canReview ? "Lihat Evaluasi & AI" : "Buka Halaman Evaluasi"}
-              </Link>
-            </div>
+            {!canReview ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href={evalHref} className="btn-secondary btn-sm">
+                  <Eye className="h-3.5 w-3.5" strokeWidth={1.8} />
+                  Buka Halaman Evaluasi
+                </Link>
+              </div>
+            ) : null}
           </div>
         </div>
 
         {confirmation ? (
-          <div className="mt-5 rounded-xl border border-line bg-surface/70 px-3.5 py-3 text-xs leading-relaxed text-muted">
-            <span className="font-semibold text-ink">Konfirmasi terakhir:</span>{" "}
-            {formatDateTime(confirmation.confirmed_at)} oleh {confirmation.confirmer_name ?? "HRD"} ·{" "}
+          <div
+            className={cn(
+              "mt-5 rounded-xl border px-3.5 py-3 text-xs leading-relaxed",
+              confirmation.is_partial === 1 ? "border-amber-200 bg-amber-50/70" : "border-line bg-surface/70",
+            )}
+          >
+            <span className="font-semibold text-ink">Permintaan kelulusan terakhir:</span>{" "}
+            {formatDateTime(confirmation.confirmed_at)} oleh {confirmation.confirmer_name ?? "Supervisor"} ·{" "}
             {confirmation.approved_count}/{confirmation.total_items} item disetujui ·{" "}
-            {confirmation.filled_count}/{confirmation.total_items} item terisi
-            {confirmation.note ? <span className="mt-1 block">“{confirmation.note}”</span> : null}
+            {confirmation.filled_count}/{confirmation.total_items} item terisi ·{" "}
+            {confirmation.is_partial === 1 ? "parsial" : "lengkap"}
+            {confirmation.note ? (
+              <span className="mt-1 block">
+                <span className="font-semibold text-ink">Alasan / catatan supervisor:</span> “{confirmation.note}”
+              </span>
+            ) : null}
           </div>
         ) : null}
 
@@ -523,8 +568,8 @@ export function ReviewWorkspace({
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} />
             <p>
               {confirmation
-                ? `Ada ${reviewedSinceConfirmation} item yang ditinjau atau diubah setelah konfirmasi terakhir. Konfirmasi ulang untuk mengirim pembaruan ke HRD & GM.`
-                : "Belum ada paket yang dikirim ke HRD & GM. Konfirmasi setelah Anda selesai meninjau minimal satu item."}
+                ? `Ada ${reviewedSinceConfirmation} item yang ditinjau atau diubah setelah permintaan kelulusan terakhir. Ajukan ulang permintaan agar HRD menilai data terbaru.`
+                : "Belum ada permintaan kelulusan yang diajukan ke HRD. Tinjau minimal satu item lalu ajukan permintaan kelulusan."}
             </p>
           </div>
         ) : null}
@@ -538,15 +583,17 @@ export function ReviewWorkspace({
               </p>
               {showPartialWarning ? (
                 <p className="mt-1 font-medium text-amber-700">
-                  Minimal 1 item harus ditinjau sebelum paket dapat dikonfirmasi.
+                  Minimal 1 item harus ditinjau sebelum mengajukan permintaan kelulusan.
                 </p>
               ) : willBePartial ? (
                 <p className="mt-1 font-medium text-amber-700">
-                  Paket akan dikirim sebagai <span className="font-bold">konfirmasi parsial</span> karena belum seluruh
-                  item terisi dan disetujui.
+                  Permintaan kelulusan akan diajukan sebagai <span className="font-bold">permintaan parsial</span>{" "}
+                  karena belum seluruh item terisi dan disetujui. Alasan wajib disertakan.
                 </p>
               ) : (
-                <p className="mt-1 font-medium text-ihg">Seluruh item terisi dan disetujui — paket lengkap siap dikirim.</p>
+                <p className="mt-1 font-medium text-ihg">
+                  Seluruh item terisi dan disetujui — permintaan kelulusan lengkap siap diajukan.
+                </p>
               )}
             </div>
             <button
@@ -560,7 +607,7 @@ export function ReviewWorkspace({
               className={cn("shrink-0", canConfirm ? "btn-primary" : "btn-primary")}
             >
               <Send className="h-4 w-4" strokeWidth={1.8} />
-              Konfirmasi &amp; Kirim ke HRD &amp; GM
+              Ajukan Permintaan Kelulusan
             </button>
           </div>
         ) : null}
@@ -569,11 +616,11 @@ export function ReviewWorkspace({
           <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-line bg-surface px-3.5 py-3 text-xs leading-relaxed text-muted">
             <Eye className="mt-0.5 h-4 w-4 shrink-0 text-navy" strokeWidth={1.8} />
             <p>
-              Anda melihat ruang tinjauan dalam mode hanya baca. Perubahan status item hanya dapat dilakukan HRD
-              Manager.{" "}
-              {!finalized && confirmation ? (
+              Anda melihat ruang tinjauan dalam mode hanya baca. Persetujuan item hanya dapat dilakukan Supervisor
+              Departemen. Persetujuan permintaan kelulusan dilakukan HRD melalui halaman evaluasi.{" "}
+              {!finalized ? (
                 <Link href={evalHref} className="font-semibold text-ihg hover:underline">
-                  Lanjut ke halaman evaluasi
+                  Buka halaman evaluasi
                 </Link>
               ) : null}
             </p>
@@ -657,7 +704,7 @@ export function ReviewWorkspace({
                 {/* Kontrol tinjauan */}
                 {canReview && !finalized ? (
                   <div>
-                    <p className="label">Keputusan tinjauan item</p>
+                    <p className="label">Keputusan tinjauan Supervisor</p>
                     <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label={`Status tinjauan untuk ${item.title}`}>
                       {STATUS_OPTIONS.map((option) => {
                         const active = item.approvalStatus === option.value;
@@ -726,19 +773,19 @@ export function ReviewWorkspace({
                   </div>
                 ) : (
                   <div className="rounded-xl border border-line px-3.5 py-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Catatan HRD</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Catatan Supervisor</p>
                     {item.approvalNote.trim() ? (
                       <>
                         <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-ink">{item.approvalNote}</p>
                         <p className="mt-1.5 text-[10px] text-muted">
-                          {item.approvedByName ?? "HRD"}
+                          {item.approvedByName ?? "Supervisor"}
                           {item.approvedAt ? ` · ${formatDateTime(item.approvedAt)}` : ""}
                           {statusOption ? ` · ${statusOption.label}` : ""}
                         </p>
                       </>
                     ) : (
                       <p className="mt-1.5 text-xs text-muted">
-                        {reviewed ? "Tidak ada catatan tambahan dari HRD." : "Item ini belum ditinjau HRD."}
+                        {reviewed ? "Tidak ada catatan tambahan dari Supervisor." : "Item ini belum ditinjau Supervisor."}
                       </p>
                     )}
                   </div>
@@ -747,7 +794,7 @@ export function ReviewWorkspace({
                 {canReview && !finalized && reviewed && item.saveState === "idle" && item.approvedAt ? (
                   <p className="flex items-center gap-1.5 text-[11px] text-muted">
                     <Clock3 className="h-3.5 w-3.5" strokeWidth={1.8} />
-                    Ditinjau {formatDateTime(item.approvedAt)} oleh {item.approvedByName ?? "HRD"}
+                    Ditinjau {formatDateTime(item.approvedAt)} oleh {item.approvedByName ?? "Supervisor"}
                   </p>
                 ) : null}
               </div>
@@ -759,7 +806,7 @@ export function ReviewWorkspace({
       {errorItems.length > 0 ? (
         <div className="card flex flex-wrap items-center justify-between gap-3 border-red-200 bg-red-50 p-4 text-xs text-red-700">
           <p className="font-medium">
-            {errorItems.length} item gagal disimpan. Periksa koneksi lalu coba lagi sebelum konfirmasi.
+            {errorItems.length} item gagal disimpan. Periksa koneksi lalu coba lagi sebelum mengajukan permintaan kelulusan.
           </p>
           <button
             type="button"
@@ -772,7 +819,7 @@ export function ReviewWorkspace({
         </div>
       ) : null}
 
-      {/* Modal konfirmasi */}
+      {/* Modal permintaan kelulusan */}
       {confirmOpen ? (
         <div
           className="no-print fixed inset-0 z-[70] flex items-end justify-center bg-navy/50 p-4 backdrop-blur-sm sm:items-center"
@@ -788,7 +835,7 @@ export function ReviewWorkspace({
                 </span>
                 <div>
                   <h2 id="confirm-modal-title" className="text-base font-bold text-navy">
-                    Konfirmasi &amp; Kirim ke HRD &amp; GM
+                    Ajukan Permintaan Kelulusan
                   </h2>
                   <p className="mt-0.5 text-xs text-muted">
                     {trainee.fullName} · {trainee.department}
@@ -834,12 +881,12 @@ export function ReviewWorkspace({
               <p>
                 {willBePartial ? (
                   <>
-                    Paket akan ditandai <span className="font-bold">parsial (is_partial)</span>: {counts.approved}/
-                    {counts.total} item disetujui dan {counts.filled}/{counts.total} item terisi. HRD &amp; GM tetap dapat
-                    meninjau dan menetapkan keputusan berdasarkan kondisi ini.
+                    Permintaan akan ditandai <span className="font-bold">parsial</span>: {counts.approved}/
+                    {counts.total} item disetujui dan {counts.filled}/{counts.total} item terisi. Alasan wajib diisi.
+                    HRD akan menilai permintaan ini sebelum meneruskan keputusan kepada GM.
                   </>
                 ) : (
-                  <>Seluruh {counts.total} item terisi dan disetujui. Paket dikirim sebagai konfirmasi lengkap.</>
+                  <>Seluruh {counts.total} item terisi dan disetujui. Permintaan kelulusan lengkap diajukan kepada HRD.</>
                 )}
               </p>
             </div>
@@ -848,15 +895,38 @@ export function ReviewWorkspace({
               <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-800">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} />
                 <p>
-                  Paket ini sudah diverifikasi HRD. Konfirmasi ulang akan membuka ulang verifikasi HRD (dan keputusan GM
+                  Permintaan ini sudah disetujui HRD. Pengajuan ulang akan membuka ulang persetujuan HRD (dan keputusan GM
                   bila ada) sehingga perlu ditinjau kembali.
                 </p>
               </div>
             ) : null}
 
+            {willBePartial && periodEnded ? (
+              <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-800">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} />
+                <div className="min-w-0 flex-1">
+                  <p>
+                    Masa training trainee telah berakhir{trainingEndDate ? ` pada ${formatDate(trainingEndDate)}` : ""}.
+                    Anda dapat menjelaskan kondisi ini sebagai alasan permintaan kelulusan parsial.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={fillPeriodEndReason}
+                    disabled={confirming}
+                    className="mt-1.5 font-semibold text-amber-900 underline underline-offset-2 hover:text-amber-700"
+                  >
+                    Gunakan alasan masa training berakhir
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
             <div className="mt-4">
               <label htmlFor="confirm-note" className="label">
-                Catatan untuk HRD &amp; GM <span className="font-normal normal-case tracking-normal">(opsional)</span>
+                Alasan / Catatan untuk HRD &amp; GM{" "}
+                <span className="font-normal normal-case tracking-normal">
+                  {willBePartial ? "(wajib, min. 10 karakter)" : "(opsional)"}
+                </span>
               </label>
               <textarea
                 id="confirm-note"
@@ -865,10 +935,23 @@ export function ReviewWorkspace({
                 maxLength={600}
                 rows={3}
                 disabled={confirming}
-                placeholder="Contoh: Masa probation berakhir; 2 item belum tuntas. Paket dikirim parsial untuk keputusan HRD & GM."
+                placeholder={
+                  willBePartial
+                    ? "Wajib: jelaskan kondisi learning journey dan alasan permintaan kelulusan, misalnya masa training telah berakhir."
+                    : "Opsional: tambahkan catatan untuk HRD & GM."
+                }
                 className="textarea"
               />
-              <p className="mt-1 text-right text-[11px] text-muted">{confirmNote.length}/600</p>
+              <p className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted">
+                <span className={cn(partialReasonTooShort && "font-medium text-amber-700")}>
+                  {willBePartial && partialReasonTooShort
+                    ? `Alasan minimal 10 karakter (${confirmNote.trim().length}/10).`
+                    : willBePartial
+                      ? "Alasan wajib untuk permintaan kelulusan parsial."
+                      : "Catatan opsional untuk permintaan kelulusan lengkap."}
+                </span>
+                <span>{confirmNote.length}/600</span>
+              </p>
             </div>
 
             {confirmError ? (
@@ -885,7 +968,7 @@ export function ReviewWorkspace({
               <button
                 type="button"
                 onClick={submitConfirmation}
-                disabled={confirming || counts.reviewed === 0 || localDirty}
+                disabled={confirming || counts.reviewed === 0 || localDirty || partialReasonTooShort}
                 className="btn-primary"
               >
                 {confirming ? (
@@ -896,7 +979,7 @@ export function ReviewWorkspace({
                 ) : (
                   <>
                     <Send className="h-4 w-4" strokeWidth={1.8} />
-                    {willBePartial ? "Kirim Paket Parsial" : "Kirim Paket Lengkap"}
+                    {willBePartial ? "Ajukan Permintaan Parsial" : "Ajukan Permintaan Lengkap"}
                   </>
                 )}
               </button>
@@ -904,6 +987,10 @@ export function ReviewWorkspace({
             {localDirty ? (
               <p className="mt-2 text-right text-[11px] font-medium text-amber-700">
                 Tunggu semua perubahan tersimpan sebelum mengirim.
+              </p>
+            ) : partialReasonTooShort ? (
+              <p className="mt-2 text-right text-[11px] font-medium text-amber-700">
+                Alasan permintaan kelulusan parsial wajib diisi minimal 10 karakter.
               </p>
             ) : null}
           </div>

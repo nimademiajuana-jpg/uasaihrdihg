@@ -34,7 +34,7 @@ function detailFor(log: AuditLogRow): string | null {
       const total = Number(meta.total_items ?? 0);
       const partial = Number(meta.is_partial ?? 0) === 1;
       const note = typeof meta.note === "string" && meta.note ? ` — “${meta.note}”` : "";
-      return `Konfirmasi paket ${approved}/${total} item${partial ? " (parsial)" : " (lengkap)"}${note}`;
+      return `Permintaan kelulusan ${approved}/${total} item${partial ? " (parsial)" : " (lengkap)"}${note}`;
     }
     case "ai.generated": {
       const mastery =
@@ -52,9 +52,9 @@ function detailFor(log: AuditLogRow): string | null {
       return `Override ringkasan penguasaan${mastery}${notes}`;
     }
     case "evaluation.hrd_verified":
-      return "Paket diverifikasi HRD dan diteruskan ke General Manager.";
+      return "Permintaan kelulusan disetujui HRD dan diteruskan ke General Manager.";
     case "evaluation.reopened":
-      return typeof meta.reason === "string" ? meta.reason : "Verifikasi dibuka ulang.";
+      return typeof meta.reason === "string" ? meta.reason : "Persetujuan HRD dibuka ulang.";
     case "evaluation.finalized": {
       const decision = typeof meta.decision === "string" ? DECISION_LABELS[meta.decision] ?? meta.decision : "—";
       const notes = typeof meta.notes === "string" && meta.notes ? ` — “${meta.notes}”` : "";

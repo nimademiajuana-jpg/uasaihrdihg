@@ -28,7 +28,7 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
     label: "Dwi Anggraini · Trainee HK (revisi berulang)",
     username: "trainee.d.dps",
     secret: DEMO_PIN,
-    hint: "Nusa Dua · 3 item revisi, 4 riwayat revisi, belum dikonfirmasi",
+    hint: "Nusa Dua · 3 item revisi, 4 riwayat revisi, belum ada permintaan kelulusan",
   },
   {
     label: "Komang Aditya · Trainee FO (parsial)",
@@ -46,7 +46,7 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
     label: "Made Ayu Wulandari · HRD Manager (paten)",
     username: "hrd.dps",
     secret: DEMO_PIN,
-    hint: "Tinjau & konfirmasi checklist, verifikasi paket, kelola akun/modul/sertifikat",
+    hint: "Setujui permintaan kelulusan Supervisor, kelola akun/modul/sertifikat",
   },
   {
     label: "I Ketut Mahendra · General Manager",

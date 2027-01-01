@@ -177,7 +177,8 @@ export function AiSummaryPanel({
             ) : null}
           </div>
           <p className="mt-0.5 text-xs leading-relaxed text-muted">
-            Ringkasan penguasaan dari catatan training dan item yang dicentang serta disetujui HRD. Tidak memberi
+            Ringkasan penguasaan dari catatan training dan item yang dicentang serta disetujui Supervisor Departemen,
+            termasuk penilaian konteks permintaan kelulusan (parsial dan masa training berakhir). Tidak memberi
             rekomendasi keputusan.
           </p>
         </div>
@@ -208,8 +209,8 @@ export function AiSummaryPanel({
             <p className="text-sm font-semibold text-ink">Belum ada ringkasan AI untuk trainee ini</p>
             <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted">
               {canGenerate
-                ? "Buat ringkasan penguasaan berdasarkan catatan training dan item yang dicentang serta disetujui HRD."
-                : "Ringkasan AI dapat dibuat setelah paket dikonfirmasi HRD."}
+                ? "Buat ringkasan penguasaan berdasarkan catatan training, item yang disetujui Supervisor Departemen, dan konteks permintaan kelulusannya."
+                : "Ringkasan AI dapat dibuat setelah Supervisor Departemen mengajukan permintaan kelulusan."}
             </p>
             {canEdit ? (
               <button
@@ -233,7 +234,7 @@ export function AiSummaryPanel({
             ) : null}
             {canEdit && !canGenerate ? (
               <p className="mt-2 text-[11px] font-medium text-amber-700">
-                Tersedia setelah HRD mengonfirmasi paket.
+                Tersedia setelah Supervisor Departemen mengajukan permintaan kelulusan.
               </p>
             ) : null}
           </div>
@@ -243,7 +244,7 @@ export function AiSummaryPanel({
               <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-800">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} />
                 <p>
-                  Data checklist atau konfirmasi berubah setelah ringkasan ini dibuat.{" "}
+                  Data checklist, permintaan kelulusan, atau keputusan berubah setelah ringkasan ini dibuat.{" "}
                   {canEdit ? "Gunakan Regenerate agar analisis mengikuti data terbaru." : "Minta HRD/GM membuat ulang ringkasan."}
                 </p>
               </div>
@@ -261,13 +262,18 @@ export function AiSummaryPanel({
                 <ProgressBar value={summary.mastery_percent} tone="ihg" size="lg" />
               </div>
               <p className="mt-1.5 text-[10px] text-muted">
-                Dihitung dari item yang dicentang dan disetujui HRD.
+                Dihitung dari item yang dicentang dan disetujui Supervisor Departemen.
               </p>
             </div>
 
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Ringkasan Naratif</p>
               <p className="mt-1.5 text-sm leading-relaxed text-ink">{summary.summary_text}</p>
+              <p className="mt-2 text-[10px] leading-relaxed text-muted">
+                Penilaian konteks permintaan kelulusan Supervisor Departemen merupakan bahan pertimbangan HRD dan GM.
+                Angka penguasaan tetap dihitung dari item yang disetujui dan ringkasan tidak memberikan rekomendasi
+                keputusan kontrak.
+              </p>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -278,7 +284,7 @@ export function AiSummaryPanel({
                 </p>
                 {summary.mastered.length === 0 ? (
                   <p className="mt-2 text-xs leading-relaxed text-muted">
-                    Belum ada item yang dicentang dan disetujui HRD.
+                    Belum ada item yang dicentang dan disetujui Supervisor Departemen.
                   </p>
                 ) : (
                   <ul className="mt-2 space-y-1.5">

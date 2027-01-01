@@ -10,8 +10,8 @@ import {
 const STAGE_LABELS: Record<LearningStage, string> = {
   selesai: "Selesai — Keputusan Final",
   menunggu_gm: "Menunggu Keputusan GM",
-  menunggu_hrd: "Menunggu Verifikasi HRD",
-  belum_konfirmasi: "Belum Dikonfirmasi",
+  menunggu_hrd: "Menunggu Persetujuan HRD",
+  belum_konfirmasi: "Belum Ada Permintaan Kelulusan",
   belum_mulai: "Belum Ada Progres",
   nonaktif: "Akun Nonaktif",
 };

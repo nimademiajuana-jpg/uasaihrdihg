@@ -110,7 +110,7 @@ export async function TraineeDashboard({ user }: { user: OpsSessionUser }) {
           />
         </div>
         <p className="mt-2 text-[11px] text-[#8a8d95]">
-          {counts.filled} dari {counts.total} modul terisi · {counts.approved} disetujui HRD
+          {counts.filled} dari {counts.total} modul terisi · {counts.approved} disetujui Supervisor
         </p>
       </div>
 
@@ -120,9 +120,9 @@ export async function TraineeDashboard({ user }: { user: OpsSessionUser }) {
           <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-[13px] leading-relaxed text-amber-800">
             <AlertTriangle className="mt-0.5 h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />
             <p>
-              Ada <span className="font-bold">{unconfirmedCount} perubahan</span> sejak paket terakhir dikonfirmasi
-              HRD. Perubahan tersebut perlu ditinjau ulang sebelum dikirim kembali untuk verifikasi HRD dan keputusan
-              GM.
+              Ada <span className="font-bold">{unconfirmedCount} perubahan</span> sejak permintaan kelulusan terakhir
+              diajukan. Perubahan tersebut perlu ditinjau ulang sebelum Supervisor Departemen mengajukan pembaruan
+              permintaan kelulusan ke HRD dan keputusan GM.
             </p>
           </div>
         ) : null}
@@ -133,8 +133,8 @@ export async function TraineeDashboard({ user }: { user: OpsSessionUser }) {
               <RefreshCw className="mt-0.5 h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />
               <p>
                 Ada <span className="font-bold">{revisionCount} modul</span> yang perlu ditindaklanjuti (
-                {counts.revision} revisi · {counts.incomplete} belum lengkap). Periksa catatan HRD di halaman
-                checklist.
+                {counts.revision} revisi · {counts.incomplete} belum lengkap). Periksa catatan Supervisor Departemen
+                di halaman checklist.
               </p>
             </div>
             <Link
@@ -192,8 +192,9 @@ export async function TraineeDashboard({ user }: { user: OpsSessionUser }) {
 
       {latestConfirmation ? (
         <p className="mt-5 text-[11px] leading-relaxed text-[#8a8d95]">
-          <span className="font-semibold text-[#5b6264]">Konfirmasi terakhir:</span>{" "}
-          {formatDateTime(latestConfirmation.confirmed_at)} oleh {latestConfirmation.confirmer_name ?? "HRD"} ·{" "}
+          <span className="font-semibold text-[#5b6264]">Permintaan kelulusan terakhir:</span>{" "}
+          {formatDateTime(latestConfirmation.confirmed_at)} oleh{" "}
+          {latestConfirmation.confirmer_name ?? "Supervisor Departemen"} ·{" "}
           {latestConfirmation.approved_count}/{latestConfirmation.total_items} modul disetujui ·{" "}
           {latestConfirmation.is_partial === 1 ? "paket parsial" : "paket lengkap"}
           {latestConfirmation.note ? ` · “${latestConfirmation.note}”` : ""}

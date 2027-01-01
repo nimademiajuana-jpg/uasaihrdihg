@@ -2,8 +2,14 @@ import bcrypt from "bcryptjs";
 import { NextResponse, type NextRequest } from "next/server";
 import { logAudit } from "@/lib/audit";
 import { jsonError, requireApiOps } from "@/lib/auth";
-import { CREATABLE_ROLES, DEPARTMENTS, HRD_ROLES, isParticipantRole } from "@/lib/types";
-import type { Department } from "@/lib/types";
+import {
+  CREATABLE_ROLES,
+  DEPARTMENTS,
+  HRD_ROLES,
+  isParticipantRole,
+  isSupervisorRole,
+  type Department,
+} from "@/lib/types";
 import { get, nowIso, run } from "@/lib/db";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -35,7 +41,7 @@ export async function POST(request: NextRequest) {
   const pin = typeof body?.pin === "string" ? body.pin.trim() : "";
 
   if (!CREATABLE_ROLES.includes(role as (typeof CREATABLE_ROLES)[number])) {
-    return jsonError("HRD hanya dapat membuat akun dengan role Trainee, Probation, atau HRD Staff.", 400);
+    return jsonError("HRD hanya dapat membuat akun dengan role Trainee, Probation, Supervisor Departemen, atau HRD Staff.", 400);
   }
   if (fullName.length < 2 || fullName.length > 100) {
     return jsonError("Nama lengkap harus 2-100 karakter.", 400);
@@ -47,9 +53,14 @@ export async function POST(request: NextRequest) {
   if (!/^\d{6}$/.test(pin)) return jsonError("PIN awal harus 6 digit angka.", 400);
 
   let department: string | null = null;
-  if (isParticipantRole(role)) {
+  if (isParticipantRole(role) || isSupervisorRole(role)) {
     if (!DEPARTMENTS.includes(rawDepartment as Department)) {
-      return jsonError("Departemen wajib dipilih untuk Trainee atau Probation.", 400);
+      return jsonError(
+        isSupervisorRole(role)
+          ? "Departemen wajib dipilih untuk Supervisor Departemen."
+          : "Departemen wajib dipilih untuk Trainee atau Probation.",
+        400,
+      );
     }
     department = rawDepartment;
   } else if (role === "hrd_staff") {

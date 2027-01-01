@@ -10,7 +10,7 @@ import {
 } from "@/lib/queries";
 import { HRD_ROLES, type CertificateRecord } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Verifikasi" };
+export const metadata: Metadata = { title: "Verifikasi & Persetujuan" };
 
 export default async function HrdVerificationPage() {
   const user = await requireOpsPage(HRD_ROLES);
