@@ -73,31 +73,8 @@ export async function HrdDashboard({
   );
   const traineeById = new Map(stats.trainees.map((trainee) => [trainee.id, trainee]));
 
-  const hourValue = Number(
-    new Intl.DateTimeFormat("id-ID", {
-      timeZone: "Asia/Makassar",
-      hour: "numeric",
-      hour12: false,
-    }).format(new Date()),
-  );
-  const hour = hourValue % 24;
-  const greeting =
-    hour < 11 ? "Selamat pagi" : hour < 15 ? "Selamat siang" : hour < 18 ? "Selamat sore" : "Selamat malam";
-  const firstName = user.fullName.trim().split(/\s+/)[0] ?? user.fullName;
-
   return (
     <div>
-      <header className="mb-7">
-        <div className="min-w-0">
-          <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.01em] text-slateink sm:text-[32px]">
-            {greeting}, {firstName}
-          </h1>
-          <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-[#7b7f85]">
-            Pantau, tinjau, dan selesaikan Learning Journey trainee di {user.property.hotel_name}.
-          </p>
-        </div>
-      </header>
-
       <HrdWorkspace accounts={managedUsers} initialFocusAccountId={selectedTraineeId}>
         <section className={cn(CARD_CLASS, "mt-5 p-5")}>
           <div className="flex items-center justify-between gap-2">

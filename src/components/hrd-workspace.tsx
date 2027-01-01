@@ -54,10 +54,6 @@ export function HrdWorkspace({
             >
               Kelola Akun
             </h2>
-            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#7b7f85]">
-              Tambah akun di bagian atas, lalu klik Daftar Trainee atau Pengaturan Akun HRD untuk melihat detail serta
-              aksi Reset PIN, Nonaktifkan/Aktifkan, atau Hapus.
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-forest-soft px-2.5 py-1 text-[11px] font-semibold text-forest">
