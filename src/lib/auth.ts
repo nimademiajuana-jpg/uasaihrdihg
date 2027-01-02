@@ -29,6 +29,7 @@ export async function setOpsSessionCookie(user: UserRow): Promise<void> {
       role: user.role,
       pid: user.property_id,
       name: user.full_name,
+      department: user.department,
       mcp: user.must_change_pin === 1,
     },
     SESSION_TTL_SECONDS,

@@ -6,6 +6,7 @@ import { PrintButton } from "@/components/print-button";
 import { getOpsSession } from "@/lib/auth";
 import { DEPARTMENT_LABELS } from "@/lib/constants";
 import { formatDate, initials } from "@/lib/format";
+import { participantChecklistPath } from "@/lib/navigation";
 import { getCertificateById } from "@/lib/queries";
 import { isParticipantRole } from "@/lib/types";
 
@@ -35,8 +36,10 @@ export default async function CertificatePage({
 
   const accent = ACCENT_RE.test(cert.accent_color ?? "") ? cert.accent_color! : "#1B365D";
   const accentSoft = `${accent}59`;
-  const backHref = isParticipant ? "/dashboard" : "/hr/certificates";
-  const backLabel = isParticipant ? "Kembali ke Dashboard" : "Kembali ke E-Sertifikat";
+  const backHref = isParticipant
+    ? (participantChecklistPath(user.department) ?? "/dashboard")
+    : "/hr/certificates";
+  const backLabel = isParticipant ? "Kembali ke Checklist" : "Kembali ke E-Sertifikat";
   const department = cert.trainee_department
     ? DEPARTMENT_LABELS[cert.trainee_department] ?? cert.trainee_department
     : "—";

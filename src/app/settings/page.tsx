@@ -6,12 +6,21 @@ import { ChangePinForm } from "@/components/change-pin-form";
 import { InitialsAvatar } from "@/components/ui";
 import { getOpsSession } from "@/lib/auth";
 import { DEPARTMENT_LABELS, ROLE_LABELS } from "@/lib/constants";
+import { homePathForRole } from "@/lib/navigation";
+import { isParticipantRole, isSupervisorRole } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Pengaturan PIN" };
 
 export default async function SettingsPage() {
   const user = await getOpsSession();
   if (!user) redirect("/login");
+
+  const backHref = homePathForRole(user.role, user.department);
+  const backLabel = isParticipantRole(user.role)
+    ? "Checklist"
+    : isSupervisorRole(user.role)
+      ? "Ruang Tinjauan"
+      : "Dashboard";
 
   return (
     <div className="min-h-screen bg-surface">
@@ -26,9 +35,9 @@ export default async function SettingsPage() {
           </div>
           <div className="flex items-center gap-2">
             {!user.mustChangePin ? (
-              <Link href="/dashboard" className="btn-ghost btn-sm">
+              <Link href={backHref} className="btn-ghost btn-sm">
                 <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.8} />
-                Dashboard
+                {backLabel}
               </Link>
             ) : null}
             <a href="/api/auth/logout" className="btn-secondary btn-sm">

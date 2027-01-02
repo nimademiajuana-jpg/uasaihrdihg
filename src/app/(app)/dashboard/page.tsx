@@ -26,6 +26,7 @@ import {
 } from "@/components/ui";
 import { requireOpsPage } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
+import { participantChecklistPath } from "@/lib/navigation";
 import { getPropertyStats } from "@/lib/queries";
 import {
   isHrdRole,
@@ -43,7 +44,11 @@ export default async function DashboardPage({
   searchParams: Promise<{ tinjau?: string }>;
 }) {
   const user = await requireOpsPage();
-  if (isParticipantRole(user.role)) return <TraineeDashboard user={user} />;
+  if (isParticipantRole(user.role)) {
+    const checklistPath = participantChecklistPath(user.department);
+    if (checklistPath) redirect(checklistPath);
+    return <TraineeDashboard user={user} />;
+  }
   if (isSupervisorRole(user.role)) redirect("/reviews");
   if (isHrdRole(user.role)) {
     const { tinjau } = await searchParams;

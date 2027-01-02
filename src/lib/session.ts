@@ -8,6 +8,7 @@ export interface SessionClaims {
   role: string;
   pid: number | null;
   name: string;
+  department?: string | null;
   mcp?: boolean;
 }
 
@@ -51,6 +52,7 @@ export async function verifySessionToken(
       role: payload.role,
       pid: typeof payload.pid === "number" ? payload.pid : null,
       name: typeof payload.name === "string" ? payload.name : "",
+      department: typeof payload.department === "string" ? payload.department : null,
       mcp: payload.mcp === true,
     };
   } catch {

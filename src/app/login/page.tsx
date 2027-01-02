@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { AuthShell } from "@/components/auth-shell";
 import { LoginForm, type DemoAccount } from "@/components/login-form";
-import { DEMO_PIN } from "@/lib/constants";
+import { DEMO_PIN, DEPARTMENT_LABELS } from "@/lib/constants";
+import { DEMO_SUPERVISORS } from "@/lib/demo-catalog";
 
 export const metadata: Metadata = { title: "Masuk Portal Operasional" };
 
@@ -10,7 +11,7 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
     label: "Alya Putri · Trainee FO (selesai + sertifikat)",
     username: "trainee.a.dps",
     secret: DEMO_PIN,
-    hint: "Holiday Inn Resort Bali Nusa Dua · paket lengkap, final, e-sertifikat terbit",
+    hint: "Holiday Inn Resort Bali Nusa Dua · 50 item lengkap, final, e-sertifikat terbit",
   },
   {
     label: "Bima Pratama · Trainee FO (perlu ditinjau)",
@@ -22,7 +23,7 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
     label: "Citra Lestari · Trainee F&B Service (parsial)",
     username: "trainee.c.dps",
     secret: DEMO_PIN,
-    hint: "Nusa Dua · paket parsial terkonfirmasi, penguasaan 70%",
+    hint: "Nusa Dua · 50 item, paket parsial terkonfirmasi, penguasaan 70%",
   },
   {
     label: "Dwi Anggraini · Trainee HK (revisi berulang)",
@@ -34,7 +35,7 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
     label: "Komang Aditya · Trainee FO (parsial)",
     username: "trainee.k.dps",
     secret: DEMO_PIN,
-    hint: "Nusa Dua · paket parsial, penguasaan 87%, menunggu keputusan GM",
+    hint: "Nusa Dua · 50 item, paket parsial, penguasaan 86%, menunggu keputusan GM",
   },
   {
     label: "Putu Indah · Trainee F&B Service (berjalan)",
@@ -42,6 +43,15 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
     secret: DEMO_PIN,
     hint: "Nusa Dua · proses berjalan, 4 onboarding approved",
   },
+  ...DEMO_SUPERVISORS.map((supervisor) => {
+    const departmentLabel = DEPARTMENT_LABELS[supervisor.department] ?? supervisor.department;
+    return {
+      label: `${supervisor.fullName} · Supervisor ${departmentLabel}`,
+      username: supervisor.username,
+      secret: DEMO_PIN,
+      hint: `Nusa Dua · tinjau checklist & ajukan permintaan kelulusan departemen ${departmentLabel}`,
+    };
+  }),
   {
     label: "Made Ayu Wulandari · HRD Manager (paten)",
     username: "hrd.dps",

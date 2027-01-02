@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { logAudit } from "./audit";
 import { DEMO_PIN, DEPARTMENT_SLUGS } from "./constants";
+import { DEMO_SUPERVISORS, DEPARTMENT_MODULES, ONBOARDING_MODULES } from "./demo-catalog";
 import { get, resetDatabase, run, transaction } from "./db";
 import { isParticipantRole, type EvidenceRef } from "./types";
 
@@ -21,123 +22,39 @@ function addMs(iso: string, ms: number): string {
   return new Date(new Date(iso).getTime() + ms).toISOString();
 }
 
-const ONBOARDING_MODULES = [
-  {
-    title: "Orientasi Budaya & Values IHG",
-    description:
-      "Memahami purpose, values, dan perilaku utama yang menjadi dasar layanan di seluruh properti IHG.",
-  },
-  {
-    title: "Kebijakan HR, Kode Etik & Tata Tertib",
-    description:
-      "Mempelajari kebijakan kepegawaian, kode etik, anti-pelecehan, serta tata tertib properti.",
-  },
-  {
-    title: "Keselamatan, Kesehatan Kerja & Keamanan",
-    description:
-      "Prosedur K3, tanggap darurat, evakuasi, dan pelaporan insiden di area operasional.",
-  },
-  {
-    title: "Standar Layanan Tamu & Kebersihan",
-    description:
-      "Standar interaksi tamu, grooming, kebersihan area kerja, dan budaya keramahan IHG.",
-  },
-  {
-    title: "Penggunaan Sistem Internal & Perlindungan Data Tamu",
-    description:
-      "Etika penggunaan sistem properti, kerahasiaan data tamu, dan prinsip UU PDP.",
-  },
-  {
-    title: "Tur Properti & Pengenalan Fasilitas",
-    description:
-      "Mengenal area publik, fasilitas tamu, dan alur koordinasi antar-departemen di properti.",
-  },
-];
-
-type DepartmentModuleSeed = { title: string; description: string; division: string };
-
-const DEPARTMENT_MODULES: Record<string, DepartmentModuleSeed[]> = {
-  FO: [
-    // GSE — Guest Service Executive
-    { division: "GSE", title: "Standar Check-in & Check-out", description: "Langkah layanan arrival, verifikasi identitas, dan departure tamu." },
-    { division: "GSE", title: "Standar Check-out & Late Check-out", description: "Prosedur keberangkatan tamu, pemeriksaan tagihan, dan penanganan late check-out." },
-    { division: "GSE", title: "Prosedur Check-in Grup & Korporat", description: "Alur check-in rombongan, kode reservasi korporat, dan koordinasi kesiapan kamar." },
-    { division: "GSE", title: "Opera PMS: Alur Dasar", description: "Pemahaman alur kerja dasar sistem properti tanpa integrasi langsung ke database produksi." },
-    // TO — Telephone Operator
-    { division: "TO", title: "Operator Telepon & Etika Komunikasi", description: "Standar menjawab panggilan, intonasi, dan pencatatan pesan tamu." },
-    { division: "TO", title: "Penanganan Permintaan Tamu via Telepon", description: "Menyampaikan permintaan tamu ke departemen terkait dan memastikan tindak lanjut." },
-    { division: "TO", title: "Sistem PABX & Pengalihan Panggilan", description: "Penggunaan telepon internal, transfer panggilan, dan penanganan saluran darurat." },
-    // Bellmaid/Bellman
-    { division: "Bellmaid/Bellman", title: "Layanan Bagasi & Penyimpanan Barang Tamu", description: "Pengelolaan bagasi, label barang, dan prosedur penitipan barang tamu." },
-    { division: "Bellmaid/Bellman", title: "Pengantaran Tamu & Fasilitas Kamar", description: "Mengantar tamu ke kamar serta menjelaskan fasilitas utama properti." },
-    { division: "Bellmaid/Bellman", title: "Standar Grooming & Etika Bellman", description: "Penampilan, sikap, dan komunikasi profesional saat melayani tamu." },
-    // GSO — Guest Service Officer
-    { division: "GSO", title: "Penanganan Keluhan Tamu", description: "Teknik mendengar aktif, empati, eskalasi, dan pencatatan keluhan tamu." },
-    { division: "GSO", title: "Koordinasi VIP & Tamu Khusus", description: "Persiapan penyambutan tamu VIP, preferensi tamu, dan koordinasi lintas divisi." },
-    { division: "GSO", title: "Komunikasi Antar-departemen & Log Harian", description: "Serah terima shift, pencatatan kejadian, dan koordinasi operasional harian." },
-    // LA — Lobby Attendant
-    { division: "LA", title: "Standar Layanan Lobby & Concierge", description: "Peran lobby attendant, penyambutan tamu, dan layanan informasi di area lobby." },
-    { division: "LA", title: "Informasi Fasilitas Hotel & Area Sekitar", description: "Pengetahuan fasilitas properti, layanan tamu, dan rekomendasi area sekitar." },
-    // Reservasi
-    { division: "Reservasi", title: "Manajemen Reservasi & Kamar", description: "Membaca status kamar, mengelola perubahan reservasi, dan koordinasi dengan Housekeeping." },
-    { division: "Reservasi", title: "Prosedur Pembatalan & Perubahan Reservasi", description: "Kebijakan pembatalan, perubahan tanggal, dan komunikasi dengan tamu serta agen." },
-  ],
-  IT: [
-    { division: "IT Support", title: "Troubleshooting Perangkat Front Office", description: "Diagnosis gangguan printer, POS, dan workstation area front office." },
-    { division: "IT Support", title: "Helpdesk & Pengelolaan Tiket Insiden", description: "Pencatatan tiket, prioritas penanganan, dan komunikasi status perbaikan ke pengguna." },
-    { division: "Network & Infrastructure", title: "Jaringan & Perangkat Properti", description: "Topologi jaringan dasar, Wi-Fi tamu, dan penanganan gangguan perangkat." },
-    { division: "Application & System", title: "Manajemen Akun & Hak Akses", description: "Prinsip least privilege, pembuatan akun, dan pencabutan akses secara terkendali." },
-    { division: "Cyber Security", title: "Keamanan Siber & UU PDP", description: "Perlindungan data tamu, phishing, kata sandi kuat, dan pelaporan insiden keamanan." },
-  ],
-  HK: [
-    { division: "Room Attendant", title: "Standar Kebersihan Kamar", description: "Urutan pembersihan kamar, standar inspeksi, dan kriteria kamar siap jual." },
-    { division: "Linen", title: "Tata Cara Linen & Amenities", description: "Pengelolaan linen bersih/kotor, stok amenities, dan pencatatan kehilangan." },
-    { division: "Public Area", title: "Pelaporan Kerusakan & Maintenance", description: "Identifikasi kerusakan dan alur pelaporan cepat ke tim Engineering." },
-    { division: "Public Area", title: "Keselamatan Bahan Kimia", description: "Penanganan, pencampuran, penyimpanan, dan APD untuk bahan pembersih." },
-    { division: "Laundry", title: "Prosedur Laundry & Dry Cleaning", description: "Sortir pakaian tamu, pemilihan program mesin, dan kontrol kualitas hasil cuci." },
-  ],
-  Marketing: [
-    { division: "Content & Design", title: "Brand Guidelines & Tone of Voice", description: "Penerapan identitas merek IHG dan gaya komunikasi di kanal properti." },
-    { division: "Content & Design", title: "Fotografi & Konten Promosi", description: "Standar visual, persetujuan konten, dan dokumentasi event properti." },
-    { division: "Digital Marketing", title: "Pengelolaan Media Sosial Properti", description: "Kalender konten, moderasi komentar, dan standar respons tamu daring." },
-    { division: "Digital Marketing", title: "Evaluasi Kampanye & Laporan", description: "Membaca metrik dasar kampanye dan menyusun laporan kinerja sederhana." },
-    { division: "Public Relations", title: "Media Relations & Komunitas", description: "Membangun hubungan dengan media lokal, komunitas, dan mitra properti." },
-  ],
-  "F&B Product": [
-    { division: "Hot Kitchen", title: "Standar Resep & Presentasi Hidangan", description: "Konsistensi resep, plating, dan kontrol kualitas sebelum hidangan disajikan." },
-    { division: "Commissary", title: "Kontrol Porsi & Food Cost", description: "Standar porsi, pencatatan waste, dan kesadaran biaya bahan baku." },
-    { division: "Steward", title: "Higiene & HACCP Dasar", description: "Suhu penyimpanan, cross-contamination, dan kebersihan area dapur." },
-    { division: "Commissary", title: "Pengelolaan Stok Dapur", description: "Stock opname, FIFO/FEFO, dan koordinasi kebutuhan bahan dengan purchasing." },
-    { division: "Pastry & Bakery", title: "Dasar Pastry & Bakery", description: "Pengukuran bahan, teknik dasar adonan, dan standar penyajian pastry." },
-  ],
-  "F&B Service": [
-    { division: "Restaurant", title: "Standar Penyambutan & Table Setting", description: "Grooming, greeting, seating, dan penataan meja sesuai standar layanan." },
-    { division: "Restaurant", title: "Pengetahuan Menu & Upselling", description: "Menjelaskan menu, rekomendasi pairing, dan teknik upsell yang natural." },
-    { division: "Restaurant", title: "Penanganan Keluhan di Restoran", description: "Respon cepat terhadap keluhan tamu dan eskalasi ke supervisor." },
-    { division: "Cashier", title: "Alur Billing & Kasir", description: "Penutupan bill, metode pembayaran, dan rekonsiliasi kasir akhir shift." },
-  ],
-  HRD: [
-    { division: "Recruitment", title: "Rekrutmen & Onboarding Staf", description: "Alur seleksi, penawaran kerja, dan orientasi karyawan baru." },
-    { division: "Payroll & Administration", title: "Administrasi Kehadiran & Payroll", description: "Pencatatan absensi, lembur, dan kesiapan data penggajian." },
-    { division: "Employee Relations", title: "Hubungan Industrial & Disiplin", description: "Penanganan pelanggaran, dokumentasi, dan komunikasi kebijakan perusahaan." },
-    { division: "Training & Development", title: "Pengembangan Pelatihan & Evaluasi", description: "Identifikasi kebutuhan pelatihan dan evaluasi dampak program learning." },
-    { division: "General Affairs", title: "Administrasi Umum & Fasilitas Kantor", description: "Pengelolaan inventaris kantor, kebutuhan operasional, dan koordinasi vendor." },
-  ],
-  Finance: [
-    { division: "Cashier", title: "Prosedur Kas & Bank", description: "Pengelolaan petty cash, rekonsiliasi bank, dan pemisahan tugas." },
-    { division: "Accounting", title: "Rekonsiliasi & Pelaporan Harian", description: "Pencocokan transaksi harian dan penyusunan laporan keuangan dasar." },
-    { division: "Purchasing", title: "Pengadaan & Verifikasi Invoice", description: "Pemeriksaan dokumen pengadaan, persetujuan, dan pembayaran vendor." },
-    { division: "Internal Audit", title: "Kontrol Internal & Audit", description: "Prinsip kontrol internal, jejak audit, dan kesiapan dokumen pemeriksaan." },
-    { division: "Cost Control", title: "Analisis Biaya & Anggaran", description: "Pemantauan biaya operasional, varians anggaran, dan laporan efisiensi." },
-  ],
-};
-
 function findModuleId(department: string, ids: number[], title: string): number {
   const index = DEPARTMENT_MODULES[department]?.findIndex((mod) => mod.title === title) ?? -1;
   if (index < 0 || ids[index] === undefined) {
     throw new Error(`[seed] Modul tidak ditemukan: ${department} / ${title}`);
   }
   return ids[index];
+}
+
+function strengthLines(
+  onboardingCount: number,
+  department: string,
+  approvedDepartmentIndexes: number[],
+): string[] {
+  const lines: string[] = [];
+  if (onboardingCount > 0) {
+    lines.push(
+      `Onboarding Umum: ${ONBOARDING_MODULES.slice(0, onboardingCount)
+        .map((mod) => mod.title)
+        .join("; ")}`,
+    );
+  }
+  const groups = new Map<string, string[]>();
+  for (const index of approvedDepartmentIndexes) {
+    const mod = DEPARTMENT_MODULES[department]?.[index];
+    if (!mod) continue;
+    const titles = groups.get(mod.division) ?? [];
+    titles.push(mod.title);
+    groups.set(mod.division, titles);
+  }
+  for (const [division, titles] of groups) {
+    lines.push(`${division}: ${titles.join("; ")}`);
+  }
+  return lines;
 }
 
 async function insertProperty(brand: string, hotelName: string, code: string, createdAt: string): Promise<number> {
@@ -483,6 +400,18 @@ async function seed(): Promise<void> {
   // 2. Akun operasional: Trainee, HRD Manager, General Manager
   const hrdNusaDua = await insertUser({ propertyId: propNusaDua, role: "hrd", email: "hrd.dps@ihg.example", username: "hrd.dps", fullName: "Made Ayu Wulandari", department: "HRD", isAnchorHrd: true, hash: pinHash, createdAt: at(70, 0) });
   const gmNusaDua = await insertUser({ propertyId: propNusaDua, role: "gm", email: "gm.dps@ihg.example", username: "gm.dps", fullName: "I Ketut Mahendra", hash: pinHash, createdAt: at(68, 0) });
+  for (const supervisor of DEMO_SUPERVISORS) {
+    await insertUser({
+      propertyId: propNusaDua,
+      role: "supervisor",
+      email: supervisor.email,
+      username: supervisor.username,
+      fullName: supervisor.fullName,
+      department: supervisor.department,
+      hash: pinHash,
+      createdAt: at(60, 0),
+    });
+  }
   const alya = await insertUser({ propertyId: propNusaDua, role: "trainee", email: "alya.putri@ihg.example", username: "trainee.a.dps", fullName: "Alya Putri", department: "FO", cohort: "2026-Q4", gender: "Female", address: "Jl. Pratama No. 12, Tanjung Benoa, Badung, Bali", birthDate: "2004-03-14", hash: pinHash, createdAt: at(30, 0) });
   const bima = await insertUser({ propertyId: propNusaDua, role: "trainee", email: "bima.pratama@ihg.example", username: "trainee.b.dps", fullName: "Bima Pratama", department: "FO", cohort: "2026-Q4", gender: "Male", address: "Jl. Bypass Ngurah Rai No. 8, Jimbaran, Badung, Bali", birthDate: "2003-08-22", hash: pinHash, createdAt: at(27, 0) });
   const citra = await insertUser({ propertyId: propNusaDua, role: "trainee", email: "citra.lestari@ihg.example", username: "trainee.c.dps", fullName: "Citra Lestari", department: "F&B Service", cohort: "2026-Q4", gender: "Female", address: "Jl. Teuku Umar No. 21, Denpasar, Bali", birthDate: "2004-01-09", hash: pinHash, createdAt: at(28, 0) });
@@ -582,18 +511,14 @@ async function seed(): Promise<void> {
       confirmAt,
     );
     const aiAt = at(10, 20);
-    const strengths = [
-      "Onboarding Umum: Orientasi Budaya & Values IHG; Kebijakan HR, Kode Etik & Tata Tertib; Keselamatan, Kesehatan Kerja & Keamanan; Standar Layanan Tamu & Kebersihan; Penggunaan Sistem Internal & Perlindungan Data Tamu; Tur Properti & Pengenalan Fasilitas",
-      "GSE: Standar Check-in & Check-out; Standar Check-out & Late Check-out; Prosedur Check-in Grup & Korporat; Opera PMS: Alur Dasar",
-      "TO: Operator Telepon & Etika Komunikasi; Penanganan Permintaan Tamu via Telepon; Sistem PABX & Pengalihan Panggilan",
-      "Bellmaid/Bellman: Layanan Bagasi & Penyimpanan Barang Tamu; Pengantaran Tamu & Fasilitas Kamar; Standar Grooming & Etika Bellman",
-      "GSO: Penanganan Keluhan Tamu; Koordinasi VIP & Tamu Khusus; Komunikasi Antar-departemen & Log Harian",
-      "LA: Standar Layanan Lobby & Concierge; Informasi Fasilitas Hotel & Area Sekitar",
-      "Reservasi: Manajemen Reservasi & Kamar; Prosedur Pembatalan & Perubahan Reservasi",
-    ];
+    const strengths = strengthLines(
+      ONBOARDING_MODULES.length,
+      "FO",
+      DEPARTMENT_MODULES.FO.map((_, index) => index),
+    );
     const gaps: string[] = [];
     const summaryText =
-      `Berdasarkan ${totalItems} item checklist, ${totalItems} item (100%) telah dicentang dan disetujui HRD. Penguasaan mencakup Onboarding Umum, GSE, TO, Bellmaid/Bellman, GSO, LA, dan Reservasi. Catatan training pada item yang dikuasai antara lain “Memahami alur dan contoh penerapan di area kerja.”; “Materi dipelajari dan diskusi dengan supervisor selesai.”. Tidak ada item yang belum dikuasai.`;
+      `Berdasarkan ${totalItems} item checklist, ${totalItems} item (100%) telah dicentang dan disetujui Supervisor. Penguasaan mencakup Onboarding Umum, GSE, TO, Bellmaid/Bellman, GSO, LA, Reservasi, dan Night Audit. Catatan training pada item yang dikuasai antara lain “Memahami alur dan contoh penerapan di area kerja.”; “Materi dipelajari dan diskusi dengan supervisor selesai.”. Tidak ada item yang belum dikuasai.`;
     const foSeed = DEPARTMENT_MODULES.FO;
     const lastFoModule = foSeed[foSeed.length - 1];
     const prevFoModule = foSeed[foSeed.length - 2];
@@ -689,6 +614,14 @@ async function seed(): Promise<void> {
   {
     const ob = modNusaDua.onboarding;
     const fbs = modNusaDua.byDept["F&B Service"];
+    const fbsCatalog = DEPARTMENT_MODULES["F&B Service"];
+    const totalItems = ob.length + fbs.length;
+    const extraApprovedIndexes = Array.from({ length: 28 }, (_, k) => 4 + k);
+    const approvedFbsIndexes = [0, 1, ...extraApprovedIndexes];
+    const approvedCount = 5 + approvedFbsIndexes.length;
+    const filledCount = approvedCount + 1;
+    const draftGapCount = fbs.length - (4 + extraApprovedIndexes.length);
+    const unmasteredCount = totalItems - approvedCount;
     let idx = 0;
     const t = (i: number) => addMs(at(4, 0), i * 5 * MINUTE);
     // onboarding 0-4 approved
@@ -702,32 +635,44 @@ async function seed(): Promise<void> {
     await upsertSubmission({ userId: citra, moduleId: ob[5], checked: false, notes: "Belum sempat mengikuti tur properti lengkap karena jadwal shift.", status: "incomplete", note: "Belum menyelesaikan modul Tur Properti & Pengenalan Fasilitas.", approvedBy: hrdNusaDua, approvedAt: inc1At, autosavedAt: addMs(inc1At, -2 * HOUR) });
     await logReview({ propertyId: propNusaDua, traineeId: citra, dmId: hrdNusaDua, moduleId: ob[5], status: "incomplete", note: "Belum menyelesaikan modul Tur Properti & Pengenalan Fasilitas.", createdAt: inc1At });
     // fbs 0-1 approved
+    let approvedMenuLogId = 0;
+    let approvedMenuAt = inc1At;
     for (let i = 0; i < 2; i += 1) {
       const reviewedAt = t(idx++);
       await upsertSubmission({ userId: citra, moduleId: fbs[i], checked: true, notes: notePool[(i + 1) % notePool.length], status: "approved", note: "Praktik layanan sudah konsisten.", approvedBy: hrdNusaDua, approvedAt: reviewedAt, autosavedAt: addMs(reviewedAt, -2 * HOUR) });
-      await logReview({ propertyId: propNusaDua, traineeId: citra, dmId: hrdNusaDua, moduleId: fbs[i], status: "approved", note: "Praktik layanan sudah konsisten.", createdAt: reviewedAt });
+      const logId = await logReview({ propertyId: propNusaDua, traineeId: citra, dmId: hrdNusaDua, moduleId: fbs[i], status: "approved", note: "Praktik layanan sudah konsisten.", createdAt: reviewedAt });
+      if (i === 1) {
+        approvedMenuLogId = logId;
+        approvedMenuAt = reviewedAt;
+      }
     }
     // fbs 2 revision
     const revAt = t(idx++);
     await upsertSubmission({ userId: citra, moduleId: fbs[2], checked: true, notes: "Sudah mendampingi supervisor menangani satu keluhan rasa hidangan.", status: "revision", note: "Perlu memperdalam pengetahuan menu dan prosedur kompensasi sebelum disetujui.", approvedBy: hrdNusaDua, approvedAt: revAt, autosavedAt: addMs(revAt, -2 * HOUR) });
-    await logReview({ propertyId: propNusaDua, traineeId: citra, dmId: hrdNusaDua, moduleId: fbs[2], status: "revision", note: "Perlu memperdalam pengetahuan menu dan prosedur kompensasi sebelum disetujui.", createdAt: revAt });
+    const revLogId = await logReview({ propertyId: propNusaDua, traineeId: citra, dmId: hrdNusaDua, moduleId: fbs[2], status: "revision", note: "Perlu memperdalam pengetahuan menu dan prosedur kompensasi sebelum disetujui.", createdAt: revAt });
     // fbs 3 incomplete (unchecked)
     const inc2At = t(idx++);
     await upsertSubmission({ userId: citra, moduleId: fbs[3], checked: false, notes: "Belum mendapatkan akses praktik kasir di akhir masa probation.", status: "incomplete", note: "Belum menyelesaikan modul Alur Billing & Kasir.", approvedBy: hrdNusaDua, approvedAt: inc2At, autosavedAt: addMs(inc2At, -2 * HOUR) });
-    await logReview({ propertyId: propNusaDua, traineeId: citra, dmId: hrdNusaDua, moduleId: fbs[3], status: "incomplete", note: "Belum menyelesaikan modul Alur Billing & Kasir.", createdAt: inc2At });
+    const inc2LogId = await logReview({ propertyId: propNusaDua, traineeId: citra, dmId: hrdNusaDua, moduleId: fbs[3], status: "incomplete", note: "Belum menyelesaikan modul Alur Billing & Kasir.", createdAt: inc2At });
+    // fbs 4-31 approved agar paket parsial tetap 70% (35/50)
+    for (const moduleIndex of extraApprovedIndexes) {
+      const reviewedAt = t(idx++);
+      await upsertSubmission({ userId: citra, moduleId: fbs[moduleIndex], checked: true, notes: notePool[moduleIndex % notePool.length], status: "approved", note: "Praktik layanan sudah konsisten.", approvedBy: hrdNusaDua, approvedAt: reviewedAt, autosavedAt: addMs(reviewedAt, -2 * HOUR) });
+      await logReview({ propertyId: propNusaDua, traineeId: citra, dmId: hrdNusaDua, moduleId: fbs[moduleIndex], status: "approved", note: "Praktik layanan sudah konsisten.", createdAt: reviewedAt });
+    }
 
     const confirmAt = at(3, 0);
-    const confirmNote = "Masa probation berakhir; 2 item belum tuntas dan 1 item perlu revisi. Paket dikirim parsial untuk keputusan HRD & GM.";
-    const confirmLog = await confirmPackage({ propertyId: propNusaDua, traineeId: citra, department: "F&B Service", dmId: hrdNusaDua, filled: 7, approved: 7, total: 10, partial: true, note: confirmNote, confirmedAt: confirmAt });
+    const confirmNote = `Masa probation berakhir; ${approvedCount}/${totalItems} item disetujui, 1 revisi, 2 belum lengkap, dan ${draftGapCount} modul belum diisi. Paket dikirim parsial untuk keputusan HRD & GM.`;
+    const confirmLog = await confirmPackage({ propertyId: propNusaDua, traineeId: citra, department: "F&B Service", dmId: hrdNusaDua, filled: filledCount, approved: approvedCount, total: totalItems, partial: true, note: confirmNote, confirmedAt: confirmAt });
     const aiAt = at(2, 12);
-    const strengths = [
-      "Onboarding Umum: Orientasi Budaya & Values IHG; Kebijakan HR, Kode Etik & Tata Tertib; Keselamatan, Kesehatan Kerja & Keamanan; Standar Layanan Tamu & Kebersihan; Penggunaan Sistem Internal & Perlindungan Data Tamu",
-      "Restaurant: Standar Penyambutan & Table Setting; Pengetahuan Menu & Upselling",
-    ];
+    const strengths = strengthLines(5, "F&B Service", approvedFbsIndexes);
     const gaps = [
       "Tur Properti & Pengenalan Fasilitas (Onboarding Umum) — Belum lengkap — Catatan training: Belum sempat mengikuti tur properti lengkap karena jadwal shift. · Catatan HRD: Belum menyelesaikan modul Tur Properti & Pengenalan Fasilitas.",
       "Penanganan Keluhan di Restoran (Restaurant) — Perlu revisi — Catatan training: Sudah mendampingi supervisor menangani satu keluhan rasa hidangan. · Catatan HRD: Perlu memperdalam pengetahuan menu dan prosedur kompensasi sebelum disetujui.",
       "Alur Billing & Kasir (Cashier) — Belum lengkap — Catatan training: Belum mendapatkan akses praktik kasir di akhir masa probation. · Catatan HRD: Belum menyelesaikan modul Alur Billing & Kasir.",
+      ...fbsCatalog.slice(4 + extraApprovedIndexes.length).map(
+        (mod) => `${mod.title} (${mod.division}) — Belum diisi`,
+      ),
     ];
     await insertAiSummary({
       propertyId: propNusaDua,
@@ -736,18 +681,18 @@ async function seed(): Promise<void> {
       strengths,
       gaps,
       summaryText:
-        "Berdasarkan 10 item checklist, 7 item (70%) telah dicentang dan disetujui HRD. Penguasaan mencakup Onboarding Umum dan Restaurant. Catatan training pada item yang dikuasai antara lain “Memahami alur dan contoh penerapan di area kerja.”; “Materi dipelajari dan diskusi dengan supervisor selesai.”. 3 item belum dikuasai (2 belum lengkap, 1 perlu revisi).",
+        `Berdasarkan ${totalItems} item checklist, ${approvedCount} item (70%) telah dicentang dan disetujui Supervisor. Penguasaan mencakup Onboarding Umum dan modul F&B Service yang telah disetujui. Catatan training pada item yang dikuasai antara lain “Memahami alur dan contoh penerapan di area kerja.”; “Materi dipelajari dan diskusi dengan supervisor selesai.”. ${unmasteredCount} item belum dikuasai (2 belum lengkap, 1 perlu revisi, ${draftGapCount} belum diisi).`,
       evidence: [
-        evidenceFromLog(confirmLog, "journey.confirmed", "Konfirmasi paket 7/10 item (parsial)", confirmAt),
-        evidenceFromLog(confirmLog - 1, "submission.reviewed", "Tinjauan \"Alur Billing & Kasir\" (incomplete) — Belum menyelesaikan modul Alur Billing & Kasir.", inc2At),
-        evidenceFromLog(confirmLog - 2, "submission.reviewed", "Tinjauan \"Penanganan Keluhan di Restoran\" (revision) — Perlu memperdalam pengetahuan menu dan prosedur kompensasi sebelum disetujui.", revAt),
-        evidenceFromLog(confirmLog - 3, "submission.reviewed", "Tinjauan \"Pengetahuan Menu & Upselling\" (approved)", addMs(at(4, 0), 6 * 5 * MINUTE)),
+        evidenceFromLog(confirmLog, "journey.confirmed", `Konfirmasi paket ${approvedCount}/${totalItems} item (parsial)`, confirmAt),
+        evidenceFromLog(inc2LogId, "submission.reviewed", "Tinjauan \"Alur Billing & Kasir\" (incomplete) — Belum menyelesaikan modul Alur Billing & Kasir.", inc2At),
+        evidenceFromLog(revLogId, "submission.reviewed", "Tinjauan \"Penanganan Keluhan di Restoran\" (revision) — Perlu memperdalam pengetahuan menu dan prosedur kompensasi sebelum disetujui.", revAt),
+        evidenceFromLog(approvedMenuLogId, "submission.reviewed", "Tinjauan \"Pengetahuan Menu & Upselling\" (approved)", approvedMenuAt),
       ],
       model: "rule-based-v2",
       generatedBy: hrdNusaDua,
       updatedAt: aiAt,
     });
-    await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "ai.generated", targetType: "ai_summary", targetId: citra, metadata: { mastery_percent: 70, mastered_count: 7, unmastered_count: 3, model: "rule-based-v2", evidence_count: 4 }, createdAt: aiAt });
+    await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "ai.generated", targetType: "ai_summary", targetId: citra, metadata: { mastery_percent: 70, mastered_count: approvedCount, unmastered_count: unmasteredCount, model: "rule-based-v2", evidence_count: 4 }, createdAt: aiAt });
   }
 
   // ============================================================
@@ -800,9 +745,24 @@ async function seed(): Promise<void> {
   {
     const ob = modNusaDua.onboarding;
     const fo = modNusaDua.byDept.FO;
+    const foCatalog = DEPARTMENT_MODULES.FO;
     const totalItems = ob.length + fo.length;
-    const filledCount = 21;
-    const approvedCount = 20;
+    const draftIndexes = new Set<number>([
+      16,
+      ...Array.from({ length: 4 }, (_, k) => fo.length - 4 + k),
+    ]);
+    const approvedFoIndexes = [
+      0,
+      1,
+      2,
+      ...Array.from({ length: fo.length }, (_, i) => i).filter(
+        (i) => i >= 4 && !draftIndexes.has(i),
+      ),
+    ];
+    const approvedCount = 5 + approvedFoIndexes.length;
+    const filledCount = approvedCount + 1;
+    const masteryPercent = Math.round((approvedCount / totalItems) * 100);
+    const unmasteredCount = totalItems - approvedCount;
     let idx = 0;
     const t = (i: number) => addMs(at(6, 0), i * 5 * MINUTE);
     for (let i = 0; i < 5; i += 1) {
@@ -827,40 +787,39 @@ async function seed(): Promise<void> {
     const revAt = t(idx++);
     await upsertSubmission({ userId: komang, moduleId: fo[3], checked: true, notes: "Sudah mencoba membuat reservasi dan mengubah status kamar.", status: "revision", note: "Perlu latihan tambahan pada alur check-in grup dan kode reservasi korporat.", approvedBy: hrdNusaDua, approvedAt: revAt, autosavedAt: addMs(revAt, -2 * HOUR) });
     const revLogId = await logReview({ propertyId: propNusaDua, traineeId: komang, dmId: hrdNusaDua, moduleId: fo[3], status: "revision", note: "Perlu latihan tambahan pada alur check-in grup dan kode reservasi korporat.", createdAt: revAt });
-    for (let i = 4; i < fo.length - 1; i += 1) {
+    for (const moduleIndex of approvedFoIndexes.filter((i) => i >= 4)) {
       const reviewedAt = t(idx++);
-      await upsertSubmission({ userId: komang, moduleId: fo[i], checked: true, notes: notePool[(i + 2) % notePool.length], status: "approved", note: "Sesuai standar.", approvedBy: hrdNusaDua, approvedAt: reviewedAt, autosavedAt: addMs(reviewedAt, -3 * HOUR) });
-      await logReview({ propertyId: propNusaDua, traineeId: komang, dmId: hrdNusaDua, moduleId: fo[i], status: "approved", note: "Sesuai standar.", createdAt: reviewedAt });
+      await upsertSubmission({ userId: komang, moduleId: fo[moduleIndex], checked: true, notes: notePool[(moduleIndex + 2) % notePool.length], status: "approved", note: "Sesuai standar.", approvedBy: hrdNusaDua, approvedAt: reviewedAt, autosavedAt: addMs(reviewedAt, -3 * HOUR) });
+      await logReview({ propertyId: propNusaDua, traineeId: komang, dmId: hrdNusaDua, moduleId: fo[moduleIndex], status: "approved", note: "Sesuai standar.", createdAt: reviewedAt });
     }
-    // 1 modul terakhir (divisi Reservasi) belum diisi.
-    await upsertSubmission({ userId: komang, moduleId: fo[fo.length - 1], checked: false, notes: "", status: "draft", autosavedAt: at(3, 0) });
+    // Modul yang belum diisi (satu Reservasi lama dan seluruh Night Audit).
+    for (const draftIndex of Array.from(draftIndexes).sort((a, b) => a - b)) {
+      await upsertSubmission({ userId: komang, moduleId: fo[draftIndex], checked: false, notes: "", status: "draft", autosavedAt: at(3, 0) });
+    }
 
     const confirmAt = at(4, 0);
-    const confirmNote = `Paket dikirim parsial: ${approvedCount} item disetujui, 1 revisi, 1 belum lengkap, dan 1 modul belum diisi.`;
+    const confirmNote = `Paket dikirim parsial: ${approvedCount}/${totalItems} item disetujui, 1 revisi, 1 belum lengkap, dan ${draftIndexes.size} modul belum diisi.`;
     const confirmLog = await confirmPackage({ propertyId: propNusaDua, traineeId: komang, department: "FO", dmId: hrdNusaDua, filled: filledCount, approved: approvedCount, total: totalItems, partial: true, note: confirmNote, confirmedAt: confirmAt });
     const aiAt = at(3, 0);
-    const strengths = [
-      "Onboarding Umum: Orientasi Budaya & Values IHG; Kebijakan HR, Kode Etik & Tata Tertib; Keselamatan, Kesehatan Kerja & Keamanan; Standar Layanan Tamu & Kebersihan; Penggunaan Sistem Internal & Perlindungan Data Tamu",
-      "GSE: Standar Check-in & Check-out; Standar Check-out & Late Check-out; Prosedur Check-in Grup & Korporat",
-      "TO: Operator Telepon & Etika Komunikasi; Penanganan Permintaan Tamu via Telepon; Sistem PABX & Pengalihan Panggilan",
-      "Bellmaid/Bellman: Layanan Bagasi & Penyimpanan Barang Tamu; Pengantaran Tamu & Fasilitas Kamar; Standar Grooming & Etika Bellman",
-      "GSO: Penanganan Keluhan Tamu; Koordinasi VIP & Tamu Khusus; Komunikasi Antar-departemen & Log Harian",
-      "LA: Standar Layanan Lobby & Concierge; Informasi Fasilitas Hotel & Area Sekitar",
-      "Reservasi: Manajemen Reservasi & Kamar",
-    ];
+    const strengths = strengthLines(5, "FO", approvedFoIndexes);
     const gaps = [
       "Tur Properti & Pengenalan Fasilitas (Onboarding Umum) — Belum lengkap — Catatan training: Tur properti terlewati karena sakit; belum dijadwalkan ulang. · Catatan HRD: Belum menyelesaikan Tur Properti & Pengenalan Fasilitas.",
       "Opera PMS: Alur Dasar (GSE) — Perlu revisi — Catatan training: Sudah mencoba membuat reservasi dan mengubah status kamar. · Catatan HRD: Perlu latihan tambahan pada alur check-in grup dan kode reservasi korporat.",
-      "Prosedur Pembatalan & Perubahan Reservasi (Reservasi) — Belum diisi",
+      ...Array.from(draftIndexes)
+        .sort((a, b) => a - b)
+        .map((draftIndex) => {
+          const mod = foCatalog[draftIndex];
+          return `${mod.title} (${mod.division}) — Belum diisi`;
+        }),
     ];
     await insertAiSummary({
       propertyId: propNusaDua,
       traineeId: komang,
-      masteryPercent: 87,
+      masteryPercent,
       strengths,
       gaps,
       summaryText:
-        `Berdasarkan ${totalItems} item checklist, ${approvedCount} item (87%) telah dicentang dan disetujui HRD. Penguasaan mencakup Onboarding Umum, GSE, TO, Bellmaid/Bellman, GSO, LA, dan Reservasi. Catatan training pada item yang dikuasai antara lain “Materi dipelajari dan diskusi dengan supervisor selesai.”; “Paham standar dan dokumen pendukung yang perlu disiapkan.”. 3 item belum dikuasai (1 belum lengkap, 1 perlu revisi, 1 belum diisi).`,
+        `Berdasarkan ${totalItems} item checklist, ${approvedCount} item (${masteryPercent}%) telah dicentang dan disetujui Supervisor. Penguasaan mencakup Onboarding Umum, GSE, TO, Bellmaid/Bellman, GSO, LA, dan Reservasi. Catatan training pada item yang dikuasai antara lain “Materi dipelajari dan diskusi dengan supervisor selesai.”; “Paham standar dan dokumen pendukung yang perlu disiapkan.”. ${unmasteredCount} item belum dikuasai (1 belum lengkap, 1 perlu revisi, ${draftIndexes.size} belum diisi).`,
       evidence: [
         evidenceFromLog(confirmLog, "journey.confirmed", `Konfirmasi paket ${approvedCount}/${totalItems} item (parsial)`, confirmAt),
         evidenceFromLog(revLogId, "submission.reviewed", "Tinjauan \"Opera PMS: Alur Dasar\" (revision) — Perlu latihan tambahan pada alur check-in grup dan kode reservasi korporat.", revAt),
@@ -870,7 +829,7 @@ async function seed(): Promise<void> {
       generatedBy: hrdNusaDua,
       updatedAt: aiAt,
     });
-    await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "ai.generated", targetType: "ai_summary", targetId: komang, metadata: { mastery_percent: 87, mastered_count: approvedCount, unmastered_count: totalItems - approvedCount, model: "rule-based-v2", evidence_count: 3 }, createdAt: aiAt });
+    await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "ai.generated", targetType: "ai_summary", targetId: komang, metadata: { mastery_percent: masteryPercent, mastered_count: approvedCount, unmastered_count: unmasteredCount, model: "rule-based-v2", evidence_count: 3 }, createdAt: aiAt });
     const hrdAt = at(1, 0);
     await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "evaluation.hrd_verified", targetType: "final_decision", targetId: komang, metadata: { trainee_id: komang }, createdAt: hrdAt });
     await run(

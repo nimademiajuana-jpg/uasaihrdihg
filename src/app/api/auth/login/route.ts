@@ -4,6 +4,7 @@ import { logAudit } from "@/lib/audit";
 import { setOpsSessionCookie } from "@/lib/auth";
 import { LOCKOUT_MINUTES, MAX_FAILED_ATTEMPTS } from "@/lib/constants";
 import { get, nowIso, run } from "@/lib/db";
+import { homePathForRole } from "@/lib/navigation";
 import type { UserRow } from "@/lib/types";
 
 export async function POST(request: NextRequest) {
@@ -148,7 +149,10 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({
     ok: true,
-    redirect: user.must_change_pin === 1 ? "/settings" : "/dashboard",
+    redirect:
+      user.must_change_pin === 1
+        ? "/settings"
+        : homePathForRole(user.role, user.department),
     mustChangePin: user.must_change_pin === 1,
   });
 }

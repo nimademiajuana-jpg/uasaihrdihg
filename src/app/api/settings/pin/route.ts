@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { logAudit } from "@/lib/audit";
 import { jsonError, requireApiOps, setOpsSessionCookie } from "@/lib/auth";
 import { get, nowIso, run } from "@/lib/db";
+import { homePathForRole } from "@/lib/navigation";
 import type { UserRow } from "@/lib/types";
 
 export async function POST(request: NextRequest) {
@@ -62,5 +63,8 @@ export async function POST(request: NextRequest) {
   const updated = await get<UserRow>("SELECT * FROM users WHERE id = ?", row.id);
   if (updated) await setOpsSessionCookie(updated);
 
-  return NextResponse.json({ ok: true, redirect: "/dashboard" });
+  return NextResponse.json({
+    ok: true,
+    redirect: homePathForRole(actor.role, actor.department),
+  });
 }

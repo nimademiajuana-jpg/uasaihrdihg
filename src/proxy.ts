@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE } from "@/lib/constants";
+import { homePathForRole } from "@/lib/navigation";
 import { verifySessionToken } from "@/lib/session";
 
 function redirectTo(request: NextRequest, pathname: string) {
@@ -12,7 +13,9 @@ export async function proxy(request: NextRequest) {
   const ops = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value, "ops");
 
   if (pathname === "/login" || pathname === "/") {
-    if (ops) return redirectTo(request, ops.mcp ? "/settings" : "/dashboard");
+    if (ops) {
+      return redirectTo(request, ops.mcp ? "/settings" : homePathForRole(ops.role, ops.department));
+    }
     if (pathname === "/") return redirectTo(request, "/login");
     return NextResponse.next();
   }
