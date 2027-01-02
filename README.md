@@ -1,177 +1,234 @@
-# IHG Learning Journey Tracker — Holiday Inn Resort Bali Nusa Dua v1.1
+# IHG Learning Journey Tracker
 
-Aplikasi web pengelolaan *Learning Journey* trainee hotel — checklist onboarding & 8 departemen,
-tinjauan item dan pengajuan kelulusan oleh Supervisor Departemen, verifikasi HRD, tanda tangan akhir
-General Manager, AI Auto-Summary, hingga e-sertifikat dinamis untuk properti
-**Holiday Inn Resort Bali Nusa Dua**. Dibangun untuk **UAS AI in Business — Opsi A**.
+**Holiday Inn Resort Bali Nusa Dua (`DPSND`) — prefix dokumen `HIR-NDU/LJ`**
 
-> Seluruh data bersifat **dummy/demo**. Jangan memasukkan data tamu atau kredensial produksi.
+Aplikasi demo *Learning Journey* trainee hotel: checklist onboarding dan departemen, tinjauan item oleh Supervisor, permintaan kelulusan, verifikasi HRD, ringkasan AI, tanda tangan akhir General Manager, dan e-sertifikat.
 
-## Fitur Utama
+- **Demo online:** <https://uasaihrdihg.vercel.app>
+- **Repo:** <https://github.com/nimademiajuana-jpg/uasaihrdihg>
+- Seluruh data adalah **dummy/demo**. Jangan masukkan data tamu atau kredensial produksi.
 
-- **Multi-role** — Trainee/Probation, Supervisor Departemen, HRD Manager/Staff, General Manager.
-- **Checklist autosave** — perubahan tersimpan otomatis <1 detik (debounce + flush saat tab
-  disembunyikan/page unload) dan exit guard saat meninggalkan halaman dengan perubahan belum tersimpan.
-- **Review per item** — Supervisor Departemen menyetujui / merevisi / menandai belum lengkap, lalu
-  mengajukan permintaan kelulusan; HRD memverifikasi permintaan. Konfirmasi parsial (`is_partial`)
-  didukung saat masa training/probation berakhir.
-- **AI Auto-Summary** — readiness score 0–100, *strengths/gaps*, dan `evidence_refs` yang menunjuk
-  `log_id` asli. Override manual oleh HRD selalu tersimpan bersama hasil AI. Fallback rule-based
-  (`rule-based-v2`) aktif bila AI endpoint tidak dikonfigurasi.
-- **Tanda tangan akhir GM** — hanya setelah persetujuan HRD; otomatis menerbitkan e-sertifikat.
-  Akun General Manager hanya menampilkan ringkasan akhir trainee, catatan HRD, dan tanda tangan akhir.
-- **E-sertifikat dinamis** — template per hotel (nama, logo/monogram, warna aksen, penandatangan,
-  prefix nomor), tampilan A4 landscape siap cetak + unduh SVG.
-- **Manajemen akun per properti** — HRD mengelola akun operasional (buat, reset PIN, aktif/nonaktif,
-  hapus bila belum memiliki riwayat). HRD paten (`is_anchor_hrd`) tidak dapat dihapus.
-- **Keamanan operasional** — login username + 6-digit PIN, 5 percobaan gagal → lockout 15 menit.
-- **Audit log + ekspor CSV** — seluruh aksi penting tercatat dan dapat diekspor CSV oleh HRD.
+Dibangun untuk **UAS AI in Business — Opsi A**.
 
-## Stack
+---
 
-| Lapisan    | Teknologi                                                      |
-| ---------- | -------------------------------------------------------------- |
-| Framework  | Next.js 16.5.3 (App Router, Turbopack) + React 19.3.1          |
-| Bahasa     | TypeScript                                                      |
-| Styling    | Tailwind CSS v4 (`@tailwindcss/turbopack`) + kelas desain custom |
-| Ikon       | lucide-react (outline)                                          |
-| Database   | PostgreSQL (Neon) via driver `pg` (pool async + transaksi)      |
-| Auth       | JWT HS256 (jose) via cookie HttpOnly + middleware (`src/proxy.ts`) |
-| AI         | Endpoint OpenAI-compatible opsional (`AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`) dengan fallback rule-based |
-| Evaluasi   | `scripts/evaluate:ai` (tsx)                                      |
+## 1. Fitur Utama
 
-## Menjalankan
+- **Enam peran:** `trainee`, `probation`, `supervisor`, `hrd_staff`, `hrd`, dan `gm`.
+- **Checklist autosave:** perubahan tersimpan otomatis (debounce + flush saat tab disembunyikan atau halaman ditutup) dan ada *exit guard* jika perubahan belum tersimpan.
+- **Review berjenjang:** Supervisor menyetujui / meminta revisi / menandai item belum lengkap, lalu mengajukan permintaan kelulusan. Permintaan parsial didukung dan wajib memuat alasan.
+- **Verifikasi HRD:** HRD menyetujui permintaan Supervisor, menulis catatan untuk GM, mengelola modul, template/sertifikat, dan akun operasional.
+- **AI Auto-Summary:** skor penguasaan 0–100, kekuatan/gap, ringkasan naratif, dan `evidence_refs` ke audit log. HRD dapat melakukan override; sistem tetap bisa jalan dengan engine rule-based.
+- **Portal GM yang disederhanakan:** GM hanya melihat ringkasan akhir trainee, catatan HRD, status tanda tangan, dan aksi tanda tangan. Tidak ada menu review, modul, sertifikat, analitik, ekspor, atau manajemen akun untuk GM.
+- **Tanda tangan akhir + sertifikat:** setelah HRD menyetujui, GM menandatangani penyelesaian akhir. E-sertifikat dibuat otomatis; HRD kemudian menerbitkannya agar tampil di halaman trainee.
+- **Audit dan ekspor:** aksi penting tercatat. Ekspor CSV rekap/audit dan laporan analitik hanya tersedia untuk HRD.
+- **Keamanan operasional:** login username + PIN 6 digit, lockout setelah 5 percobaan gagal, sesi JWT HttpOnly, guard di halaman dan API, serta pembatasan akses per properti dan peran.
 
-Prasyarat: **Node.js 20.12+** (disarankan 24), npm, dan database **PostgreSQL** (mis. Neon —
-paket gratis sudah cukup).
+---
+
+## 2. Alur Bisnis
+
+1. **Trainee / Probation** mengisi checklist onboarding umum dan checklist departemen, termasuk catatan learning journal.
+2. **Supervisor Departemen** meninjau setiap item: `approved`, `revision`, atau `incomplete`. Setelah paket selesai atau saat masa training berakhir, Supervisor mengajukan permintaan kelulusan lengkap/parsial ke HRD.
+3. **HRD Manager / HRD Staff** membuka **Verifikasi**, meninjau checklist, catatan Supervisor, AI Auto-Summary, dan konteks permintaan parsial. HRD kemudian menyetujui permintaan dan dapat menambahkan **catatan HRD untuk GM**.
+4. **General Manager** hanya melihat trainee yang sudah disetujui HRD atau sudah ditandatangani. GM membuka ringkasan akhir + catatan HRD, lalu menekan **Tandatangani Penyelesaian Akhir**. Tindakan GM bersifat satu kali dan tidak dapat diubah dari UI.
+5. Saat GM menandatangani, sistem mengunci checklist terkait dan **menerbitkan e-sertifikat**. HRD dapat mengunggah/mempublikasikan sertifikat ke halaman trainee.
+6. **Trainee** dapat melihat dan mengunduh sertifikat miliknya setelah dipublikasikan HRD.
+
+---
+
+## 3. Akun Demo
+
+Semua akun seed memakai PIN **`123456`**. Akun demo yang sudah di-seed tidak dipaksa mengganti PIN; akun baru yang dibuat HRD atau PIN yang direset HRD akan ditandai wajib ganti PIN.
+
+### HRD & General Manager
+
+| Peran | Username | Nama | Keterangan |
+|---|---|---|---|
+| HRD Manager paten | `hrd.dps` | Made Ayu Wulandari | Verifikasi, AI override, akun, modul, template, publikasi sertifikat |
+| General Manager | `gm.dps` | I Ketut Mahendra | Hanya ringkasan akhir, catatan HRD, dan tanda tangan |
+
+### Trainee / Probation
+
+| Peran | Username | Nama | Departemen | Kondisi demo |
+|---|---|---|---|---|
+| Trainee FO | `trainee.a.dps` | Alya Putri | Front Office | 50/50 item, AI 100, ditandatangani GM, sertifikat `HIR-NDU/LJ/2026/0001` |
+| Trainee FO | `trainee.b.dps` | Bima Pratama | Front Office | Progres awal; sebagian onboarding & FO sudah ditinjau, ada revisi/draft |
+| Trainee F&B Service | `trainee.c.dps` | Citra Lestari | F&B Service | Permintaan parsial terkonfirmasi, AI 70% |
+| Trainee HK | `trainee.d.dps` | Dwi Anggraini | Housekeeping | Beberapa revisi berulang; belum ada permintaan kelulusan |
+| Trainee FO | `trainee.k.dps` | Komang Aditya | Front Office | Paket parsial + disetujui HRD, AI 86%, **menunggu tanda tangan GM** |
+| Trainee F&B Service | `trainee.p.dps` | Putu Indah | F&B Service | Learning journey masih berjalan |
+
+### Supervisor Departemen
+
+| Departemen | Username | Nama |
+|---|---|---|
+| Front Office | `sup.fo.dps` | Wayan Surya Pratama |
+| Information Technology | `sup.it.dps` | Gede Arya Saputra |
+| Housekeeping | `sup.hk.dps` | Ni Luh Putu Sari |
+| Marketing | `sup.mkt.dps` | Kadek Dwi Permata |
+| F&B Product | `sup.fbp.dps` | I Made Agus Setiawan |
+| F&B Service | `sup.fbs.dps` | Ni Komang Ayu Lestari |
+| Human Resources | `sup.hrd.dps` | Putu Eka Yulianti |
+| Finance | `sup.fin.dps` | Ida Bagus Rai Wijaya |
+
+Peran `hrd_staff` didukung oleh sistem dan dapat dibuat melalui manajemen akun HRD, tetapi belum memiliki akun demo khusus.
+
+---
+
+## 4. Menjalankan di Lokal
+
+Prasyarat:
+
+- **Node.js 20.12+** (pengembangan saat ini memakai Node 26), npm.
+- Database PostgreSQL — misalnya [Neon](https://neon.tech) (paket gratis cukup untuk demo).
 
 ```bash
+git clone https://github.com/nimademiajuana-jpg/uasaihrdihg.git
+cd uasaihrdihg
 npm install
-cp .env.example .env        # isi DATABASE_URL (connection string Neon/Postgres) dan AUTH_SECRET (acak ≥32 karakter)
-npm run dev                 # predev otomatis menjalankan seed bila DB kosong
+
+# macOS / Linux
+cp .env.example .env
+
+# Windows PowerShell
+Copy-Item .env.example .env
 ```
 
-> Tanpa `DATABASE_URL`, aplikasi akan menampilkan pesan error yang jelas. Skema tabel juga dibuat
-> otomatis saat pertama kali koneksi dipakai (lengkap dengan auto-seed data demo bila database masih
-> kosong dan `AUTO_SEED` tidak diset `false`).
+Isi `.env`:
+
+```env
+DATABASE_URL=postgresql://user:password@host/neondb?sslmode=require
+AUTH_SECRET=isi-dengan-string-acak-minimal-32-karakter
+
+# Opsional
+DATABASE_POOL_MAX=8
+AUTO_SEED=true
+AI_API_KEY=
+AI_BASE_URL=https://api.openai.com/v1
+AI_MODEL=gpt-4o-mini
+```
+
+Jalankan:
+
+```bash
+npm run dev
+```
 
 Buka <http://localhost:3000>.
 
-> **Windows:** bila `node` tidak ada di PATH, jalankan dengan prefix:
-> `$env:Path = "$env:LOCALAPPDATA\nodejs\node-v26.15.1-win-x64;$env:Path"` lalu `npm.cmd run dev`.
+> **Catatan env:** Next.js membaca `.env` dan `.env.local`. Helper `predev`/seed pada repo ini secara eksplisit memuat `.env`, jadi untuk `npm run dev` cara paling sederhana adalah menyimpan `DATABASE_URL` dan `AUTH_SECRET` di `.env`.
 
-Script lain:
+### Script
 
 ```bash
-npm run typecheck           # tsc --noEmit
-npm run lint                # eslint
-npm run build               # build produksi
-npm run evaluate:ai         # evaluasi 20 skenario AI vs penilaian manual
-npm run seed:force          # reset & seed ulang database dummy
+npm run dev            # Next.js development (predev menjalankan seed jika DB kosong)
+npm run build          # Build produksi
+npm run start          # Menjalankan build produksi lokal
+npm run typecheck      # tsc --noEmit
+npm run lint           # ESLint
+npm run evaluate:ai    # Evaluasi 5 skenario rule-based AI summary
+npm run seed           # Seed hanya jika tabel properties kosong
+npm run seed:force     # RESET total database lalu seed ulang (destruktif)
 ```
 
-## Akun Demo
+---
 
-Semua akun operasional memakai **PIN `123456`** (PIN default wajib diganti saat login pertama).
+## 5. Database, Migrasi, dan Data Demo
 
-| Role               | Username          | Catatan demo                                               |
-| ------------------ | ----------------- | ---------------------------------------------------------- |
-| Trainee FO         | `trainee.a.dps`   | Paket lengkap, ditandatangani, e-sertifikat terbit         |
-| Trainee FO         | `trainee.b.dps`   | Onboarding 5/6 approved, 1 revisi, 1 belum diisi           |
-| Trainee F&B Service | `trainee.c.dps`  | Konfirmasi parsial, AI 70%                                 |
-| Trainee HK         | `trainee.d.dps`   | 3 item revisi, riwayat revisi berulang                     |
-| Trainee FO         | `trainee.k.dps`   | Paket parsial, AI 64%, menunggu tanda tangan GM            |
-| Trainee F&B Service | `trainee.p.dps`  | Proses berjalan, 4 onboarding approved                     |
-| HRD Manager        | `hrd.dps`         | HRD paten — verifikasi, override AI, kelola akun/modul/template |
-| General Manager    | `gm.dps`          | Tinjau ringkasan akhir & catatan HRD, tanda tangani penyelesaian akhir |
+Aplikasi memakai PostgreSQL via `pg` dengan pool async dan transaksi.
 
-## Rute Penting
+- Schema dibuat otomatis saat query database pertama melalui `SCHEMA_SQL`.
+- Migrasi bersifat idempoten (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`, `DROP COLUMN IF EXISTS`).
+- `isSchemaReady()` melakukan pengecekan cepat kolom/wajib migrasi; jika skema lama terdeteksi, aplikasi menjalankan migrasi yang diperlukan.
+- Versi ini menyederhanakan penyelesaian akhir menjadi catatan HRD dan tanda tangan GM; kolom serta metadata lama yang tidak lagi dipakai dibersihkan oleh migrasi idempoten.
+- Seed otomatis hanya berjalan jika tabel `properties` kosong. **Tidak ada reset otomatis** pada database demo bersama.
+- `npm run seed:force` akan drop dan membuat ulang seluruh tabel — jangan dipakai pada database demo bersama kecuali memang ingin reset.
 
-| Rute                     | Akses                       | Fungsi                                          |
-| ------------------------ | --------------------------- | ----------------------------------------------- |
-| `/login`                 | publik                      | Login operasional (username + PIN)              |
-| `/dashboard`             | semua role operasional      | Dashboard per role (GM: ringkasan akhir & catatan HRD) |
-| `/onboarding`            | trainee, HRD, GM            | Checklist onboarding umum (6 modul)             |
-| `/checklist/[dept]`      | trainee, HRD, GM            | Checklist departemen (8 slug: `fo`, `hk`, `fb-service`, …) |
-| `/reviews`               | HRD, Supervisor             | Workspace tinjau & pengajuan permintaan kelulusan (HRD baca saja) |
-| `/evaluations/[traineeId]` | HRD, GM                   | Ringkasan akhir, catatan HRD, persetujuan HRD, tanda tangan GM |
-| `/hr/users`              | HRD                         | Manajemen akun operasional properti             |
-| `/hr/modules`            | HRD                         | Master modul onboarding + 8 departemen         |
-| `/hr/certificates`       | HRD                         | Template e-sertifikat + daftar sertifikat terbit |
-| `/certificates/[id]`     | pemilik / HRD               | Cetak & unduh sertifikat (A4 landscape)         |
-| `/settings`              | semua operasional           | Ganti PIN (wajib saat login pertama)            |
+Untuk database Neon bersama, deploy kode baru ke Vercel lalu akses aplikasi; migrasi berjalan otomatis pada request database pertama tanpa menghapus data.
 
-API utama berada di `/api/*` (login, accounts, submissions, reviews, confirm, ai-summary,
-evaluations, export, hr/*, certificates/[id]/image).
+---
 
-## Arsitektur Singkat
+## 6. Rute dan Hak Akses
 
-```
-src/
-├── proxy.ts                 # middleware: guard rute operasional
-├── lib/
-│   ├── db.ts                # pool PostgreSQL (pg) + inisialisasi skema/auto-seed + transaksi
-│   ├── schema.ts / seed.ts  # skema Postgres + data dummy 1 properti
-│   ├── auth.ts              # sesi JWT, guard role, rate limit/lockout
-│   ├── ai-engine.ts         # readiness + konteks permintaan rule-based (murni, tanpa I/O)
-│   ├── ai.ts                # klien AI OpenAI-compatible + fallback rule-based
-│   ├── queries.ts           # kueri read untuk semua halaman
-│   └── audit.ts / format.ts / constants.ts / types.ts
-├── components/              # shell, checklist autosave, review workspace, AI panel,
-│                            # panel tanda tangan, form template sertifikat, dll.
-└── app/
-    ├── (app)/               # rute operasional (dashboard, checklist, reviews, hr/*, …)
-    ├── login/               # halaman login operasional
-    ├── certificates/[id]/   # halaman cetak sertifikat
-    └── api/                 # route handlers
-scripts/evaluate-ai.ts       # evaluasi AI (20 skenario)
-```
+| Rute | Akses | Fungsi |
+|---|---|---|
+| `/login` | Publik | Login username + PIN |
+| `/dashboard` | Semua peran | Dashboard khusus peran; GM hanya melihat penyelesaian akhir |
+| `/onboarding` | Trainee/Probation | Checklist onboarding umum |
+| `/checklist/[dept]` | Trainee/Probation | Checklist departemen (`fo`, `it`, `hk`, `marketing`, `fb-product`, `fb-service`, `hrd`, `finance`) |
+| `/profile` | Trainee/Probation | Profil peserta |
+| `/reviews` | Supervisor + HRD | Ruang tinjauan Supervisor; HRD mode baca |
+| `/evaluations/[traineeId]` | HRD + GM | Ringkasan AI/checklist, persetujuan HRD, catatan HRD, dan panel tanda tangan GM |
+| `/hr/verification` | HRD | Verifikasi permintaan kelulusan, catatan HRD, publikasi sertifikat |
+| `/hr/users` | HRD | Manajemen akun operasional |
+| `/hr/modules` | HRD | Master modul onboarding + departemen |
+| `/hr/certificates` | HRD | Template sertifikat dan daftar sertifikat terbit |
+| `/certificates/[id]` | Pemilik sertifikat / HRD | Halaman cetak dan unduh sertifikat |
+| `/settings` | Semua peran | Ganti PIN |
 
-## Evaluasi AI
+Untuk GM, `/evaluations/[traineeId]` hanya dapat diakses bila trainee sudah disetujui HRD atau sudah ditandatangani GM. Trainee lain mengembalikan halaman tidak ditemukan.
+
+### API penting
+
+- `/api/auth/login`, `/api/auth/logout`, `/api/settings/pin`
+- `/api/submissions` dan `/api/reviews` — autosave serta tinjauan item Supervisor
+- `/api/reviews/confirm` — pengajuan permintaan kelulusan Supervisor
+- `/api/evaluations/[traineeId]/verify` — persetujuan/catatan HRD (`HRD_ROLES`)
+- `/api/evaluations/[traineeId]/decision` — **tanda tangan akhir GM saja** (`gm`)
+- `/api/ai-summary` — pembuatan dan override AI summary (`HRD_ROLES`)
+- `/api/export`, `/api/export/analytics` — ekspor CSV/laporan (`HRD_ROLES`)
+- `/api/hr/users`, `/api/hr/modules`, `/api/hr/certificate-template` — manajemen HRD
+- `/api/certificates/[id]/image` — aset sertifikat, dibatasi untuk pemilik atau HRD
+
+---
+
+## 7. AI Auto-Summary
+
+AI **bukan pengambil keputusan**. Ringkasan hanya menghitung penguasaan dari item yang:
+
+1. `is_checked = true`, dan
+2. `approval_status = 'approved'` oleh Supervisor.
+
+Item `submitted`, `revision`, `incomplete`, draft, atau approved tetapi tidak dicentang tetap dihitung belum dikuasai. Konteks permintaan parsial dan masa training berakhir dijelaskan sebagai bahan pertimbangan HRD/GM, tetapi AI tidak menentukan kelulusan atau penyelesaian ketenagakerjaan.
+
+Jika `AI_API_KEY` tidak diisi, sistem memakai engine rule-based (`rule-based-v2`). Evaluasi lokal:
 
 ```bash
 npm run evaluate:ai
 ```
 
-Mengecek keluaran engine (`computeRuleBasedSummary`) pada 5 skenario dummy yang mencakup
-checklist penuh, campuran status, item tidak dicentang, checklist kosong, dan konteks
-permintaan parsial. Hasil saat ini: **seluruh 5 skenario lolos**.
+Saat ini terdapat **5 skenario** (checklist penuh, status campuran, approved tanpa centang, checklist kosong, dan konteks permintaan parsial); seluruh skenario lolos.
 
-Prinsip skenario dan frasa kunci yang diharapkan terdokumentasi di `scripts/evaluate-ai.ts`.
-AI selalu berstatus **bahan pertimbangan**: override HRD tersimpan dan ditampilkan di audit trail.
+---
 
-## Keamanan & Konfigurasi
+## 8. Keamanan dan Konfigurasi
 
-- `AUTH_SECRET` wajib diisi (minimal 32 karakter) — **tidak pernah di-commit**; salin dari
-  `.env.example`. Repo ini tidak berisi secret/API key apa pun.
-- Cookie sesi HttpOnly + SameSite Lax (`ihg_ops_session`), JWT HS256 ditandatangani `AUTH_SECRET`.
-- Rate limit login: 5 gagal → lockout 15 menit (dicatat di audit autentikasi).
-- Data dummy saja; reset dengan `npm run seed:force`.
+- `AUTH_SECRET` wajib diisi minimal 32 karakter acak dan tidak boleh di-commit.
+- Cookie sesi: HttpOnly, SameSite `Lax`, nama `ihg_ops_session`, JWT HS256.
+- Login gagal 5 kali → akun terkunci 15 menit; peristiwa login dicatat di audit log.
+- Halaman server dan route API sama-sama memeriksa peran serta `property_id`.
+- Akun HRD paten (`is_anchor_hrd`) dan GM paten tidak dapat dihapus/dinonaktifkan lewat manajemen akun HRD.
+- Ekspor, AI summary, master modul, template sertifikat, dan manajemen akun dibatasi untuk HRD.
+- GM tidak memiliki akses ke export, AI override, modul, sertifikat HRD, review Supervisor, atau checklist peserta.
 
-### Catatan deploy (Vercel / Neon, dsb.)
+---
 
-Data disimpan di **PostgreSQL (Neon)** sehingga aman untuk deployment serverless (Vercel) yang
-filesystem-nya read-only/ephemeral.
+## 9. Deploy ke Vercel + Neon
 
-1. Buat database di [Neon](https://neon.tech) (atau Postgres lain), lalu salin connection string
-   (`postgresql://...?sslmode=require`). Driver `pg` di `src/lib/db.ts` mengabaikan parameter khusus
-   libpq (`channel_binding`, `uselibpqcompat`) dan memakai SSL untuk host non-lokal.
-2. Di dashboard Vercel → **Settings → Environment Variables**, tambahkan:
-   - `DATABASE_URL` = connection string Postgres/Neon (wajib)
-   - `AUTH_SECRET` = string acak ≥32 karakter (wajib; nilai lokal bisa disalin dari `.env`)
-   - opsional: `DATABASE_POOL_MAX` (default `5`), `AUTO_SEED` (default `true` — isi `false` bila
-     tidak ingin data demo dibuat otomatis saat database kosong), `AI_API_KEY`, `AI_BASE_URL`,
-     `AI_MODEL`.
-3. Deploy ulang. Pada request pertama, aplikasi otomatis membuat skema (dilindungi
-   `pg_advisory_xact_lock` level transaksi agar aman untuk pooler) dan mengisi data demo bila tabel
-   `properties` masih kosong. Untuk mengisi/mereset data dari komputer lokal: `npm run seed:force`
-   (membaca `.env`).
-4. Jangan pernah commit `.env`; `.env.example` hanya berisi placeholder.
+1. Buat database PostgreSQL/Neon dan salin connection string.
+2. Di Vercel → **Settings → Environment Variables**, tambahkan:
+   - `DATABASE_URL` — connection string Postgres/Neon (wajib)
+   - `AUTH_SECRET` — string acak ≥32 karakter (wajib)
+   - `DATABASE_POOL_MAX` — opsional, default `8`
+   - `AUTO_SEED` — opsional, default `true`
+   - `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` — opsional
+3. Deploy dari branch `main`.
+4. Pada request pertama, aplikasi menjalankan migrasi schema dan mengisi data demo bila database kosong.
+5. Jangan commit `.env` atau `.env.local`; `.env.example` hanya berisi placeholder.
 
-AI opsional: tanpa `AI_API_KEY`, sistem tetap jalan penuh dengan fallback rule-based.
+---
 
-## Lisensi / Konteks
+## 10. Lisensi / Konteks
 
-Data & skenario dummy untuk keperluan UAS AI in Business — Opsi A. Verifikasi paket dilakukan HRD,
-tanda tangan akhir selalu berada pada General Manager; AI tidak menentukan penyelesaian akhir secara
-otomatis.
+Data dan skenario bersifat dummy untuk keperluan UAS AI in Business — Opsi A. Verifikasi paket dilakukan HRD, sedangkan tanda tangan penyelesaian akhir dilakukan General Manager. AI tidak menentukan kelulusan atau keputusan ketenagakerjaan secara otomatis.
