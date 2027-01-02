@@ -8,8 +8,8 @@ import {
 } from "./types";
 
 const STAGE_LABELS: Record<LearningStage, string> = {
-  selesai: "Selesai — Keputusan Final",
-  menunggu_gm: "Menunggu Keputusan GM",
+  selesai: "Selesai — Ditandatangani GM",
+  menunggu_gm: "Menunggu Tanda Tangan GM",
   menunggu_hrd: "Menunggu Persetujuan HRD",
   belum_konfirmasi: "Belum Ada Permintaan Kelulusan",
   belum_mulai: "Belum Ada Progres",
@@ -90,7 +90,6 @@ export function toManagedUsers(
       confirmationAt: trainee?.confirmationAt ?? null,
       hrdVerifiedAt: trainee?.hrdVerifiedAt ?? null,
       gmApprovedAt: trainee?.gmApprovedAt ?? null,
-      decision: trainee?.decision ?? null,
       certificateId: trainee?.certificateId ?? null,
       aiScore: ai?.readiness_score ?? trainee?.aiScore ?? null,
       aiSummary: ai?.summary_text ?? null,

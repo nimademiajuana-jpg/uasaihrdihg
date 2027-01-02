@@ -14,7 +14,7 @@ import {
 } from "react";
 
 const DEFAULT_MESSAGE =
-  "Ada perubahan yang belum tersimpan atau permintaan kelulusan yang belum dikirim. Jika keluar sekarang, perubahan tersebut dapat hilang atau tidak terkirim ke Supervisor Departemen, HRD, & GM.";
+  "Ada perubahan yang belum tersimpan atau permintaan kelulusan yang belum dikirim. Jika keluar sekarang, perubahan tersebut dapat hilang atau tidak terkirim ke Supervisor Departemen, HRD, & General Manager.";
 
 interface GuardState {
   dirty: boolean;

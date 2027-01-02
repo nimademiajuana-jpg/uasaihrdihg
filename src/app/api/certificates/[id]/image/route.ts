@@ -3,7 +3,7 @@ import { logAudit } from "@/lib/audit";
 import { jsonError, requireApiOps } from "@/lib/auth";
 import { formatDate, escapeXml } from "@/lib/format";
 import { getCertificateById } from "@/lib/queries";
-import { isParticipantRole } from "@/lib/types";
+import { isHrdRole, isParticipantRole } from "@/lib/types";
 
 function initials(value: string): string {
   return value
@@ -29,6 +29,9 @@ export async function GET(
   const cert = await getCertificateById(certificateId);
   if (!cert) return jsonError("Sertifikat tidak ditemukan.", 404);
 
+  if (!isParticipantRole(actor.role) && !isHrdRole(actor.role)) {
+    return jsonError("Anda tidak memiliki akses ke sertifikat ini.", 403);
+  }
   if (isParticipantRole(actor.role)) {
     if (cert.trainee_id !== actor.id) return jsonError("Anda hanya dapat mengunduh sertifikat milik sendiri.", 403);
     if (cert.is_published !== 1) return jsonError("Sertifikat belum diunggah ke halaman trainee.", 404);

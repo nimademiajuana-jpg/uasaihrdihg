@@ -488,7 +488,7 @@ export function ReviewWorkspace({
           <div className="flex flex-col gap-3 xl:items-end">
             <div className="flex flex-wrap items-center gap-2">
               {finalized ? (
-                <StatusPill tone="success">Keputusan Final GM</StatusPill>
+                <StatusPill tone="success">Selesai — Ditandatangani GM</StatusPill>
               ) : confirmation ? (
                 confirmation.is_partial === 1 ? (
                   <StatusPill tone="warning">Permintaan parsial</StatusPill>
@@ -557,8 +557,8 @@ export function ReviewWorkspace({
           <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-ihg/20 bg-ihg-soft px-3.5 py-3 text-xs leading-relaxed text-ihg">
             <Lock className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} />
             <p>
-              General Manager telah menetapkan keputusan final. Seluruh checklist dan tinjauan terkunci dan tidak dapat
-              diubah lagi.
+              General Manager telah menandatangani penyelesaian akhir. Seluruh checklist dan tinjauan terkunci dan
+              tidak dapat diubah lagi.
             </p>
           </div>
         ) : null}
@@ -704,7 +704,7 @@ export function ReviewWorkspace({
                 {/* Kontrol tinjauan */}
                 {canReview && !finalized ? (
                   <div>
-                    <p className="label">Keputusan tinjauan Supervisor</p>
+                    <p className="label">Tindakan tinjauan Supervisor</p>
                     <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label={`Status tinjauan untuk ${item.title}`}>
                       {STATUS_OPTIONS.map((option) => {
                         const active = item.approvalStatus === option.value;
@@ -883,7 +883,7 @@ export function ReviewWorkspace({
                   <>
                     Permintaan akan ditandai <span className="font-bold">parsial</span>: {counts.approved}/
                     {counts.total} item disetujui dan {counts.filled}/{counts.total} item terisi. Alasan wajib diisi.
-                    HRD akan menilai permintaan ini sebelum meneruskan keputusan kepada GM.
+                    HRD akan menilai permintaan ini sebelum meneruskannya kepada General Manager.
                   </>
                 ) : (
                   <>Seluruh {counts.total} item terisi dan disetujui. Permintaan kelulusan lengkap diajukan kepada HRD.</>
@@ -895,8 +895,8 @@ export function ReviewWorkspace({
               <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-800">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} />
                 <p>
-                  Permintaan ini sudah disetujui HRD. Pengajuan ulang akan membuka ulang persetujuan HRD (dan keputusan GM
-                  bila ada) sehingga perlu ditinjau kembali.
+                  Permintaan ini sudah disetujui HRD. Pengajuan ulang akan membuka ulang persetujuan HRD (dan tanda
+                  tangan akhir General Manager bila ada) sehingga perlu ditinjau kembali.
                 </p>
               </div>
             ) : null}
@@ -923,7 +923,7 @@ export function ReviewWorkspace({
 
             <div className="mt-4">
               <label htmlFor="confirm-note" className="label">
-                Alasan / Catatan untuk HRD &amp; GM{" "}
+                Alasan / Catatan untuk HRD{" "}
                 <span className="font-normal normal-case tracking-normal">
                   {willBePartial ? "(wajib, min. 10 karakter)" : "(opsional)"}
                 </span>
@@ -938,7 +938,7 @@ export function ReviewWorkspace({
                 placeholder={
                   willBePartial
                     ? "Wajib: jelaskan kondisi learning journey dan alasan permintaan kelulusan, misalnya masa training telah berakhir."
-                    : "Opsional: tambahkan catatan untuk HRD & GM."
+                    : "Opsional: tambahkan catatan untuk HRD."
                 }
                 className="textarea"
               />

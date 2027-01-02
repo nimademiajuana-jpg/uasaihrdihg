@@ -159,7 +159,7 @@ const SCENARIOS: Scenario[] = [
     expectedNarrativeIncludes: [
       "permintaan kelulusan parsial",
       "Masa training tercatat berakhir",
-      "tidak menetapkan rekomendasi keputusan",
+      "tidak menentukan kelulusan atau penyelesaian program",
     ],
   },
 ];

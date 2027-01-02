@@ -1,10 +1,5 @@
 import { ChevronDown, History } from "lucide-react";
-import {
-  ACTION_LABELS,
-  APPROVAL_LABELS,
-  DECISION_LABELS,
-  ROLE_LABELS,
-} from "@/lib/constants";
+import { ACTION_LABELS, APPROVAL_LABELS, ROLE_LABELS } from "@/lib/constants";
 import { cn, formatDateTime } from "@/lib/format";
 import type { AuditLogRow } from "@/lib/types";
 
@@ -56,11 +51,8 @@ function detailFor(log: AuditLogRow): string | null {
     }
     case "evaluation.reopened":
       return typeof meta.reason === "string" ? meta.reason : "Persetujuan HRD dibuka ulang.";
-    case "evaluation.finalized": {
-      const decision = typeof meta.decision === "string" ? DECISION_LABELS[meta.decision] ?? meta.decision : "—";
-      const notes = typeof meta.notes === "string" && meta.notes ? ` — “${meta.notes}”` : "";
-      return `Keputusan: ${decision}${notes}`;
-    }
+    case "evaluation.finalized":
+      return "Penyelesaian akhir ditandatangani General Manager.";
     case "certificate.issued":
       return typeof meta.certificate_number === "string" ? `No. ${meta.certificate_number}` : null;
     case "certificate.uploaded":

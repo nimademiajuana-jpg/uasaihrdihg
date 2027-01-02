@@ -46,12 +46,12 @@ export async function POST(request: NextRequest) {
     return jsonError("Trainee berada di luar departemen atau properti Anda.", 403);
   }
 
-  const decision = await get<FinalDecisionMinRow>(
+  const finalDecision = await get<FinalDecisionMinRow>(
     "SELECT id, hrd_approved_at, gm_approved_at FROM final_decisions WHERE trainee_id = ?",
     traineeId,
   );
-  if (decision?.gm_approved_at) {
-    return jsonError("Paket telah diputuskan final oleh GM dan permintaan kelulusan tidak dapat diajukan ulang.", 409);
+  if (finalDecision?.gm_approved_at) {
+    return jsonError("Paket telah ditandatangani final oleh GM dan permintaan kelulusan tidak dapat diajukan ulang.", 409);
   }
 
   const counts = await get<PackageCountsRow>(
@@ -129,11 +129,11 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    if (decision && decision.hrd_approved_at) {
+    if (finalDecision && finalDecision.hrd_approved_at) {
       await run(
         `UPDATE final_decisions
          SET hrd_approved_by = NULL, hrd_approved_at = NULL, hrd_note = '', gm_approved_by = NULL,
-             gm_approved_at = NULL, decision = NULL, notes = '', updated_at = ?
+             gm_approved_at = NULL, updated_at = ?
          WHERE trainee_id = ?`,
         now,
         traineeId,

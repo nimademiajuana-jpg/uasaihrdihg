@@ -13,8 +13,8 @@ export interface AiEngineItem {
 
 /**
  * Konteks permintaan kelulusan Supervisor Departemen. AI hanya menilai konteks
- * ini sebagai bahan pertimbangan; skor tetap persentase penguasaan dan tidak
- * ada rekomendasi keputusan kontrak.
+ * ini sebagai bahan pertimbangan HRD dan General Manager; skor tetap persentase
+ * penguasaan dan tidak menentukan kelulusan atau penyelesaian program.
  */
 export interface AiRequestContext {
   hasRequest: boolean;
@@ -168,7 +168,7 @@ function buildRequestAssessment(input: AiEngineInput): string {
       parts.push("Pengaju tidak menyertakan alasan tambahan pada permintaan parsial ini.");
     }
     parts.push(
-      "Kondisi parsial dan alasan tersebut merupakan bahan pertimbangan HRD serta GM; ringkasan tidak menetapkan rekomendasi keputusan.",
+      "Kondisi parsial dan alasan tersebut merupakan bahan pertimbangan HRD serta General Manager; ringkasan tidak menentukan kelulusan atau penyelesaian program.",
     );
   } else {
     parts.push(
@@ -288,7 +288,7 @@ function parseJsonLoose(raw: string): unknown {
 
 /**
  * Validasi output LLM: hanya ringkasan penguasaan yang diterima.
- * Skor dan rekomendasi kontrak dari model tidak pernah dipakai.
+ * Skor dan keluaran model lain tidak pernah dipakai.
  */
 export function parseAiResponse(
   raw: string,

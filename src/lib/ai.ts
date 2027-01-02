@@ -102,7 +102,7 @@ async function callExternalAi(
     "Semua item lain masuk BELUM DIKUASAI beserta statusnya, catatan training, dan catatan Supervisor bila ada.",
     "Selain penguasaan, nilai konteks permintaan kelulusan Supervisor Departemen: status lengkap/parsial, alasan atau catatan supervisor, jumlah item disetujui/terisi, serta apakah masa training telah berakhir.",
     "Untuk permintaan kelulusan parsial—terutama yang diajukan meskipun learning journey belum tuntas karena masa training berakhir—jelaskan kondisi, alasan, dan konteks periode tersebut sebagai bahan pertimbangan HRD dan General Manager.",
-    "DILARANG memberi skor kesiapan, menilai siap/tidak siap, atau merekomendasikan Lanjut Kontrak, Perpanjang Probation, Tidak Dilanjutkan, atau keputusan lain. Penilaian konteks permintaan juga tidak boleh diubah menjadi rekomendasi keputusan kontrak.",
+    "DILARANG memberi skor kesiapan, menilai siap/tidak siap, atau menentukan kelulusan maupun penyelesaian program trainee. Penilaian konteks permintaan hanya menjadi bahan pertimbangan HRD dan General Manager.",
     "Tulis mastered sebagai ringkasan per area berisi judul item yang sudah dikuasai. Tulis unmastered sebagai item yang belum dikuasai beserta status dan catatan yang relevan.",
     "Jangan mengarang log_id. evidence_refs hanya boleh berisi log_id dari daftar evidence yang diberikan.",
     "Gunakan Bahasa Indonesia yang profesional dan ringkas.",
@@ -204,7 +204,7 @@ export async function generateAiSummary(
   if (existing) {
     await run(
       `UPDATE ai_summaries
-       SET readiness_score = ?, strengths_json = ?, gaps_json = ?, recommended_action = '',
+       SET readiness_score = ?, strengths_json = ?, gaps_json = ?,
            evidence_refs_json = ?, summary_text = ?, original_json = ?, override_notes = '',
            override_by = NULL, is_overridden = 0, model = ?, generated_by = ?, updated_by = ?,
            updated_at = ?
@@ -224,10 +224,10 @@ export async function generateAiSummary(
   } else {
     await run(
       `INSERT INTO ai_summaries
-         (property_id, trainee_id, readiness_score, strengths_json, gaps_json, recommended_action,
+         (property_id, trainee_id, readiness_score, strengths_json, gaps_json,
           evidence_refs_json, summary_text, original_json, override_notes, override_by, is_overridden,
           model, generated_by, updated_by, updated_at)
-       VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, '', NULL, 0, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', NULL, 0, ?, ?, ?, ?)`,
       propertyId,
       traineeId,
       core.readiness_score,

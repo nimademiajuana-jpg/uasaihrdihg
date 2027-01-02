@@ -1,9 +1,10 @@
 import type { NextRequest } from "next/server";
 import { requireApiOps } from "@/lib/auth";
-import { ACTION_LABELS, DECISION_LABELS } from "@/lib/constants";
+import { ACTION_LABELS } from "@/lib/constants";
 import { getAuditLogs } from "@/lib/audit";
 import { formatDateTime } from "@/lib/format";
 import { getPropertyStats } from "@/lib/queries";
+import { HRD_ROLES } from "@/lib/types";
 
 function csvCell(value: unknown): string {
   const text = value === null || value === undefined ? "" : String(value);
@@ -32,7 +33,7 @@ function csvResponse(csv: string, filename: string): Response {
 export async function GET(request: NextRequest) {
   const type = request.nextUrl.searchParams.get("type") ?? "recap";
 
-  const opsAuth = await requireApiOps(request, ["hrd", "hrd_staff", "gm"]);
+  const opsAuth = await requireApiOps(request, HRD_ROLES);
   if (!opsAuth.ok) return opsAuth.response;
   const propertyId = opsAuth.user.propertyId;
   const propertyCode = opsAuth.user.property.code;
@@ -73,8 +74,8 @@ export async function GET(request: NextRequest) {
         "Parsial",
         "Penguasaan (%)",
         "Persetujuan HRD",
-        "Keputusan Final",
-        "Tanggal Final",
+        "Tanda Tangan Akhir",
+        "Tanggal Tanda Tangan",
         "Sertifikat",
       ],
       stats.trainees.map((t) => [
@@ -90,7 +91,7 @@ export async function GET(request: NextRequest) {
         t.confirmationAt ? (t.confirmationIsPartial ? "Ya" : "Tidak") : "",
         t.aiScore ?? "",
         t.hrdVerifiedAt ? "Disetujui HRD" : "Belum disetujui",
-        t.decision ? DECISION_LABELS[t.decision] : "Belum ada",
+        t.gmApprovedAt ? "Sudah ditandatangani" : "Belum ditandatangani",
         t.gmApprovedAt ? formatDateTime(t.gmApprovedAt) : "",
         t.certificateId ? `Lihat sertifikat #${t.certificateId}` : "",
       ]),

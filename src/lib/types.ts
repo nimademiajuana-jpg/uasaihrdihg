@@ -48,16 +48,6 @@ export type ApprovalStatus =
   | "revision"
   | "incomplete";
 
-export type Decision =
-  | "lanjut_kontrak"
-  | "perpanjang_probation"
-  | "tidak_dilanjutkan";
-
-export type RecommendedAction =
-  | "Lanjut Kontrak"
-  | "Perpanjang Probation"
-  | "Tidak Dilanjutkan";
-
 export interface Property {
   id: number;
   brand: string;
@@ -130,7 +120,6 @@ export interface ManagedUser {
   confirmationAt: string | null;
   hrdVerifiedAt: string | null;
   gmApprovedAt: string | null;
-  decision: Decision | null;
   certificateId: number | null;
   aiScore: number | null;
   aiSummary: string | null;
@@ -199,8 +188,6 @@ export interface FinalDecision {
   hrd_note: string;
   gm_approved_by: number | null;
   gm_approved_at: string | null;
-  decision: Decision | null;
-  notes: string;
   updated_at: string;
   hrd_name?: string | null;
   gm_name?: string | null;
@@ -363,7 +350,6 @@ export interface TraineeSummary {
   confirmationIsPartial: boolean | null;
   hrdVerifiedAt: string | null;
   gmApprovedAt: string | null;
-  decision: Decision | null;
   certificateId: number | null;
   aiScore: number | null;
   aiSummary: string | null;

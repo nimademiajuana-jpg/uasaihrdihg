@@ -329,9 +329,9 @@ export function VerificationWorkspace({ items }: { items: VerificationItem[] }) 
                               Sertifikat belum diunggah
                             </StatusPill>
                           ) : null}
-                          {selectedAccount.decision ? (
+                          {selectedAccount.gmApprovedAt ? (
                             <StatusPill tone="success" dot={false} className="px-2 py-0.5 text-[10px]">
-                              Keputusan GM tersimpan
+                              Penyelesaian akhir ditandatangani GM
                             </StatusPill>
                           ) : null}
                         </div>
@@ -403,7 +403,7 @@ export function VerificationWorkspace({ items }: { items: VerificationItem[] }) 
                         {selectedConfirmation.is_partial === 1 && selectedTrainingPeriodEnded ? (
                           <p className="rounded-xl bg-amber-50 px-3 py-2 text-[10px] leading-relaxed text-amber-800">
                             Masa training telah berakhir, sementara learning journey belum tuntas. Permintaan parsial
-                            ini menjadi bahan pertimbangan HRD dan GM.
+                            ini menjadi bahan pertimbangan HRD dan General Manager.
                           </p>
                         ) : null}
                       </div>
@@ -752,8 +752,8 @@ export function VerificationWorkspace({ items }: { items: VerificationItem[] }) 
                         </span>
                         <p className="mt-3 text-sm font-semibold text-slateink">Belum ada sertifikat terbit</p>
                         <p className="mt-1 max-w-xs text-xs leading-relaxed text-[#7b7f85]">
-                          E-sertifikat terbit otomatis setelah keputusan final General Manager disimpan, lalu HRD
-                          mengunggahnya ke halaman trainee.
+                          E-sertifikat terbit otomatis setelah penyelesaian akhir ditandatangani General Manager, lalu
+                          HRD mengunggahnya ke halaman trainee.
                         </p>
                       </div>
                     )}

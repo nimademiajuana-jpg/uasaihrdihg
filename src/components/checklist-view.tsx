@@ -532,7 +532,8 @@ export function ChecklistView({
           <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-ihg/20 bg-ihg-soft px-3.5 py-3 text-xs leading-relaxed text-ihg">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} />
             <p>
-              Keputusan final telah ditetapkan General Manager. Checklist ini terkunci dan tidak dapat diubah lagi.
+              Penyelesaian akhir telah ditandatangani General Manager. Checklist ini terkunci dan tidak dapat diubah
+              lagi.
             </p>
           </div>
         ) : null}

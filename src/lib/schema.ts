@@ -97,7 +97,6 @@ CREATE TABLE IF NOT EXISTS ai_summaries (
   readiness_score INTEGER NOT NULL,
   strengths_json TEXT NOT NULL DEFAULT '[]',
   gaps_json TEXT NOT NULL DEFAULT '[]',
-  recommended_action TEXT NOT NULL,
   evidence_refs_json TEXT NOT NULL DEFAULT '[]',
   summary_text TEXT NOT NULL DEFAULT '',
   original_json TEXT,
@@ -119,13 +118,16 @@ CREATE TABLE IF NOT EXISTS final_decisions (
   hrd_note TEXT NOT NULL DEFAULT '',
   gm_approved_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
   gm_approved_at TEXT,
-  decision TEXT CHECK (decision IN ('lanjut_kontrak','perpanjang_probation','tidak_dilanjutkan')),
-  notes TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL
 );
 
--- Migrasi idempoten: catatan HRD untuk General Manager pada keputusan final.
+-- Migrasi idempoten: catatan HRD untuk General Manager pada penyelesaian akhir.
 ALTER TABLE final_decisions ADD COLUMN IF NOT EXISTS hrd_note TEXT NOT NULL DEFAULT '';
+
+-- Migrasi idempoten: hapus kolom lama yang tidak lagi digunakan; penyelesaian akhir hanya tanda tangan GM.
+ALTER TABLE ai_summaries DROP COLUMN IF EXISTS recommended_action;
+ALTER TABLE final_decisions DROP COLUMN IF EXISTS decision;
+ALTER TABLE final_decisions DROP COLUMN IF EXISTS notes;
 
 CREATE TABLE IF NOT EXISTS certificate_templates (
   id SERIAL PRIMARY KEY,
@@ -170,4 +172,15 @@ CREATE INDEX IF NOT EXISTS idx_submissions_user ON submissions(user_id);
 CREATE INDEX IF NOT EXISTS idx_confirmations_trainee ON journey_confirmations(trainee_id, confirmed_at);
 CREATE INDEX IF NOT EXISTS idx_audit_property_created ON audit_logs(property_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_certificates_trainee ON certificates(trainee_id);
+
+-- Bersihkan metadata audit lama yang tidak lagi relevan.
+UPDATE audit_logs
+SET metadata_json = (metadata_json::jsonb - 'decision' - 'decision_label' - 'notes')::text
+WHERE action = 'evaluation.finalized'
+  AND metadata_json IS NOT NULL
+  AND (
+    metadata_json LIKE '%"decision"%'
+    OR metadata_json LIKE '%"decision_label"%'
+    OR metadata_json LIKE '%"notes"%'
+  );
 `;

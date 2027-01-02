@@ -4,7 +4,6 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ReviewWorkspace } from "@/components/review-workspace";
 import {
-  DecisionBadge,
   EmptyState,
   InitialsAvatar,
   MiniProgress,
@@ -16,7 +15,7 @@ import { ROLE_LABELS } from "@/lib/constants";
 import { cn } from "@/lib/format";
 import { getPropertyStats, getTraineeOverview } from "@/lib/queries";
 import {
-  LEADERSHIP_ROLES,
+  HRD_ROLES,
   SUPERVISOR_ROLES,
   isSupervisorRole,
   type TraineeSummary,
@@ -41,7 +40,7 @@ export default async function ReviewsPage({
 }: {
   searchParams: Promise<{ trainee?: string }>;
 }) {
-  const user = await requireOpsPage([...LEADERSHIP_ROLES, ...SUPERVISOR_ROLES]);
+  const user = await requireOpsPage([...HRD_ROLES, ...SUPERVISOR_ROLES]);
   const { trainee: traineeParam } = await searchParams;
   const canReview = isSupervisorRole(user.role);
   const supervisorDepartment = user.department;
@@ -57,12 +56,12 @@ export default async function ReviewsPage({
 
   const header = (
     <PageHeader
-      eyebrow={ROLE_LABELS[user.role] ?? (canReview ? "Supervisor Departemen" : "General Manager")}
+      eyebrow={ROLE_LABELS[user.role] ?? (canReview ? "Supervisor Departemen" : "HRD")}
       title={canReview ? "Ruang Tinjauan Departemen" : "Pantau Tinjauan Supervisor"}
       description={
         canReview
           ? `Tinjau setiap item checklist trainee di departemen ${supervisorDepartment ?? "Anda"} pada ${user.property.hotel_name}: setujui, minta revisi, atau tandai belum lengkap. Setelah selesai, ajukan permintaan kelulusan ke HRD. Permintaan parsial tetap dapat diajukan dengan alasan, misalnya karena masa training telah berakhir.`
-          : `Lihat hasil tinjauan item per item yang dilakukan Supervisor Departemen untuk trainee di ${user.property.hotel_name}. Mode hanya baca — persetujuan permintaan kelulusan oleh HRD dan keputusan final GM dilakukan melalui halaman evaluasi.`
+          : `Lihat hasil tinjauan item per item yang dilakukan Supervisor Departemen untuk trainee di ${user.property.hotel_name}. Mode hanya baca — persetujuan permintaan kelulusan oleh HRD dan tanda tangan akhir GM dilakukan melalui halaman evaluasi.`
       }
     />
   );
@@ -141,7 +140,7 @@ export default async function ReviewsPage({
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       {trainee.gmApprovedAt ? (
-                        <DecisionBadge decision={trainee.decision} />
+                        <StatusPill tone="success">Selesai — Ditandatangani GM</StatusPill>
                       ) : trainee.confirmationAt ? (
                         trainee.confirmationIsPartial ? (
                           <StatusPill tone="warning">Parsial</StatusPill>
@@ -191,7 +190,7 @@ export default async function ReviewsPage({
               hrdVerifiedAt={overview.finalDecision?.hrd_approved_at ?? null}
               finalized={overview.finalized}
               canReview={canReview}
-              roleLabel={ROLE_LABELS[user.role] ?? (canReview ? "Supervisor Departemen" : "General Manager")}
+              roleLabel={ROLE_LABELS[user.role] ?? (canReview ? "Supervisor Departemen" : "HRD")}
               trainingStartDate={overview.trainee.trainingStartDate}
               trainingEndDate={overview.trainee.trainingEndDate}
             />

@@ -4,7 +4,7 @@ import { logAudit } from "@/lib/audit";
 import { jsonError, requireApiOps } from "@/lib/auth";
 import { get, nowIso, run } from "@/lib/db";
 import { getLatestConfirmationForTrainee } from "@/lib/queries";
-import { LEADERSHIP_ROLES, type AiSummaryRow, type UserRow } from "@/lib/types";
+import { HRD_ROLES, type AiSummaryRow, type UserRow } from "@/lib/types";
 
 async function getSummaryRow(traineeId: number): Promise<AiSummaryRow | null> {
   return (
@@ -27,7 +27,7 @@ function cleanList(value: unknown, max = 12): string[] | null {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await requireApiOps(request, LEADERSHIP_ROLES);
+  const auth = await requireApiOps(request, HRD_ROLES);
   if (!auth.ok) return auth.response;
   const actor = auth.user;
 
@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const auth = await requireApiOps(request, LEADERSHIP_ROLES);
+  const auth = await requireApiOps(request, HRD_ROLES);
   if (!auth.ok) return auth.response;
   const actor = auth.user;
 

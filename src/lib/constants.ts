@@ -87,24 +87,6 @@ export const APPROVAL_TONES: Record<string, "neutral" | "success" | "warning" | 
   incomplete: "danger",
 };
 
-export const DECISION_LABELS: Record<string, string> = {
-  lanjut_kontrak: "Lanjut Kontrak",
-  perpanjang_probation: "Perpanjang Probation",
-  tidak_dilanjutkan: "Tidak Dilanjutkan",
-};
-
-export const DECISION_TONES: Record<string, "success" | "warning" | "danger"> = {
-  lanjut_kontrak: "success",
-  perpanjang_probation: "warning",
-  tidak_dilanjutkan: "danger",
-};
-
-export const RECOMMENDED_ACTIONS = [
-  "Lanjut Kontrak",
-  "Perpanjang Probation",
-  "Tidak Dilanjutkan",
-] as const;
-
 export const ACTION_LABELS: Record<string, string> = {
   "auth.login_success": "Login berhasil",
   "auth.login_failed": "Login gagal",
@@ -128,7 +110,7 @@ export const ACTION_LABELS: Record<string, string> = {
   "ai.generated": "AI Auto-Summary dibuat",
   "ai.overridden": "AI Auto-Summary di-override",
   "evaluation.hrd_verified": "Permintaan kelulusan disetujui HRD",
-  "evaluation.finalized": "Keputusan final GM",
+  "evaluation.finalized": "Penyelesaian akhir ditandatangani GM",
   "evaluation.reopened": "Persetujuan HRD dibuka ulang",
   "certificate.issued": "E-Sertifikat diterbitkan",
   "certificate.uploaded": "E-Sertifikat diunggah ke halaman trainee",

@@ -7,13 +7,13 @@ import { requireOpsPage } from "@/lib/auth";
 import { DEPARTMENT_LABELS } from "@/lib/constants";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { getCertificateTemplate, getIssuedCertificates } from "@/lib/queries";
-import { LEADERSHIP_ROLES, isHrdRole } from "@/lib/types";
+import { HRD_ROLES } from "@/lib/types";
 
 export const metadata: Metadata = { title: "E-Sertifikat" };
 
 export default async function HrCertificatesPage() {
-  const user = await requireOpsPage(LEADERSHIP_ROLES);
-  const canEdit = isHrdRole(user.role);
+  const user = await requireOpsPage(HRD_ROLES);
+  const canEdit = true;
   const [template, certificates] = await Promise.all([
     getCertificateTemplate(user.propertyId),
     getIssuedCertificates(user.propertyId),
@@ -25,7 +25,7 @@ export default async function HrCertificatesPage() {
       <PageHeader
         eyebrow="Penerbitan & Konfigurasi"
         title={canEdit ? "E-Sertifikat" : "E-Sertifikat (Hanya Baca)"}
-        description={`Sertifikat dibuat otomatis setelah keputusan final GM, lalu diunggah HRD melalui menu Verifikasi agar tampil di halaman trainee. Konfigurasi template berlaku untuk sertifikat berikutnya di ${user.property.hotel_name}.`}
+        description={`Sertifikat dibuat otomatis setelah penyelesaian akhir ditandatangani GM, lalu diunggah HRD melalui menu Verifikasi agar tampil di halaman trainee. Konfigurasi template berlaku untuk sertifikat berikutnya di ${user.property.hotel_name}.`}
         actions={
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
             <span className="rounded-full bg-white px-3 py-1.5 text-navy ring-1 ring-inset ring-line">
@@ -65,7 +65,7 @@ export default async function HrCertificatesPage() {
             <EmptyState
               icon={<Award className="h-5 w-5 text-ihg" strokeWidth={1.7} />}
               title="Belum ada sertifikat terbit"
-              description="Sertifikat akan terbit otomatis setelah HRD menyetujui permintaan kelulusan Supervisor dan GM mengambil keputusan final."
+              description="Sertifikat akan terbit otomatis setelah HRD menyetujui permintaan kelulusan Supervisor dan GM menandatangani penyelesaian akhir."
             />
           </div>
         ) : (

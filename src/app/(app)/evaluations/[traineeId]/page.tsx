@@ -6,7 +6,7 @@ import { AiSummaryPanel, type AiSummaryView } from "@/components/ai-summary-pane
 import { AuditTrail } from "@/components/audit-trail";
 import { ChecklistRecap } from "@/components/checklist-recap";
 import { FinalDecisionPanel } from "@/components/final-decision-panel";
-import { DecisionBadge, MiniProgress, PageHeader, StatusPill } from "@/components/ui";
+import { MiniProgress, PageHeader, StatusPill } from "@/components/ui";
 import { requireOpsPage } from "@/lib/auth";
 import { ROLE_LABELS } from "@/lib/constants";
 import { cn, formatDate } from "@/lib/format";
@@ -31,6 +31,44 @@ function hasTrainingPeriodEnded(endDate: string | null): boolean {
   return !Number.isNaN(endedAt) && endedAt < Date.now();
 }
 
+function SummaryItems({ title, items, tone }: { title: string; items: string[]; tone: "forest" | "amber" }) {
+  if (items.length === 0) return null;
+  return (
+    <div className={tone === "forest" ? "rounded-xl bg-forest-soft/50 p-3.5" : "rounded-xl bg-amber-50 p-3.5"}>
+      <p
+        className={
+          tone === "forest"
+            ? "text-[10px] font-semibold uppercase tracking-wider text-forest"
+            : "text-[10px] font-semibold uppercase tracking-wider text-amber-700"
+        }
+      >
+        {title}
+      </p>
+      <ul
+        className={
+          tone === "forest"
+            ? "mt-2 space-y-1.5 text-xs leading-relaxed text-[#334155]"
+            : "mt-2 space-y-1.5 text-xs leading-relaxed text-[#5b4a2f]"
+        }
+      >
+        {items.map((item, index) => (
+          <li key={`${item}-${index}`} className="flex gap-2">
+            <span
+              className={
+                tone === "forest"
+                  ? "mt-[7px] h-1 w-1 shrink-0 rounded-full bg-forest"
+                  : "mt-[7px] h-1 w-1 shrink-0 rounded-full bg-amber-500"
+              }
+              aria-hidden="true"
+            />
+            <span className="min-w-0">{item}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default async function EvaluationPage({
   params,
 }: {
@@ -44,7 +82,6 @@ export default async function EvaluationPage({
   const overview = await getTraineeOverview(traineeId);
   if (!overview || overview.trainee.propertyId !== user.propertyId) notFound();
 
-  const logs = await getTraineeAuditLogs(traineeId, 80);
   const { counts, latestConfirmation, finalDecision, certificate, aiSummary } = overview;
   const aiView: AiSummaryView | null = aiSummary
     ? {
@@ -61,8 +98,107 @@ export default async function EvaluationPage({
       }
     : null;
 
-  const canEdit = user.role === "hrd" || user.role === "hrd_staff" || user.role === "gm";
-  const viewerRole: "hrd" | "gm" = user.role === "gm" ? "gm" : "hrd";
+  if (user.role === "gm") {
+    if (!finalDecision?.hrd_approved_at && !finalDecision?.gm_approved_at) notFound();
+
+    return (
+      <div>
+        <PageHeader
+          eyebrow={`Penyelesaian Akhir Trainee · ${ROLE_LABELS[user.role]}`}
+          title={overview.trainee.fullName}
+          description={
+            <>
+              <span className="font-mono text-xs">{overview.trainee.username}</span> · Departemen{" "}
+              {overview.trainee.department} · Cohort {overview.trainee.cohort ?? "—"} · {overview.property.hotel_name}
+            </>
+          }
+          actions={
+            <Link href="/dashboard" className="btn-secondary">
+              <ArrowLeft className="h-4 w-4" strokeWidth={1.8} />
+              Kembali ke Dashboard
+            </Link>
+          }
+        />
+
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
+          <section className="card min-w-0 overflow-hidden">
+            <div className="flex items-start gap-3 border-b border-line px-5 py-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ihg-soft text-ihg">
+                <Sparkles className="h-[18px] w-[18px]" strokeWidth={1.8} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-base font-bold text-navy">Ringkasan Akhir Trainee</h2>
+                <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                  Ringkasan penguasaan dan perkembangan belajar trainee.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-4 px-5 py-5">
+              {aiView ? (
+                <>
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                      <p className="section-label mb-1">Penguasaan</p>
+                      <p className="flex items-baseline gap-1.5">
+                        <span className="text-4xl font-bold tracking-tight text-navy">
+                          {aiView.mastery_percent}
+                        </span>
+                        <span className="text-sm font-semibold text-muted">%</span>
+                      </p>
+                    </div>
+                    <p className="text-xs font-medium text-muted">
+                      {counts.approved}/{counts.total} item disetujui Supervisor
+                    </p>
+                  </div>
+
+                  <p className="text-sm leading-relaxed text-slateink">
+                    {aiView.summary_text || "Ringkasan naratif belum tersedia."}
+                  </p>
+
+                  {aiView.mastered.length > 0 || aiView.unmastered.length > 0 ? (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <SummaryItems title="Sudah dikuasai" items={aiView.mastered} tone="forest" />
+                      <SummaryItems title="Belum dikuasai" items={aiView.unmastered} tone="amber" />
+                    </div>
+                  ) : null}
+
+                  <p className="text-[11px] text-muted">
+                    {aiView.is_overridden ? "Disunting HRD" : "AI Auto-Summary"} · Diperbarui{" "}
+                    {formatDate(aiView.updated_at)}
+                  </p>
+                </>
+              ) : (
+                <p className="text-sm leading-relaxed text-muted">
+                  Belum ada ringkasan akhir. Silakan hubungi HRD bila ringkasan belum tersedia.
+                </p>
+              )}
+            </div>
+          </section>
+
+          <div className="min-w-0 xl:sticky xl:top-20 xl:self-start">
+            <FinalDecisionPanel
+              traineeId={traineeId}
+              viewerRole="gm"
+              confirmation={latestConfirmation}
+              trainingStartDate={overview.trainee.trainingStartDate}
+              trainingEndDate={overview.trainee.trainingEndDate}
+              hrdApprovedAt={finalDecision?.hrd_approved_at ?? null}
+              hrdApprovedByName={finalDecision?.hrd_name ?? null}
+              hrdNote={finalDecision?.hrd_note ?? ""}
+              finalized={overview.finalized}
+              gmApprovedAt={finalDecision?.gm_approved_at ?? null}
+              gmApprovedByName={finalDecision?.gm_name ?? null}
+              certificate={null}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const logs = await getTraineeAuditLogs(traineeId, 80);
+  const canEdit = user.role === "hrd" || user.role === "hrd_staff";
   const trainingPeriodEnded = hasTrainingPeriodEnded(overview.trainee.trainingEndDate);
 
   return (
@@ -77,10 +213,10 @@ export default async function EvaluationPage({
           </>
         }
         actions={
-          <Link href={user.role === "gm" ? "/dashboard" : `/reviews?trainee=${traineeId}`} className="btn-secondary">
+          <Link href={`/reviews?trainee=${traineeId}`} className="btn-secondary">
             <ArrowLeft className="h-4 w-4" strokeWidth={1.8} />
-            {user.role === "gm" ? null : <ClipboardList className="h-4 w-4" strokeWidth={1.8} />}
-            {user.role === "gm" ? "Kembali ke Dashboard" : "Lihat Ruang Tinjauan"}
+            <ClipboardList className="h-4 w-4" strokeWidth={1.8} />
+            Lihat Ruang Tinjauan
           </Link>
         }
       />
@@ -152,7 +288,7 @@ export default async function EvaluationPage({
               </p>
               <p className="mt-1 text-[11px] font-semibold text-ink">Item disetujui Supervisor</p>
               <p className="mt-1 text-[10px] text-muted">
-                {aiView.is_overridden ? "Di-override HRD/GM" : `Model ${aiView.model}`} ·{" "}
+                {aiView.is_overridden ? "Di-override HRD" : `Model ${aiView.model}`} ·{" "}
                 {formatDate(aiView.updated_at)}
               </p>
             </>
@@ -161,14 +297,20 @@ export default async function EvaluationPage({
           )}
         </div>
         <div className="p-4 sm:p-5">
-          <p className="section-label mb-2">Keputusan Final</p>
-          <DecisionBadge decision={finalDecision?.gm_approved_at ? finalDecision.decision : null} />
+          <p className="section-label mb-2">Penyelesaian Akhir</p>
+          {finalDecision?.gm_approved_at ? (
+            <StatusPill tone="success">Selesai — Ditandatangani GM</StatusPill>
+          ) : finalDecision?.hrd_approved_at ? (
+            <StatusPill tone="warning">Menunggu Tanda Tangan GM</StatusPill>
+          ) : (
+            <StatusPill tone="neutral">Belum ada permintaan</StatusPill>
+          )}
           <p className="mt-2 text-[11px] leading-relaxed text-muted">
             {finalDecision?.gm_approved_at
               ? `Ditandatangani ${formatDate(finalDecision.gm_approved_at)} oleh ${finalDecision.gm_name ?? "General Manager"}`
               : finalDecision?.hrd_approved_at
                 ? `Permintaan disetujui HRD ${formatDate(finalDecision.hrd_approved_at)} · menunggu tanda tangan GM`
-                : "Belum ada keputusan final."}
+                : "Belum ada tanda tangan akhir."}
             {certificate ? ` · Sertifikat ${certificate.certificate_number}` : ""}
           </p>
           {finalDecision?.hrd_note ? (
@@ -195,7 +337,7 @@ export default async function EvaluationPage({
           />
           <FinalDecisionPanel
             traineeId={traineeId}
-            viewerRole={viewerRole}
+            viewerRole="hrd"
             confirmation={latestConfirmation}
             trainingStartDate={overview.trainee.trainingStartDate}
             trainingEndDate={overview.trainee.trainingEndDate}
@@ -205,8 +347,6 @@ export default async function EvaluationPage({
             finalized={overview.finalized}
             gmApprovedAt={finalDecision?.gm_approved_at ?? null}
             gmApprovedByName={finalDecision?.gm_name ?? null}
-            decision={finalDecision?.decision ?? null}
-            notes={finalDecision?.notes ?? ""}
             certificate={
               certificate
                 ? {

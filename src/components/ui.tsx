@@ -1,10 +1,5 @@
 import type { ReactNode } from "react";
-import {
-  APPROVAL_LABELS,
-  APPROVAL_TONES,
-  DECISION_LABELS,
-  DECISION_TONES,
-} from "@/lib/constants";
+import { APPROVAL_LABELS, APPROVAL_TONES } from "@/lib/constants";
 import { cn, initials, percent } from "@/lib/format";
 
 export type Tone = "neutral" | "success" | "warning" | "danger" | "info";
@@ -54,21 +49,6 @@ export function ApprovalBadge({ status }: { status: string }) {
   return (
     <StatusPill tone={APPROVAL_TONES[status] ?? "neutral"}>
       {APPROVAL_LABELS[status] ?? status}
-    </StatusPill>
-  );
-}
-
-export function DecisionBadge({
-  decision,
-  pendingLabel = "Menunggu Keputusan",
-}: {
-  decision: string | null | undefined;
-  pendingLabel?: string;
-}) {
-  if (!decision) return <StatusPill tone="neutral">{pendingLabel}</StatusPill>;
-  return (
-    <StatusPill tone={DECISION_TONES[decision] ?? "neutral"}>
-      {DECISION_LABELS[decision] ?? decision}
     </StatusPill>
   );
 }

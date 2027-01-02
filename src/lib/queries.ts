@@ -5,7 +5,6 @@ import type {
   AuditLogRow,
   CertificateRecord,
   CertificateTemplate,
-  Decision,
   Department,
   FinalDecision,
   JourneyConfirmation,
@@ -374,7 +373,6 @@ export function toTraineeSummary(overview: TraineeOverview): TraineeSummary {
       : null,
     hrdVerifiedAt: overview.finalDecision?.hrd_approved_at ?? null,
     gmApprovedAt: overview.finalDecision?.gm_approved_at ?? null,
-    decision: overview.finalDecision?.decision ?? null,
     certificateId: overview.certificate?.id ?? null,
     aiScore: overview.aiSummary?.readiness_score ?? null,
     aiSummary: overview.aiSummary?.summary_text ?? null,
@@ -438,7 +436,7 @@ export async function getTraineesByProperty(
 
   if (trainees.length === 0) return [];
 
-  const [modules, submissions, confirmations, aiSummaries, decisions, certificates] =
+  const [modules, submissions, confirmations, aiSummaries, finalDecisions, certificates] =
     await Promise.all([
       all<BulkModuleRow>(
         "SELECT id, scope, department FROM modules WHERE property_id = ? AND is_active = 1",
@@ -501,7 +499,9 @@ export async function getTraineesByProperty(
   }
 
   const aiByTrainee = new Map(aiSummaries.map((ai) => [ai.trainee_id, ai]));
-  const decisionByTrainee = new Map(decisions.map((decision) => [decision.trainee_id, decision]));
+  const finalDecisionByTrainee = new Map(
+    finalDecisions.map((finalDecision) => [finalDecision.trainee_id, finalDecision]),
+  );
 
   const certificateByTrainee = new Map<
     number,
@@ -568,7 +568,7 @@ export async function getTraineesByProperty(
     }
 
     const ai = aiByTrainee.get(trainee.id);
-    const decision = decisionByTrainee.get(trainee.id);
+    const finalDecision = finalDecisionByTrainee.get(trainee.id);
     const certificate = certificateByTrainee.get(trainee.id);
 
     summaries.push({
@@ -586,18 +586,17 @@ export async function getTraineesByProperty(
       pending,
       confirmationAt: confirmedAt,
       confirmationIsPartial: confirmation ? confirmation.is_partial === 1 : null,
-      hrdVerifiedAt: decision?.hrd_approved_at ?? null,
-      gmApprovedAt: decision?.gm_approved_at ?? null,
-      decision: decision?.decision ?? null,
+      hrdVerifiedAt: finalDecision?.hrd_approved_at ?? null,
+      gmApprovedAt: finalDecision?.gm_approved_at ?? null,
       certificateId: certificate?.id ?? null,
       aiScore: ai?.readiness_score ?? null,
       aiSummary: ai?.summary_text ?? null,
       aiStrengths: parseStringArray(ai?.strengths_json),
       aiGaps: parseStringArray(ai?.gaps_json),
       aiUpdatedAt: ai?.updated_at ?? null,
-      hrdNote: decision?.hrd_note ?? "",
-      hrdApprovedByName: decision?.hrd_name ?? null,
-      gmApprovedByName: decision?.gm_name ?? null,
+      hrdNote: finalDecision?.hrd_note ?? "",
+      hrdApprovedByName: finalDecision?.hrd_name ?? null,
+      gmApprovedByName: finalDecision?.gm_name ?? null,
       unconfirmedCount,
     });
   }
@@ -798,11 +797,4 @@ export async function getFinalDecision(traineeId: number): Promise<FinalDecision
       traineeId,
     )) ?? null
   );
-}
-
-export function decisionTone(decision: Decision | null | undefined): "neutral" | "success" | "warning" | "danger" {
-  if (decision === "lanjut_kontrak") return "success";
-  if (decision === "perpanjang_probation") return "warning";
-  if (decision === "tidak_dilanjutkan") return "danger";
-  return "neutral";
 }

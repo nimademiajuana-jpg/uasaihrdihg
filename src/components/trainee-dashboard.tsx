@@ -73,7 +73,7 @@ export async function TraineeDashboard({ user }: { user: OpsSessionUser }) {
             title={
               certificate
                 ? "E-sertifikat sedang menunggu diunggah HRD ke halaman trainee."
-                : "E-sertifikat tersedia setelah keputusan final General Manager."
+                : "E-sertifikat tersedia setelah penyelesaian akhir ditandatangani General Manager."
             }
             className="inline-flex shrink-0 cursor-not-allowed items-center gap-2.5 self-start rounded-full px-2 py-1.5 text-sm font-semibold text-[#a3a6aa] sm:mt-1"
           >
@@ -115,7 +115,7 @@ export async function TraineeDashboard({ user }: { user: OpsSessionUser }) {
             <p>
               Ada <span className="font-bold">{unconfirmedCount} perubahan</span> sejak permintaan kelulusan terakhir
               diajukan. Perubahan tersebut perlu ditinjau ulang sebelum Supervisor Departemen mengajukan pembaruan
-              permintaan kelulusan ke HRD dan keputusan GM.
+              permintaan kelulusan ke HRD dan tanda tangan akhir General Manager.
             </p>
           </div>
         ) : null}

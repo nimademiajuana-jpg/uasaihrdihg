@@ -73,14 +73,8 @@ function navItemsFor(user: OpsSessionUser): NavItem[] {
       settings,
     ];
   }
-  // General Manager
-  return [
-    dashboard,
-    { href: "/reviews", label: "Pantau Tinjauan", icon: <ClipboardList className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
-    { href: "/hr/modules", label: "Lihat Modul", icon: <BookOpenCheck className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
-    { href: "/hr/certificates", label: "E-Sertifikat", icon: <Award className="h-[18px] w-[18px]" strokeWidth={1.7} /> },
-    settings,
-  ];
+  // General Manager hanya melihat dashboard untuk menandatangani penyelesaian akhir.
+  return [dashboard, settings];
 }
 
 function isActive(pathname: string, item: NavItem): boolean {
@@ -281,7 +275,7 @@ export function AppShell({ user, children }: { user: OpsSessionUser; children: R
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
 
         <footer className="no-print px-4 pb-8 text-[11px] leading-relaxed text-muted sm:px-6 lg:px-8">
-          IHG Learning Journey Tracker v1.1 · Data demo untuk UAS AI in Business · Keputusan akhir tetap berada pada General Manager.
+          IHG Learning Journey Tracker v1.1 · Data demo untuk UAS AI in Business · Penyelesaian akhir ditandatangani oleh General Manager.
         </footer>
       </div>
     </div>

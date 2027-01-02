@@ -297,10 +297,10 @@ async function insertAiSummary(input: SeedAiInput): Promise<void> {
   };
   await run(
     `INSERT INTO ai_summaries
-       (property_id, trainee_id, readiness_score, strengths_json, gaps_json, recommended_action,
+       (property_id, trainee_id, readiness_score, strengths_json, gaps_json,
         evidence_refs_json, summary_text, original_json, override_notes, override_by, is_overridden,
         model, generated_by, updated_by, updated_at)
-     VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, '', NULL, 0, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', NULL, 0, ?, ?, ?, ?)`,
     input.propertyId,
     input.traineeId,
     input.masteryPercent,
@@ -542,14 +542,14 @@ async function seed(): Promise<void> {
     const hrdAt = at(9, 0);
     const hrdNote =
       `Checklist lengkap ${totalItems}/${totalItems} dan seluruh item telah disetujui Supervisor. ` +
-      "HRD menilai kesiapan trainee tinggi dan meneruskan permintaan keputusan final kepada General Manager.";
+      "HRD menilai kesiapan trainee tinggi dan meneruskan permintaan kelulusan kepada General Manager untuk tanda tangan akhir.";
     await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "evaluation.hrd_verified", targetType: "final_decision", targetId: alya, metadata: { trainee_id: alya, hrd_note: hrdNote }, createdAt: hrdAt });
     const gmAt = at(7, 0);
-    await logAudit({ propertyId: propNusaDua, actorId: gmNusaDua, action: "evaluation.finalized", targetType: "final_decision", targetId: alya, metadata: { trainee_id: alya, decision: "lanjut_kontrak", notes: "Kinerja konsisten dan seluruh checklist terverifikasi." }, createdAt: gmAt });
+    await logAudit({ propertyId: propNusaDua, actorId: gmNusaDua, action: "evaluation.finalized", targetType: "final_decision", targetId: alya, metadata: { trainee_id: alya }, createdAt: gmAt });
     await run(
       `INSERT INTO final_decisions
-         (property_id, trainee_id, hrd_approved_by, hrd_approved_at, hrd_note, gm_approved_by, gm_approved_at, decision, notes, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'lanjut_kontrak', ?, ?)`,
+         (property_id, trainee_id, hrd_approved_by, hrd_approved_at, hrd_note, gm_approved_by, gm_approved_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       propNusaDua,
       alya,
       hrdNusaDua,
@@ -557,7 +557,6 @@ async function seed(): Promise<void> {
       hrdNote,
       gmNusaDua,
       gmAt,
-      "Kinerja konsisten dan seluruh checklist terverifikasi.",
       gmAt,
     );
     const certAt = addMs(gmAt, 2 * MINUTE);
@@ -666,7 +665,7 @@ async function seed(): Promise<void> {
     }
 
     const confirmAt = at(3, 0);
-    const confirmNote = `Masa probation berakhir; ${approvedCount}/${totalItems} item disetujui, 1 revisi, 2 belum lengkap, dan ${draftGapCount} modul belum diisi. Paket dikirim parsial untuk keputusan HRD & GM.`;
+    const confirmNote = `Masa probation berakhir; ${approvedCount}/${totalItems} item disetujui, 1 revisi, 2 belum lengkap, dan ${draftGapCount} modul belum diisi. Paket dikirim parsial untuk ditinjau HRD.`;
     const confirmLog = await confirmPackage({ propertyId: propNusaDua, traineeId: citra, department: "F&B Service", dmId: hrdNusaDua, filled: filledCount, approved: approvedCount, total: totalItems, partial: true, note: confirmNote, confirmedAt: confirmAt });
     const aiAt = at(2, 12);
     const strengths = strengthLines(5, "F&B Service", approvedFbsIndexes);
@@ -837,12 +836,12 @@ async function seed(): Promise<void> {
     const hrdAt = at(1, 0);
     const hrdNote =
       `Checklist ${approvedCount}/${totalItems} item telah disetujui Supervisor dengan ${unmasteredCount} item belum dikuasai. ` +
-      "HRD menyetujui pengajuan karena masa training berakhir dan merekomendasikan perpanjangan probation untuk menutup gap Opera PMS serta Night Audit.";
+      "HRD menyetujui permintaan kelulusan karena masa training berakhir; gap Opera PMS serta Night Audit menjadi bahan pertimbangan General Manager.";
     await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "evaluation.hrd_verified", targetType: "final_decision", targetId: komang, metadata: { trainee_id: komang, hrd_note: hrdNote }, createdAt: hrdAt });
     await run(
       `INSERT INTO final_decisions
-         (property_id, trainee_id, hrd_approved_by, hrd_approved_at, hrd_note, gm_approved_by, gm_approved_at, decision, notes, updated_at)
-       VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, '', ?)`,
+         (property_id, trainee_id, hrd_approved_by, hrd_approved_at, hrd_note, gm_approved_by, gm_approved_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, NULL, NULL, ?)`,
       propNusaDua,
       komang,
       hrdNusaDua,

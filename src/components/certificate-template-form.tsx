@@ -155,7 +155,7 @@ export function CertificateTemplateForm({
           <h2 className="text-base font-bold text-navy">Template E-Sertifikat</h2>
           <p className="mt-0.5 text-xs leading-relaxed text-muted">
             Atur identitas hotel, warna aksen, penandatangan, dan prefix nomor sertifikat untuk {propertyCode}.
-            Sertifikat baru mengikuti template ini saat GM mengambil keputusan final.
+            Sertifikat baru mengikuti template ini saat GM menandatangani penyelesaian akhir.
           </p>
         </div>
         {canEdit ? (
@@ -177,8 +177,7 @@ export function CertificateTemplateForm({
         <div className="flex items-start gap-3 border-b border-line bg-surface/60 px-5 py-3.5 text-xs leading-relaxed text-muted">
           <Eye className="mt-0.5 h-4 w-4 shrink-0 text-navy" strokeWidth={1.8} />
           <p>
-            Mode hanya baca — General Manager dapat melihat konfigurasi sertifikat, tetapi perubahan hanya dapat
-            dilakukan HRD Manager properti.
+            Mode hanya baca — perubahan konfigurasi sertifikat hanya dapat dilakukan HRD Manager properti.
           </p>
         </div>
       ) : null}

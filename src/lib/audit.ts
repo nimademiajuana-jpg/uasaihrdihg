@@ -108,7 +108,7 @@ export function evidenceLabel(log: AuditLogRow): string {
   }
   if (log.action === "evaluation.hrd_verified") return "Permintaan kelulusan disetujui HRD";
   if (log.action === "evaluation.finalized") {
-    return `Keputusan final GM: ${String(metadata.decision ?? "—")}`;
+    return "Penyelesaian akhir ditandatangani General Manager";
   }
   if (log.action === "evaluation.reopened") return "Persetujuan HRD dibuka ulang";
   return log.action;

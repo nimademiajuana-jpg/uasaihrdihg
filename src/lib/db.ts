@@ -167,6 +167,18 @@ async function isSchemaReady(): Promise<boolean> {
            SELECT 1 FROM information_schema.columns
            WHERE table_schema = current_schema() AND table_name = 'final_decisions' AND column_name = 'hrd_note'
          )
+         AND NOT EXISTS (
+           SELECT 1 FROM information_schema.columns
+           WHERE table_schema = current_schema() AND table_name = 'ai_summaries' AND column_name = 'recommended_action'
+         )
+         AND NOT EXISTS (
+           SELECT 1 FROM information_schema.columns
+           WHERE table_schema = current_schema() AND table_name = 'final_decisions' AND column_name = 'decision'
+         )
+         AND NOT EXISTS (
+           SELECT 1 FROM information_schema.columns
+           WHERE table_schema = current_schema() AND table_name = 'final_decisions' AND column_name = 'notes'
+         )
          AND EXISTS (
            SELECT 1 FROM pg_constraint
            WHERE conrelid = 'users'::regclass

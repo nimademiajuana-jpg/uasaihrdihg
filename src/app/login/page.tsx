@@ -35,7 +35,7 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
     label: "Komang Aditya · Trainee FO (parsial)",
     username: "trainee.k.dps",
     secret: DEMO_PIN,
-    hint: "Nusa Dua · 50 item, paket parsial, penguasaan 86%, menunggu keputusan GM",
+    hint: "Nusa Dua · 50 item, paket parsial, penguasaan 86%, menunggu tanda tangan GM",
   },
   {
     label: "Putu Indah · Trainee F&B Service (berjalan)",
@@ -62,7 +62,7 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
     label: "I Ketut Mahendra · General Manager",
     username: "gm.dps",
     secret: DEMO_PIN,
-    hint: "Keputusan final, terbitkan e-sertifikat, lihat rekap",
+    hint: "Tinjau ringkasan akhir & catatan HRD, lalu tandatangani penyelesaian akhir",
   },
 ];
 

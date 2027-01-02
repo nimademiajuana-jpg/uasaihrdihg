@@ -8,7 +8,7 @@ import { DEPARTMENT_LABELS } from "@/lib/constants";
 import { formatDate, initials } from "@/lib/format";
 import { participantChecklistPath } from "@/lib/navigation";
 import { getCertificateById } from "@/lib/queries";
-import { isParticipantRole } from "@/lib/types";
+import { isHrdRole, isParticipantRole } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Detail E-Sertifikat" };
 
@@ -31,6 +31,7 @@ export default async function CertificatePage({
   if (!cert) notFound();
 
   const isParticipant = isParticipantRole(user.role);
+  if (!isParticipant && !isHrdRole(user.role)) notFound();
   if (isParticipant && (cert.trainee_id !== user.id || cert.is_published !== 1)) notFound();
   if (!isParticipant && cert.property_id !== user.propertyId) notFound();
 
@@ -178,7 +179,7 @@ export default async function CertificatePage({
           <div className="flex items-start gap-2.5">
             <Award className="mt-0.5 h-4 w-4 shrink-0 text-ihg" strokeWidth={1.8} />
             <p>
-              Sertifikat elektronik ini diterbitkan setelah persetujuan HRD atas permintaan kelulusan dan keputusan final GM. Gunakan tombol
+              Sertifikat elektronik ini diterbitkan setelah persetujuan HRD atas permintaan kelulusan dan tanda tangan akhir General Manager. Gunakan tombol
               cetak untuk menyimpan sebagai PDF (A4 landscape) atau unduh file SVG-nya.
             </p>
           </div>

@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { requireApiOps } from "@/lib/auth";
+import { HRD_ROLES } from "@/lib/types";
 import {
   buildAnalyticsPdf,
   buildAnalyticsXlsx,
@@ -35,7 +36,7 @@ function cleanRow(value: unknown): ReportRow {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await requireApiOps(request, ["hrd", "hrd_staff", "gm"]);
+  const auth = await requireApiOps(request, HRD_ROLES);
   if (!auth.ok) return auth.response;
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;

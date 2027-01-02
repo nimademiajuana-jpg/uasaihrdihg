@@ -26,9 +26,6 @@ const HRD_NAV_ITEMS = [
 
 const GM_NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/reviews", label: "Pantau Tinjauan", icon: ClipboardList },
-  { href: "/hr/modules", label: "Master Modul", icon: BookOpenCheck },
-  { href: "/hr/certificates", label: "E-Sertifikat", icon: Award },
 ];
 
 const SUPERVISOR_NAV_ITEMS = [

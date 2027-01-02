@@ -2,12 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { logAudit } from "@/lib/audit";
 import { jsonError, requireApiOps } from "@/lib/auth";
 import { issueCertificateForTrainee } from "@/lib/certificates";
-import { DECISION_LABELS } from "@/lib/constants";
 import { get, nowIso, run, transaction } from "@/lib/db";
 import { getLatestConfirmationForTrainee } from "@/lib/queries";
-import type { Decision, FinalDecision, UserRow } from "@/lib/types";
-
-const DECISIONS: Decision[] = ["lanjut_kontrak", "perpanjang_probation", "tidak_dilanjutkan"];
+import type { FinalDecision, UserRow } from "@/lib/types";
 
 export async function POST(
   request: NextRequest,
@@ -19,15 +16,6 @@ export async function POST(
   const { traineeId: traineeIdParam } = await context.params;
   const traineeId = Number(traineeIdParam);
   if (!Number.isInteger(traineeId) || traineeId <= 0) return jsonError("Trainee tidak valid.", 400);
-
-  const body = (await request.json().catch(() => null)) as
-    | { decision?: unknown; notes?: unknown }
-    | null;
-  const decision = body?.decision as Decision;
-  const notes = typeof body?.notes === "string" ? body.notes.trim().slice(0, 1200) : "";
-  if (!DECISIONS.includes(decision)) {
-    return jsonError("Keputusan akhir tidak valid.", 400);
-  }
 
   const trainee = await get<UserRow>(
     "SELECT * FROM users WHERE id = ? AND role IN ('trainee','probation') AND is_active = 1",
@@ -48,40 +36,25 @@ export async function POST(
   );
   if (!existing?.hrd_approved_at) {
     return jsonError(
-      "HRD harus menyetujui permintaan kelulusan Supervisor Departemen sebelum keputusan final GM.",
+      "HRD harus menyetujui permintaan kelulusan Supervisor Departemen sebelum tanda tangan akhir General Manager.",
       409,
     );
   }
+  if (existing.gm_approved_at) {
+    return jsonError("Penyelesaian akhir trainee ini sudah ditandatangani General Manager.", 409);
+  }
 
   const now = nowIso();
-  const result = await transaction(async () => {
-    if (existing) {
-      await run(
-        `UPDATE final_decisions
-         SET gm_approved_by = ?, gm_approved_at = ?, decision = ?, notes = ?, updated_at = ?
-         WHERE trainee_id = ?`,
-        actor.id,
-        now,
-        decision,
-        notes,
-        now,
-        traineeId,
-      );
-    } else {
-      await run(
-        `INSERT INTO final_decisions
-           (property_id, trainee_id, hrd_approved_by, hrd_approved_at, gm_approved_by, gm_approved_at,
-            decision, notes, updated_at)
-         VALUES (?, ?, NULL, NULL, ?, ?, ?, ?, ?)`,
-        actor.propertyId,
-        traineeId,
-        actor.id,
-        now,
-        decision,
-        notes,
-        now,
-      );
-    }
+  await transaction(async () => {
+    await run(
+      `UPDATE final_decisions
+       SET gm_approved_by = ?, gm_approved_at = ?, updated_at = ?
+       WHERE trainee_id = ?`,
+      actor.id,
+      now,
+      now,
+      traineeId,
+    );
 
     const certificate = await issueCertificateForTrainee(traineeId, actor.id);
 
@@ -94,24 +67,11 @@ export async function POST(
       metadata: {
         trainee_id: traineeId,
         confirmation_id: confirmation.id,
-        decision,
-        decision_label: DECISION_LABELS[decision],
-        notes,
         certificate_id: certificate.certificateId,
         certificate_number: certificate.certificateNumber,
-        was_redecision: Boolean(existing.gm_approved_at),
       },
     });
-
-    return certificate;
   });
 
-  return NextResponse.json({
-    ok: true,
-    certificateId: result.certificateId,
-    certificateNumber: result.certificateNumber,
-    certificateAlreadyExisted: result.alreadyExisted,
-    decision,
-    gmApprovedAt: now,
-  });
+  return NextResponse.json({ ok: true, gmApprovedAt: now });
 }

@@ -46,7 +46,7 @@ export async function POST(
     traineeId,
   );
   if (existing?.gm_approved_at) {
-    return jsonError("Permintaan telah diputuskan final oleh General Manager.", 409);
+    return jsonError("Penyelesaian akhir trainee telah ditandatangani General Manager.", 409);
   }
 
   // Klien baru selalu mengirim field `note` (termasuk string kosong). Jika klien lama tidak
@@ -71,8 +71,8 @@ export async function POST(
       await run(
         `INSERT INTO final_decisions
            (property_id, trainee_id, hrd_approved_by, hrd_approved_at, hrd_note,
-            gm_approved_by, gm_approved_at, decision, notes, updated_at)
-         VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, '', ?)`,
+            gm_approved_by, gm_approved_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, NULL, NULL, ?)`,
         actor.propertyId,
         traineeId,
         actor.id,

@@ -391,8 +391,7 @@ export function ModulesManager({ modules, canEdit }: { modules: ModuleRow[]; can
         <div className="flex items-start gap-3 rounded-2xl border border-line bg-white px-4 py-3.5 text-xs leading-relaxed text-muted">
           <Eye className="mt-0.5 h-4 w-4 shrink-0 text-navy" strokeWidth={1.8} />
           <p>
-            Mode hanya baca — General Manager dapat melihat seluruh master modul, tetapi perubahan hanya dapat dilakukan
-            HRD Manager properti.
+            Mode hanya baca — perubahan master modul hanya dapat dilakukan HRD Manager properti.
           </p>
         </div>
       ) : null}

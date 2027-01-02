@@ -174,14 +174,14 @@ export function AiSummaryPanel({
             <h2 className="text-base font-bold text-navy">AI Auto-Summary</h2>
             {summary ? (
               <span className="rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold text-muted ring-1 ring-inset ring-line">
-                {summary.is_overridden ? "Override HRD/GM" : summary.model}
+                {summary.is_overridden ? "Override HRD" : summary.model}
               </span>
             ) : null}
           </div>
           <p className="mt-0.5 text-xs leading-relaxed text-muted">
             Ringkasan penguasaan dari catatan training dan item yang dicentang serta disetujui Supervisor Departemen,
-            termasuk penilaian konteks permintaan kelulusan (parsial dan masa training berakhir). Tidak memberi
-            rekomendasi keputusan.
+            termasuk penilaian konteks permintaan kelulusan (parsial dan masa training berakhir). Tidak menentukan
+            kelulusan atau penyelesaian program.
           </p>
         </div>
       </div>
@@ -246,8 +246,8 @@ export function AiSummaryPanel({
               <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-800">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} />
                 <p>
-                  Data checklist, permintaan kelulusan, atau keputusan berubah setelah ringkasan ini dibuat.{" "}
-                  {canEdit ? "Gunakan Regenerate agar analisis mengikuti data terbaru." : "Minta HRD/GM membuat ulang ringkasan."}
+                  Data checklist atau permintaan kelulusan berubah setelah ringkasan ini dibuat.{" "}
+                  {canEdit ? "Gunakan Regenerate agar analisis mengikuti data terbaru." : "Minta HRD membuat ulang ringkasan."}
                 </p>
               </div>
             ) : null}
@@ -272,9 +272,9 @@ export function AiSummaryPanel({
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Ringkasan Naratif</p>
               <p className="mt-1.5 text-sm leading-relaxed text-ink">{summary.summary_text}</p>
               <p className="mt-2 text-[10px] leading-relaxed text-muted">
-                Penilaian konteks permintaan kelulusan Supervisor Departemen merupakan bahan pertimbangan HRD dan GM.
-                Angka penguasaan tetap dihitung dari item yang disetujui dan ringkasan tidak memberikan rekomendasi
-                keputusan kontrak.
+                Penilaian konteks permintaan kelulusan Supervisor Departemen merupakan bahan pertimbangan HRD dan
+                General Manager. Angka penguasaan tetap dihitung dari item yang disetujui dan ringkasan tidak
+                menentukan kelulusan atau penyelesaian program.
               </p>
             </div>
 
@@ -368,7 +368,7 @@ export function AiSummaryPanel({
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs leading-relaxed text-slate-700">
                 <p className="flex items-center gap-1.5 font-bold text-navy">
                   <Scale className="h-4 w-4" strokeWidth={1.9} />
-                  Di-override oleh {summary.override_by_name ?? "HRD/GM"}
+                  Di-override oleh {summary.override_by_name ?? "HRD"}
                 </p>
                 <p className="mt-1">
                   <span className="font-semibold">Alasan override:</span> {summary.override_notes}
