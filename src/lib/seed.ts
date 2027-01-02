@@ -540,17 +540,21 @@ async function seed(): Promise<void> {
     });
     await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "ai.generated", targetType: "ai_summary", targetId: alya, metadata: { mastery_percent: 100, mastered_count: totalItems, unmastered_count: 0, model: "rule-based-v2", evidence_count: 3 }, createdAt: aiAt });
     const hrdAt = at(9, 0);
-    await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "evaluation.hrd_verified", targetType: "final_decision", targetId: alya, metadata: { trainee_id: alya }, createdAt: hrdAt });
+    const hrdNote =
+      `Checklist lengkap ${totalItems}/${totalItems} dan seluruh item telah disetujui Supervisor. ` +
+      "HRD menilai kesiapan trainee tinggi dan meneruskan permintaan keputusan final kepada General Manager.";
+    await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "evaluation.hrd_verified", targetType: "final_decision", targetId: alya, metadata: { trainee_id: alya, hrd_note: hrdNote }, createdAt: hrdAt });
     const gmAt = at(7, 0);
     await logAudit({ propertyId: propNusaDua, actorId: gmNusaDua, action: "evaluation.finalized", targetType: "final_decision", targetId: alya, metadata: { trainee_id: alya, decision: "lanjut_kontrak", notes: "Kinerja konsisten dan seluruh checklist terverifikasi." }, createdAt: gmAt });
     await run(
       `INSERT INTO final_decisions
-         (property_id, trainee_id, hrd_approved_by, hrd_approved_at, gm_approved_by, gm_approved_at, decision, notes, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, 'lanjut_kontrak', ?, ?)`,
+         (property_id, trainee_id, hrd_approved_by, hrd_approved_at, hrd_note, gm_approved_by, gm_approved_at, decision, notes, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'lanjut_kontrak', ?, ?)`,
       propNusaDua,
       alya,
       hrdNusaDua,
       hrdAt,
+      hrdNote,
       gmNusaDua,
       gmAt,
       "Kinerja konsisten dan seluruh checklist terverifikasi.",
@@ -831,15 +835,19 @@ async function seed(): Promise<void> {
     });
     await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "ai.generated", targetType: "ai_summary", targetId: komang, metadata: { mastery_percent: masteryPercent, mastered_count: approvedCount, unmastered_count: unmasteredCount, model: "rule-based-v2", evidence_count: 3 }, createdAt: aiAt });
     const hrdAt = at(1, 0);
-    await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "evaluation.hrd_verified", targetType: "final_decision", targetId: komang, metadata: { trainee_id: komang }, createdAt: hrdAt });
+    const hrdNote =
+      `Checklist ${approvedCount}/${totalItems} item telah disetujui Supervisor dengan ${unmasteredCount} item belum dikuasai. ` +
+      "HRD menyetujui pengajuan karena masa training berakhir dan merekomendasikan perpanjangan probation untuk menutup gap Opera PMS serta Night Audit.";
+    await logAudit({ propertyId: propNusaDua, actorId: hrdNusaDua, action: "evaluation.hrd_verified", targetType: "final_decision", targetId: komang, metadata: { trainee_id: komang, hrd_note: hrdNote }, createdAt: hrdAt });
     await run(
       `INSERT INTO final_decisions
-         (property_id, trainee_id, hrd_approved_by, hrd_approved_at, gm_approved_by, gm_approved_at, decision, notes, updated_at)
-       VALUES (?, ?, ?, ?, NULL, NULL, NULL, '', ?)`,
+         (property_id, trainee_id, hrd_approved_by, hrd_approved_at, hrd_note, gm_approved_by, gm_approved_at, decision, notes, updated_at)
+       VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, '', ?)`,
       propNusaDua,
       komang,
       hrdNusaDua,
       hrdAt,
+      hrdNote,
       hrdAt,
     );
   }

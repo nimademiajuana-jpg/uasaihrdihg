@@ -132,7 +132,7 @@ export async function POST(request: NextRequest) {
     if (decision && decision.hrd_approved_at) {
       await run(
         `UPDATE final_decisions
-         SET hrd_approved_by = NULL, hrd_approved_at = NULL, gm_approved_by = NULL,
+         SET hrd_approved_by = NULL, hrd_approved_at = NULL, hrd_note = '', gm_approved_by = NULL,
              gm_approved_at = NULL, decision = NULL, notes = '', updated_at = ?
          WHERE trainee_id = ?`,
         now,

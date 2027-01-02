@@ -107,6 +107,7 @@ export function FinalDecisionPanel({
   trainingEndDate,
   hrdApprovedAt,
   hrdApprovedByName,
+  hrdNote,
   finalized,
   gmApprovedAt,
   gmApprovedByName,
@@ -121,6 +122,7 @@ export function FinalDecisionPanel({
   trainingEndDate?: string | null;
   hrdApprovedAt: string | null;
   hrdApprovedByName: string | null;
+  hrdNote: string;
   finalized: boolean;
   gmApprovedAt: string | null;
   gmApprovedByName: string | null;
@@ -139,6 +141,7 @@ export function FinalDecisionPanel({
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [hrdNoteInput, setHrdNoteInput] = useState(hrdNote);
 
   const [decisionOpen, setDecisionOpen] = useState(false);
   const [selected, setSelected] = useState<Decision | null>(decision);
@@ -154,19 +157,23 @@ export function FinalDecisionPanel({
     setVerifying(true);
     setVerifyError(null);
     try {
+      const note = hrdNoteInput.trim();
       const response = await fetch(`/api/evaluations/${traineeId}/verify`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
+        body: JSON.stringify({ note }),
       });
       const data = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!response.ok || !data?.ok) {
         setVerifyError(data?.error ?? "Persetujuan HRD gagal.");
         return;
       }
+      setHrdNoteInput(note);
       setVerifyOpen(false);
       setNotice(
-        "Permintaan kelulusan berhasil disetujui HRD. Permintaan kini menunggu keputusan final General Manager.",
+        note
+          ? "Permintaan kelulusan berhasil disetujui HRD. Catatan HRD untuk General Manager telah disimpan."
+          : "Permintaan kelulusan berhasil disetujui HRD. Permintaan kini menunggu tanda tangan akhir General Manager.",
       );
       router.refresh();
     } catch {
@@ -205,8 +212,8 @@ export function FinalDecisionPanel({
       setDecisionOpen(false);
       setNotice(
         data.certificateAlreadyExisted
-          ? `Keputusan final “${DECISION_LABELS[selected]}” tersimpan. E-sertifikat ${data.certificateNumber ?? ""} telah terbit sebelumnya dan tetap berlaku.`
-          : `Keputusan final “${DECISION_LABELS[selected]}” tersimpan. E-sertifikat ${data.certificateNumber ?? ""} terbit otomatis dan menunggu diunggah HRD ke halaman trainee.`,
+          ? `Keputusan final “${DECISION_LABELS[selected]}” telah ditandatangani dan tersimpan. E-sertifikat ${data.certificateNumber ?? ""} telah terbit sebelumnya dan tetap berlaku.`
+          : `Keputusan final “${DECISION_LABELS[selected]}” telah ditandatangani dan tersimpan. E-sertifikat ${data.certificateNumber ?? ""} terbit otomatis dan menunggu diunggah HRD ke halaman trainee.`,
       );
       router.refresh();
     } catch {
@@ -223,10 +230,13 @@ export function FinalDecisionPanel({
           <ShieldCheck className="h-[18px] w-[18px]" strokeWidth={1.8} />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-base font-bold text-navy">Persetujuan HRD &amp; Keputusan Final</h2>
+          <h2 className="text-base font-bold text-navy">
+            {viewerRole === "gm" ? "Tanda Tangan Akhir General Manager" : "Persetujuan HRD & Tanda Tangan Akhir"}
+          </h2>
           <p className="mt-0.5 text-xs leading-relaxed text-muted">
-            HRD menyetujui permintaan kelulusan Supervisor Departemen. Keputusan akhir hanya dapat ditetapkan General
-            Manager setelah permintaan tersebut disetujui HRD.
+            {viewerRole === "gm"
+              ? "Tinjau ringkasan akhir trainee dan catatan HRD, lalu tetapkan keputusan final sebagai tanda tangan terakhir General Manager."
+              : "HRD menyetujui permintaan kelulusan Supervisor Departemen dan dapat menuliskan catatan yang akan dibaca General Manager sebelum keputusan final."}
           </p>
         </div>
       </div>
@@ -265,12 +275,12 @@ export function FinalDecisionPanel({
           />
           <StepRow
             state={finalized ? "done" : hrdVerified ? "active" : "pending"}
-            title="Keputusan Final General Manager"
+            title="Tanda Tangan Akhir General Manager"
             detail={
               finalized
-                ? `${decision ? DECISION_LABELS[decision] : "Selesai"} · ${formatDateTime(gmApprovedAt)} oleh ${gmApprovedByName ?? "General Manager"}.`
+                ? `${decision ? DECISION_LABELS[decision] : "Selesai"} · Ditandatangani ${formatDateTime(gmApprovedAt)} oleh ${gmApprovedByName ?? "General Manager"}.`
                 : hrdVerified
-                  ? "Permintaan siap diputuskan General Manager."
+                  ? "Permintaan siap ditandatangani General Manager."
                   : "Menunggu persetujuan HRD."
             }
           />
@@ -280,7 +290,7 @@ export function FinalDecisionPanel({
             detail={
               certificate
                 ? `Sertifikat ${certificate.certificate_number} terbit otomatis pada ${formatDateTime(certificate.issued_at)} dan dapat diunggah HRD ke halaman trainee.`
-                : "Terbit otomatis setelah keputusan final GM disimpan."
+                : "Terbit otomatis setelah keputusan final GM ditandatangani."
             }
             last
           />
@@ -335,8 +345,25 @@ export function FinalDecisionPanel({
                       <p className="mt-1 text-[11px] leading-relaxed text-muted">
                         Pastikan Anda telah meninjau checklist, catatan Supervisor Departemen, kondisi parsial atau masa
                         training, dan AI Auto-Summary. Setelah disetujui, permintaan diteruskan kepada General Manager
-                        untuk keputusan final.
+                        untuk tanda tangan akhir.
                       </p>
+                      <div className="mt-3">
+                        <label htmlFor="hrd-note" className="label">
+                          Catatan untuk General Manager{" "}
+                          <span className="font-normal normal-case tracking-normal">(opsional)</span>
+                        </label>
+                        <textarea
+                          id="hrd-note"
+                          value={hrdNoteInput}
+                          onChange={(event) => setHrdNoteInput(event.target.value)}
+                          maxLength={1000}
+                          rows={3}
+                          disabled={verifying}
+                          placeholder="Tuliskan pertimbangan atau rekomendasi HRD untuk dibaca General Manager…"
+                          className="textarea"
+                        />
+                        <p className="mt-1 text-right text-[11px] text-muted">{hrdNoteInput.length}/1000</p>
+                      </div>
                       {verifyError ? (
                         <div className="mt-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700" role="alert">
                           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} />
@@ -363,7 +390,15 @@ export function FinalDecisionPanel({
                       </div>
                     </div>
                   ) : (
-                    <button type="button" onClick={() => setVerifyOpen(true)} className="btn-primary w-full">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVerifyError(null);
+                        setHrdNoteInput(hrdNote);
+                        setVerifyOpen(true);
+                      }}
+                      className="btn-primary w-full"
+                    >
                       <ShieldCheck className="h-4 w-4" strokeWidth={1.8} />
                       Setujui Permintaan Kelulusan
                     </button>
@@ -374,14 +409,18 @@ export function FinalDecisionPanel({
                     <div className="flex-1">
                       <p className="font-semibold">Permintaan sudah disetujui HRD.</p>
                       <p className="mt-0.5">
-                        Disetujui {formatDateTime(hrdApprovedAt)} oleh {hrdApprovedByName ?? "HRD"}. Menunggu keputusan
-                        final General Manager.
+                        Disetujui {formatDateTime(hrdApprovedAt)} oleh {hrdApprovedByName ?? "HRD"}. Menunggu tanda
+                        tangan akhir General Manager.
+                      </p>
+                      <p className="mt-1 text-[11px] italic text-ihg/85">
+                        {hrdNote ? `Catatan untuk GM: “${hrdNote}”` : "Tidak ada catatan tambahan untuk General Manager."}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => {
                         setVerifyError(null);
+                        setHrdNoteInput(hrdNote);
                         setVerifyOpen(true);
                       }}
                       className="shrink-0 font-semibold underline-offset-2 hover:underline"
@@ -398,22 +437,44 @@ export function FinalDecisionPanel({
         {/* Keputusan GM */}
         {viewerRole === "gm" ? (
           <div className="border-t border-line pt-4">
+            {hrdVerified ? (
+              <div className="mb-4 rounded-xl border border-forest/20 bg-forest-soft/40 p-4">
+                <div className="flex items-center gap-2">
+                  <FileCheck2 className="h-4 w-4 text-forest" strokeWidth={1.9} />
+                  <p className="text-xs font-semibold text-forest">Catatan dari HRD</p>
+                </div>
+                <p className="mt-1 text-[11px] text-[#5b6264]">
+                  Disetujui oleh{" "}
+                  <span className="font-semibold text-slateink">{hrdApprovedByName ?? "HRD"}</span> pada{" "}
+                  {formatDateTime(hrdApprovedAt)}
+                </p>
+                {hrdNote ? (
+                  <blockquote className="mt-2 border-l-2 border-forest/40 pl-3 text-xs leading-relaxed text-slateink">
+                    “{hrdNote}”
+                  </blockquote>
+                ) : (
+                  <p className="mt-2 text-[11px] italic text-[#7b7f85]">
+                    HRD tidak menambahkan catatan khusus untuk keputusan ini.
+                  </p>
+                )}
+              </div>
+            ) : null}
             {!hasConfirmation ? (
               <div className="rounded-xl border border-line bg-surface/70 px-3.5 py-3 text-xs leading-relaxed text-muted">
-                Keputusan final tersedia setelah Supervisor Departemen mengajukan permintaan kelulusan dan HRD
+                Tanda tangan akhir tersedia setelah Supervisor Departemen mengajukan permintaan kelulusan dan HRD
                 menyetujuinya.
               </div>
             ) : !hrdVerified ? (
               <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-800">
-                Menunggu persetujuan HRD. Keputusan final GM terkunci hingga HRD menyetujui permintaan kelulusan
+                Menunggu persetujuan HRD. Tanda tangan akhir GM terkunci hingga HRD menyetujui permintaan kelulusan
                 Supervisor Departemen.
               </div>
             ) : showDecisionForm ? (
               <div className="space-y-4">
                 {finalized ? (
                   <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-800">
-                    Anda sedang meninjau ulang keputusan final yang sudah ditetapkan. Perubahan keputusan akan tercatat di
-                    audit log; e-sertifikat yang sudah terbit tetap berlaku.
+                    Anda sedang meninjau ulang keputusan final yang sudah ditandatangani. Perubahan keputusan akan
+                    tercatat di audit log; e-sertifikat yang sudah terbit tetap berlaku.
                   </div>
                 ) : null}
                 <div>
@@ -492,18 +553,18 @@ export function FinalDecisionPanel({
                     {deciding ? (
                       <>
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        Menyimpan Keputusan…
+                        Menandatangani Keputusan…
                       </>
                     ) : (
                       <>
                         <Send className="h-3.5 w-3.5" strokeWidth={1.9} />
-                        {finalized ? "Simpan Perubahan Keputusan" : "Tetapkan Keputusan Final"}
+                        {finalized ? "Simpan Perubahan Keputusan" : "Tetapkan & Tandatangani Keputusan Final"}
                       </>
                     )}
                   </button>
                 </div>
                 <p className="text-[11px] leading-relaxed text-muted">
-                  Saat keputusan final disimpan, sistem otomatis menerbitkan e-sertifikat sesuai template properti;
+                  Saat keputusan final ditandatangani, sistem otomatis menerbitkan e-sertifikat sesuai template properti;
                   sertifikat tampil di halaman trainee setelah diunggah HRD melalui menu Verifikasi. Keputusan final
                   juga mengunci checklist serta tinjauan trainee.
                 </p>
@@ -511,13 +572,13 @@ export function FinalDecisionPanel({
             ) : finalized ? (
               <div className="rounded-xl border border-ihg/20 bg-ihg-soft/70 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-ihg">Keputusan final telah ditetapkan</p>
+                  <p className="text-xs font-semibold text-ihg">Keputusan final telah ditandatangani</p>
                   <StatusPill tone={DECISION_PILL_TONE[decision ?? ""] ?? "neutral"}>
                     {decision ? DECISION_LABELS[decision] : "Selesai"}
                   </StatusPill>
                 </div>
                 <p className="mt-1.5 text-[11px] text-ihg">
-                  Ditetapkan {formatDateTime(gmApprovedAt)} oleh {gmApprovedByName ?? "General Manager"}
+                  Ditandatangani {formatDateTime(gmApprovedAt)} oleh {gmApprovedByName ?? "General Manager"}
                   {notes ? ` · “${notes}”` : ""}
                 </p>
                 <button

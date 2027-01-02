@@ -18,6 +18,17 @@ import type {
   TraineeSummary,
 } from "./types";
 
+function parseStringArray(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((entry): entry is string => typeof entry === "string" && entry.trim().length > 0);
+  } catch {
+    return [];
+  }
+}
+
 interface OverviewTraineeJoinRow {
   id: number;
   property_id: number;
@@ -366,6 +377,13 @@ export function toTraineeSummary(overview: TraineeOverview): TraineeSummary {
     decision: overview.finalDecision?.decision ?? null,
     certificateId: overview.certificate?.id ?? null,
     aiScore: overview.aiSummary?.readiness_score ?? null,
+    aiSummary: overview.aiSummary?.summary_text ?? null,
+    aiStrengths: parseStringArray(overview.aiSummary?.strengths_json),
+    aiGaps: parseStringArray(overview.aiSummary?.gaps_json),
+    aiUpdatedAt: overview.aiSummary?.updated_at ?? null,
+    hrdNote: overview.finalDecision?.hrd_note ?? "",
+    hrdApprovedByName: overview.finalDecision?.hrd_name ?? null,
+    gmApprovedByName: overview.finalDecision?.gm_name ?? null,
     unconfirmedCount: overview.unconfirmedCount,
   };
 }
@@ -449,7 +467,11 @@ export async function getTraineesByProperty(
         propertyId,
       ),
       all<FinalDecision>(
-        "SELECT * FROM final_decisions WHERE property_id = ?",
+        `SELECT fd.*, hrd.full_name AS hrd_name, gm.full_name AS gm_name
+         FROM final_decisions fd
+         LEFT JOIN users hrd ON hrd.id = fd.hrd_approved_by
+         LEFT JOIN users gm ON gm.id = fd.gm_approved_by
+         WHERE fd.property_id = ?`,
         propertyId,
       ),
       all<Pick<CertificateRecord, "id" | "trainee_id" | "issued_at" | "is_published">>(
@@ -569,6 +591,13 @@ export async function getTraineesByProperty(
       decision: decision?.decision ?? null,
       certificateId: certificate?.id ?? null,
       aiScore: ai?.readiness_score ?? null,
+      aiSummary: ai?.summary_text ?? null,
+      aiStrengths: parseStringArray(ai?.strengths_json),
+      aiGaps: parseStringArray(ai?.gaps_json),
+      aiUpdatedAt: ai?.updated_at ?? null,
+      hrdNote: decision?.hrd_note ?? "",
+      hrdApprovedByName: decision?.hrd_name ?? null,
+      gmApprovedByName: decision?.gm_name ?? null,
       unconfirmedCount,
     });
   }

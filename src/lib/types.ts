@@ -196,6 +196,7 @@ export interface FinalDecision {
   trainee_id: number;
   hrd_approved_by: number | null;
   hrd_approved_at: string | null;
+  hrd_note: string;
   gm_approved_by: number | null;
   gm_approved_at: string | null;
   decision: Decision | null;
@@ -365,6 +366,13 @@ export interface TraineeSummary {
   decision: Decision | null;
   certificateId: number | null;
   aiScore: number | null;
+  aiSummary: string | null;
+  aiStrengths: string[];
+  aiGaps: string[];
+  aiUpdatedAt: string | null;
+  hrdNote: string;
+  hrdApprovedByName: string | null;
+  gmApprovedByName: string | null;
   unconfirmedCount: number;
 }
 

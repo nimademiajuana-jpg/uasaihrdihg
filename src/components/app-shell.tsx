@@ -192,8 +192,8 @@ export function AppShell({ user, children }: { user: OpsSessionUser; children: R
     return <TraineeShell user={user}>{children}</TraineeShell>;
   }
 
-  // HRD dan Supervisor memakai shell bergaya cream; menu navigasi dipindahkan ke header.
-  if (isHrdRole(user.role) || isSupervisorRole(user.role)) {
+  // HRD, General Manager, dan Supervisor memakai shell bergaya cream; menu navigasi di header.
+  if (isHrdRole(user.role) || isSupervisorRole(user.role) || user.role === "gm") {
     return <HrdShell user={user}>{children}</HrdShell>;
   }
 

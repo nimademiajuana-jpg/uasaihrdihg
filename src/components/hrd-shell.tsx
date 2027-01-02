@@ -24,6 +24,13 @@ const HRD_NAV_ITEMS = [
   { href: "/hr/certificates", label: "E-Sertifikat", icon: Award },
 ];
 
+const GM_NAV_ITEMS = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/reviews", label: "Pantau Tinjauan", icon: ClipboardList },
+  { href: "/hr/modules", label: "Master Modul", icon: BookOpenCheck },
+  { href: "/hr/certificates", label: "E-Sertifikat", icon: Award },
+];
+
 const SUPERVISOR_NAV_ITEMS = [
   { href: "/reviews", label: "Ruang Tinjauan", icon: ClipboardList },
 ];
@@ -36,10 +43,21 @@ function isActive(pathname: string, href: string): boolean {
 export function HrdShell({ user, children }: { user: OpsSessionUser; children: ReactNode }) {
   const pathname = usePathname();
   const isSupervisor = isSupervisorRole(user.role);
+  const isGm = user.role === "gm";
   const roleLabel = ROLE_LABELS[user.role] ?? (isSupervisor ? "Supervisor Departemen" : "HRD Manager");
-  const navItems = isSupervisor ? SUPERVISOR_NAV_ITEMS : HRD_NAV_ITEMS;
-  const portalLabel = isSupervisor ? "Portal Supervisor" : "Portal HRD";
+  const navItems = isSupervisor ? SUPERVISOR_NAV_ITEMS : isGm ? GM_NAV_ITEMS : HRD_NAV_ITEMS;
+  const portalLabel = isSupervisor ? "Portal Supervisor" : isGm ? "Portal General Manager" : "Portal HRD";
   const homeHref = isSupervisor ? "/reviews" : "/dashboard";
+  const homeAriaLabel = isSupervisor
+    ? "IHG Learning Journey — Ruang Tinjauan Supervisor"
+    : isGm
+      ? "IHG Learning Journey — Dashboard General Manager"
+      : "IHG Learning Journey — Dashboard HRD";
+  const navAriaLabel = isSupervisor
+    ? "Navigasi Supervisor"
+    : isGm
+      ? "Navigasi General Manager"
+      : "Navigasi HRD";
 
   return (
     <div className="flex min-h-screen flex-col bg-cream font-poppins text-slateink">
@@ -48,7 +66,7 @@ export function HrdShell({ user, children }: { user: OpsSessionUser; children: R
           <Link
             href={homeHref}
             className="flex min-w-0 items-center gap-3 sm:gap-5"
-            aria-label={`IHG Learning Journey — ${isSupervisor ? "Ruang Tinjauan Supervisor" : "Dashboard HRD"}`}
+            aria-label={homeAriaLabel}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/ihg-logo.svg" alt="IHG Hotels & Resorts" className="h-6 w-auto shrink-0 sm:h-7" />
@@ -92,7 +110,7 @@ export function HrdShell({ user, children }: { user: OpsSessionUser; children: R
 
       <nav
         className="no-print border-b border-cream-line bg-cream/80"
-        aria-label={isSupervisor ? "Navigasi Supervisor" : "Navigasi HRD"}
+        aria-label={navAriaLabel}
       >
         <div className="thin-scroll mx-auto flex w-full max-w-[1180px] items-center gap-1 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8">
           {navItems.map((item) => {

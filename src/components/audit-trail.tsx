@@ -50,8 +50,10 @@ function detailFor(log: AuditLogRow): string | null {
           : "";
       return `Override ringkasan penguasaan${mastery}${notes}`;
     }
-    case "evaluation.hrd_verified":
-      return "Permintaan kelulusan disetujui HRD dan diteruskan ke General Manager.";
+    case "evaluation.hrd_verified": {
+      const note = typeof meta.hrd_note === "string" && meta.hrd_note ? ` — “${meta.hrd_note}”` : "";
+      return `Permintaan kelulusan disetujui HRD dan diteruskan ke General Manager.${note}`;
+    }
     case "evaluation.reopened":
       return typeof meta.reason === "string" ? meta.reason : "Persetujuan HRD dibuka ulang.";
     case "evaluation.finalized": {

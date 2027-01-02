@@ -77,10 +77,10 @@ export default async function EvaluationPage({
           </>
         }
         actions={
-          <Link href={`/reviews?trainee=${traineeId}`} className="btn-secondary">
+          <Link href={user.role === "gm" ? "/dashboard" : `/reviews?trainee=${traineeId}`} className="btn-secondary">
             <ArrowLeft className="h-4 w-4" strokeWidth={1.8} />
-            <ClipboardList className="h-4 w-4" strokeWidth={1.8} />
-            Lihat Ruang Tinjauan
+            {user.role === "gm" ? null : <ClipboardList className="h-4 w-4" strokeWidth={1.8} />}
+            {user.role === "gm" ? "Kembali ke Dashboard" : "Lihat Ruang Tinjauan"}
           </Link>
         }
       />
@@ -165,12 +165,17 @@ export default async function EvaluationPage({
           <DecisionBadge decision={finalDecision?.gm_approved_at ? finalDecision.decision : null} />
           <p className="mt-2 text-[11px] leading-relaxed text-muted">
             {finalDecision?.gm_approved_at
-              ? `Ditetapkan ${formatDate(finalDecision.gm_approved_at)} oleh ${finalDecision.gm_name ?? "General Manager"}`
+              ? `Ditandatangani ${formatDate(finalDecision.gm_approved_at)} oleh ${finalDecision.gm_name ?? "General Manager"}`
               : finalDecision?.hrd_approved_at
-                ? `Permintaan disetujui HRD ${formatDate(finalDecision.hrd_approved_at)} · menunggu GM`
+                ? `Permintaan disetujui HRD ${formatDate(finalDecision.hrd_approved_at)} · menunggu tanda tangan GM`
                 : "Belum ada keputusan final."}
             {certificate ? ` · Sertifikat ${certificate.certificate_number}` : ""}
           </p>
+          {finalDecision?.hrd_note ? (
+            <p className="mt-2 rounded-lg border border-forest/15 bg-forest-soft/40 px-2.5 py-2 text-[11px] leading-relaxed text-[#334155]">
+              <span className="font-semibold text-forest">Catatan HRD:</span> “{finalDecision.hrd_note}”
+            </p>
+          ) : null}
         </div>
       </section>
 
@@ -196,6 +201,7 @@ export default async function EvaluationPage({
             trainingEndDate={overview.trainee.trainingEndDate}
             hrdApprovedAt={finalDecision?.hrd_approved_at ?? null}
             hrdApprovedByName={finalDecision?.hrd_name ?? null}
+            hrdNote={finalDecision?.hrd_note ?? ""}
             finalized={overview.finalized}
             gmApprovedAt={finalDecision?.gm_approved_at ?? null}
             gmApprovedByName={finalDecision?.gm_name ?? null}

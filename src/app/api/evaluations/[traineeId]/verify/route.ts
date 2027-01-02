@@ -12,6 +12,15 @@ export async function POST(
   const auth = await requireApiOps(request, HRD_ROLES);
   if (!auth.ok) return auth.response;
   const actor = auth.user;
+  const body = (await request.json().catch(() => null)) as
+    | { note?: unknown; hrdNote?: unknown }
+    | null;
+  const noteRaw =
+    typeof body?.note === "string"
+      ? body.note
+      : typeof body?.hrdNote === "string"
+        ? body.hrdNote
+        : null;
   const { traineeId: traineeIdParam } = await context.params;
   const traineeId = Number(traineeIdParam);
   if (!Number.isInteger(traineeId) || traineeId <= 0) return jsonError("Trainee tidak valid.", 400);
@@ -40,28 +49,35 @@ export async function POST(
     return jsonError("Permintaan telah diputuskan final oleh General Manager.", 409);
   }
 
+  // Klien baru selalu mengirim field `note` (termasuk string kosong). Jika klien lama tidak
+  // mengirim field catatan sama sekali, pertahankan catatan HRD yang sudah tersimpan.
+  const hrdNote =
+    noteRaw !== null ? noteRaw.trim().slice(0, 1000) : (existing?.hrd_note ?? "");
+
   const now = nowIso();
   await transaction(async () => {
     if (existing) {
       await run(
         `UPDATE final_decisions
-         SET hrd_approved_by = ?, hrd_approved_at = ?, updated_at = ?
+         SET hrd_approved_by = ?, hrd_approved_at = ?, hrd_note = ?, updated_at = ?
          WHERE trainee_id = ?`,
         actor.id,
         now,
+        hrdNote,
         now,
         traineeId,
       );
     } else {
       await run(
         `INSERT INTO final_decisions
-           (property_id, trainee_id, hrd_approved_by, hrd_approved_at, gm_approved_by, gm_approved_at,
-            decision, notes, updated_at)
-         VALUES (?, ?, ?, ?, NULL, NULL, NULL, '', ?)`,
+           (property_id, trainee_id, hrd_approved_by, hrd_approved_at, hrd_note,
+            gm_approved_by, gm_approved_at, decision, notes, updated_at)
+         VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, '', ?)`,
         actor.propertyId,
         traineeId,
         actor.id,
         now,
+        hrdNote,
         now,
       );
     }
@@ -75,6 +91,7 @@ export async function POST(
         trainee_id: traineeId,
         confirmation_id: confirmation.id,
         is_partial: confirmation.is_partial,
+        hrd_note: hrdNote,
       },
     });
   });
@@ -83,5 +100,6 @@ export async function POST(
     ok: true,
     hrdApprovedAt: now,
     hrdApprovedByName: actor.fullName,
+    hrdNote,
   });
 }

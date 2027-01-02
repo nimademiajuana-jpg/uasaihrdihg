@@ -164,6 +164,10 @@ async function isSchemaReady(): Promise<boolean> {
            WHERE table_schema = current_schema() AND table_name = 'certificates' AND column_name = 'is_published'
          )
          AND EXISTS (
+           SELECT 1 FROM information_schema.columns
+           WHERE table_schema = current_schema() AND table_name = 'final_decisions' AND column_name = 'hrd_note'
+         )
+         AND EXISTS (
            SELECT 1 FROM pg_constraint
            WHERE conrelid = 'users'::regclass
              AND conname = 'users_role_check'

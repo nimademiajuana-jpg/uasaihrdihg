@@ -116,12 +116,16 @@ CREATE TABLE IF NOT EXISTS final_decisions (
   trainee_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
   hrd_approved_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
   hrd_approved_at TEXT,
+  hrd_note TEXT NOT NULL DEFAULT '',
   gm_approved_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
   gm_approved_at TEXT,
   decision TEXT CHECK (decision IN ('lanjut_kontrak','perpanjang_probation','tidak_dilanjutkan')),
   notes TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL
 );
+
+-- Migrasi idempoten: catatan HRD untuk General Manager pada keputusan final.
+ALTER TABLE final_decisions ADD COLUMN IF NOT EXISTS hrd_note TEXT NOT NULL DEFAULT '';
 
 CREATE TABLE IF NOT EXISTS certificate_templates (
   id SERIAL PRIMARY KEY,
