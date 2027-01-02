@@ -441,7 +441,7 @@ async function seed(): Promise<void> {
   ];
 
   // ============================================================
-  // SCENARIO 1 — Alya Putri (Nusa Dua, FO): lengkap -> final -> sertifikat
+  // SCENARIO 1 — Alya Putri (Nusa Dua, FO): lengkap -> ditandatangani -> sertifikat
   // ============================================================
   {
     const modules = [...modNusaDua.onboarding, ...modNusaDua.byDept.FO];

@@ -256,7 +256,7 @@ export function CertificateTemplateForm({
                 className="input font-mono text-xs"
               />
               <p className="mt-1 text-[11px] leading-relaxed text-muted">
-                Nomor final: <span className="font-mono text-ink">{exampleNumber}</span>
+                Contoh nomor: <span className="font-mono text-ink">{exampleNumber}</span>
               </p>
             </div>
             <div>

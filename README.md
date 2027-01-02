@@ -118,7 +118,7 @@ src/
 │   ├── queries.ts           # kueri read untuk semua halaman
 │   └── audit.ts / format.ts / constants.ts / types.ts
 ├── components/              # shell, checklist autosave, review workspace, AI panel,
-│                            # final decision, form template sertifikat, dll.
+│                            # panel tanda tangan, form template sertifikat, dll.
 └── app/
     ├── (app)/               # rute operasional (dashboard, checklist, reviews, hr/*, …)
     ├── login/               # halaman login operasional

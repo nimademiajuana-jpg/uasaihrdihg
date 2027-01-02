@@ -11,7 +11,7 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
     label: "Alya Putri · Trainee FO (selesai + sertifikat)",
     username: "trainee.a.dps",
     secret: DEMO_PIN,
-    hint: "Holiday Inn Resort Bali Nusa Dua · 50 item lengkap, final, e-sertifikat terbit",
+    hint: "Holiday Inn Resort Bali Nusa Dua · 50 item lengkap, ditandatangani, e-sertifikat terbit",
   },
   {
     label: "Bima Pratama · Trainee FO (perlu ditinjau)",

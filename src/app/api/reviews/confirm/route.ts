@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
     traineeId,
   );
   if (finalDecision?.gm_approved_at) {
-    return jsonError("Paket telah ditandatangani final oleh GM dan permintaan kelulusan tidak dapat diajukan ulang.", 409);
+    return jsonError("Paket telah ditandatangani GM dan permintaan kelulusan tidak dapat diajukan ulang.", 409);
   }
 
   const counts = await get<PackageCountsRow>(

@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
     actor.id,
   );
   if (decided?.gm_approved_at) {
-    return jsonError("Checklist telah difinalisasi oleh General Manager dan tidak dapat diubah.", 409);
+    return jsonError("Checklist telah ditandatangani General Manager dan tidak dapat diubah.", 409);
   }
 
   const existing = await get<SubmissionRow>(

@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
     traineeId,
   );
   if (decided?.gm_approved_at) {
-    return jsonError("Paket telah difinalisasi GM. Tinjauan tidak dapat diubah.", 409);
+    return jsonError("Paket telah ditandatangani GM. Tinjauan tidak dapat diubah.", 409);
   }
 
   const moduleRow = await get<ModuleRow>(
